@@ -27,11 +27,13 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
     <img src="../assets/logo.png" alt="Stream Extra">
     <div class="brand">Stream <b>Extra</b></div>
   </div>
-  <span class="chip" id="kickChip"><i></i><span id="kickChipT"></span></span>
-  <span class="chip k-hchip" id="kHdrViews" hidden data-tt="kViewers"><i data-ic="eye"></i><b>–</b></span>
-  <span class="chip k-hchip" id="kHdrFol" hidden data-tt="kFollowers"><i data-ic="users"></i><b>–</b></span>
   <div class="sp"></div>
-  <div class="badge"><i></i>LIVE</div>
+  <div class="hd-group" id="hdGroup">
+    <span class="hd-stat" id="kHdrViews" hidden data-tt="kViewers"><i data-ic="eye"></i><b>–</b><small data-i="kxViewers"></small></span>
+    <span class="hd-stat" id="kHdrFol" hidden data-tt="kFollowers"><i data-ic="users"></i><b>–</b><small data-i="kxFollowers"></small></span>
+    <span class="chip hd-kick" id="kickChip"><i></i><span id="kickChipT"></span></span>
+    <div class="badge hd-live"><i></i><span>LIVE</span><b id="hdTimer">00:00:00</b></div>
+  </div>
 </header>
 
 <main class="studio">
@@ -322,6 +324,14 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <div class="cp-timer"><b id="cpTimer">00:00:00</b><small id="cpStatus"></small></div>
           <button id="go"></button>
         </div>
+        <div class="cp-quick">
+          <button class="cbtn cp-mic" id="micBtn" type="button"><i></i><span id="micBtnT"></span></button>
+          <div class="cp-scn">
+            <button class="icon-btn" id="cpPrev" type="button" data-tt="prevScene"><i data-ic="chev"></i></button>
+            <span class="cp-scn-n"><small data-i="ctrlScene"></small><b id="cpSceneName">–</b></span>
+            <button class="icon-btn" id="cpNext" type="button" data-tt="nextScene"><i data-ic="chev"></i></button>
+          </div>
+        </div>
         <button class="cbtn" id="openSettings"><i data-ic="settings"></i><span data-i="settings"></span></button>
       </div>
     </aside>
@@ -443,10 +453,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
               <div class="sq-f"><label data-i="spAbr"></label><select id="abrSel"></select><small class="sp-h" data-i="spAbrH"></small></div>
               <div class="sq-f"><label data-i="spAch"></label><select id="achSel"></select><small class="sp-h" data-i="spAchH"></small></div>
             </div>
-          </section>
-          <section class="sp-card">
-            <header><span class="sp-ic"><i data-ic="headphones"></i></span><span class="sp-t"><b data-i="audioRouteT"></b><small data-i="audioRouteNote"></small></span></header>
-            <label class="k-toggle pg-tg"><input type="checkbox" id="routeApps"><span class="k-sw"></span><b data-i="audioRoute"></b></label>
           </section>
           <section class="sp-card">
             <header><span class="sp-ic"><i data-ic="volume"></i></span><span class="sp-t"><b data-i="audioSceneT"></b><small data-i="audioSceneNote"></small></span></header>

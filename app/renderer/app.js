@@ -130,7 +130,7 @@ const I18N = {
     trType:'نوع الانتقال بين المشاهد', trDur:'مدة الانتقال', trNote:'يظهر الانتقال في المعاينة وفي البث عند التبديل بين المشاهد (بالضغط أو بالاختصارات). والصوت أيضاً يتبدّل بنعومة إلى مستويات المشهد الجديد.',
     audioTab:'الصوت', audioRouteT:'صوت التطبيقات المفتوحة', audioRoute:'تمرير صوت نوافذ التطبيقات عبر الخلاط (موصى به)',
     audioRouteNote:'عند التفعيل يُكتم صوت نافذة التطبيق على جهازك ويُعاد تشغيله من البرنامج، فتخفضه أو ترفعه عندك (شريط «أنا») بشكل منفصل عن المشاهدين (شريط «البث»). إذا لم تسمع شيئاً أو لم يسمع المشاهدون، أوقف هذا الخيار.',
-    audioSceneT:'مستويات الصوت لكل مشهد', audioSceneNote:'كل مشهد يحفظ مستويات صوته الخاصة (البث وأنا) لكل مصدر وللصوت الرئيسي. اضبط المشهد 1 مثلاً، ثم انتقل إلى المشهد 2 واضبطه بشكل مختلف، وسيتبدّل الصوت تلقائياً عند الانتقال.',
+    audioSceneT:'مستويات الصوت لكل مشهد', audioSceneNote:'كل مشهد يحفظ مستويات صوته الخاصة (البث وأنا) لكل مصدر. اضبط المشهد 1 مثلاً، ثم انتقل إلى المشهد 2 واضبطه بشكل مختلف، وسيتبدّل الصوت تلقائياً عند الانتقال.',
     perScene:'مستويات الصوت محفوظة لهذا المشهد',
     appsTitle:'التطبيقات المفتوحة', appsPh:'اكتب رابط الموقع، مثل youtube.com', appsOpen:'فتح وإضافة', appsQuick:'تطبيقات سريعة', appsList:'النوافذ المفتوحة الآن',
     appsEmpty:'لا توجد تطبيقات مفتوحة.\nافتح يوتيوب أو أي موقع من الأعلى.', appsAdd:'إضافة للخلاط', appsAdded:'مضاف ✓', appsShow:'إظهار النافذة', appsClose:'إغلاق', appsPlaying:'يُشغّل صوتاً',
@@ -214,7 +214,7 @@ const I18N = {
     trType:'Scene transition type', trDur:'Transition duration', trNote:'The transition plays in the preview and on the stream when you switch scenes (by click or hotkey). Audio also fades smoothly to the new scene\'s levels.',
     audioTab:'Audio', audioRouteT:'Open apps audio', audioRoute:'Route app windows through the mixer (recommended)',
     audioRouteNote:'When on, the app window is muted on your PC and replayed by Stream Extra, so you can lower or raise it for yourself (the Me bar) separately from viewers (the Stream bar). If you hear nothing, or viewers hear nothing, turn this off.',
-    audioSceneT:'Volumes per scene', audioSceneNote:'Each scene keeps its own volume levels (Stream and Me) for every source and for the master. Set Scene 1, then switch to Scene 2 and set it differently; the sound changes automatically when you switch.',
+    audioSceneT:'Volumes per scene', audioSceneNote:'Each scene keeps its own volume levels (Stream and Me) for every source. Set Scene 1, then switch to Scene 2 and set it differently; the sound changes automatically when you switch.',
     perScene:'Volumes are saved for this scene',
     appsTitle:'Open apps', appsPh:'Type a site link, e.g. youtube.com', appsOpen:'Open & add', appsQuick:'Quick apps', appsList:'Windows open now',
     appsEmpty:'No apps are open.\nOpen YouTube or any site above.', appsAdd:'Add to mixer', appsAdded:'Added ✓', appsShow:'Show window', appsClose:'Close', appsPlaying:'Playing sound',
@@ -323,8 +323,7 @@ const TYPE_DEF = {
   window:{ w:960, h:540, srcId:'', srcName:'', fit:'contain', dur:0 },
   cam:{ w:640, h:360, mirror:false, fit:'cover', dur:0, deviceId:'', deviceName:'', shape:'rect', keep:true },
   mic:{ w:0, h:0, vol:100, muted:false, lvol:0, lmuted:false, deviceId:'', deviceName:'', echo:true, noise:true, agc:false },
-  deskaudio:{ w:0, h:0, vol:100, muted:false },
-  siteaudio:{ w:0, h:0, vol:100, muted:false, lvol:100, lmuted:false, url:'' }
+  deskaudio:{ w:0, h:0, vol:100, muted:false }
 };
 function mkItem(type, o){ return Object.assign({ id:uid(), type, name:'', x:0, y:0, w:300, h:200, opacity:100, visible:true, locked:false }, TYPE_DEF[type], o || {}); }
 function mkScene(name){ return { id:uid(), name, bg:['#0a0305', '#4a0814'], items:[] }; }
@@ -497,7 +496,7 @@ api.onDelay(setDelay);
    كل صوت وفيديو في المشهد الحالي يمر على الخلاط ← يروح للبث + السماعات.
    الصوت المربوط بعنصر: يشتغل مع ظهور العنصر ويتوقف مع إخفائه. */
 let mixer = null;
-let routeApps = LS.get('se_routeapps', '1') === '1';
+const routeApps = false;   // v2.7: نظام «التطبيقات المفتوحة» حُذف نهائياً
 function rampG(p, v){ try{ p.cancelScheduledValues(0); p.setTargetAtTime(v, mixer ? mixer.ctx.currentTime : 0, 0.04); }catch(e){ try{ p.value = v; }catch(e2){} } }
 /* v2.6: «الصوت الرئيسي» حُذف نهائياً. لكل مصدر شريطان فقط: «البث» (للمشاهدين) و«أنا» (سماعاتك)، ولكل مشهد مستوياته.
    مسار البث:   المصادر ← bus ← محدِّد ذروة (limiter) ← dest ← البث
@@ -943,6 +942,7 @@ function fitItem(it){
 function renderScenes(){
   if(cur()) $('pvScene').textContent = cur().name;
   $('sceneList').innerHTML = S.scenes.map((sc, i) => `<div class="scene ${sc.id === S.current ? 'on' : ''}" data-id="${sc.id}"><span class="thumb" style="background:linear-gradient(135deg,${esc(sc.bg[0])},${esc(sc.bg[1])})"></span><span class="nm">${esc(sc.name)}</span>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</div>`).join('');
+  try{ renderCpScene(); }catch(e){}
 }
 function srcRow(it, nested){
   const sc = cur(), kids = !nested && childrenOf(it, sc).length > 0, audio = it.type === 'audio', nv = noVisual(it);
@@ -1043,7 +1043,7 @@ function renderMixer(){
     const lv = LIVE.has(it.type), on = lv ? !!liveR[it.id] : wantPlay(it, sc), p = parentOf(it, sc), standalone = it.type === 'audio' && !p;
     const btn = lv ? '' : standalone ? `<button class="icon-btn" data-a="play" title="${t(on ? 'pause' : 'play')}">${ic(on ? 'pause' : 'play', 14)}</button>`
       : `<button class="icon-btn trig" data-a="trig" title="${t((p || it).visible ? 'hideAndStop' : 'showWithSound')}">${ic((p || it).visible ? 'stop' : 'play', 14)}</button>`;
-    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}${tstBtns(it)}${it.type === 'siteaudio' ? `<button class="icon-btn" data-a="show" title="${t('appsShow')}">${ic('window', 14)}</button>` : ''}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
+    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}${tstBtns(it)}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
       ${mxBar('s', it.id, it.vol, sMax, it.muted, 'mute')}${hasLocal(it) ? mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), it.type === 'deskaudio' ? t('deskLocalFull') : '') : ''}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
@@ -1104,7 +1104,7 @@ function gearBody(it){
     h += `<div class="g-sec loc"><b>${t('deskLocalFull')}</b><small class="warn">${t('deskNoSys')}</small></div>`;
   }
   h += testPanel(it);
-  h += `<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button>${it.type === 'siteaudio' ? `<button class="sbtn" data-a="show">${ic('window')}${t('appsShow')}</button>` : ''}</div>`;
+  h += `<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
   return h;
 }
 function fillGear(it){ $('dlgB').innerHTML = gearBody(it); }
@@ -1119,7 +1119,6 @@ $('dlgB').addEventListener('click', e => {
   const it = cur().items.find(x => x.id === gearId); if(!it) return; const a = b.dataset.a;
   if(a === 'mute') it.muted = !it.muted; else if(a === 'lmute') it.lmuted = !it.lmuted;
   else if(a === 'test'){ toggleTest(it, b.dataset.tm); return; }
-  else if(a === 'show'){ showApp(it); return; }
   else if(a === 'reset'){ it.vol = 100; if(it.type !== 'deskaudio') it.lvol = it.type === 'mic' ? 0 : 100; it.muted = false; it.lmuted = false; }
   else return;
   applyVol(it); renderMixer(); fillGear(it); persist();
@@ -1207,12 +1206,11 @@ window.addEventListener('blur', closeCtx); window.addEventListener('resize', clo
 window.addEventListener('wheel', e => { if(ctxEl && !ctxEl.contains(e.target)) closeCtx(); }, { passive:true, capture:true });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-const ADD_VISUAL = ['text', 'video', 'image', 'cam', 'screen', 'window'], ADD_AUDIO = ['deskaudio', 'siteaudio', 'mic', 'audio'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
+const ADD_VISUAL = ['text', 'video', 'image', 'cam', 'screen', 'window'], ADD_AUDIO = ['deskaudio', 'mic', 'audio'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
 function addKind(k){
   if(k === 'image' || k === 'video' || k === 'audio') mediaDialog(k);
   else if(k === 'cam') cameraDialog();
   else if(k === 'screen' || k === 'window') captureDialog(k);
-  else if(k === 'siteaudio') appsDialog();
   else addItem(k);
 }
 const addItems = () => ADD_VISUAL.map(k => ({ label:t(k), icon:ICON_OF[k], run:() => addKind(k) })).concat([{ sep:1 }], ADD_AUDIO.map(k => ({ label:t(k), icon:ICON_OF[k], run:() => addKind(k) })));
@@ -1221,60 +1219,6 @@ function addDialog(){
   dlg({ title:t('addSource'), wide:true, body:`<div class="agroup">${t('grpVisual')}</div><div class="addgrid">${ADD_VISUAL.map(card).join('')}</div><div class="agroup">${t('grpAudio')}</div><div class="addgrid">${ADD_AUDIO.map(card).join('')}</div>`, actions:[{ label:t('cancel') }],
     onOpen:() => { $('dlgB').onclick = e => { const b = e.target.closest('.addc'); if(!b) return; closeDlg(); addKind(b.dataset.k); }; } });
 }
-/* ================= التطبيقات المفتوحة (Open apps) ================= */
-const APP_PRESETS = [['YouTube', 'https://www.youtube.com'], ['Facebook', 'https://www.facebook.com'], ['Google', 'https://www.google.com'], ['Discord', 'https://discord.com/app'], ['Twitch', 'https://www.twitch.tv'], ['Spotify', 'https://open.spotify.com']];
-let appsOpen = false, appsCache = [];
-const hostOf = u => { try{ return new URL(u).hostname.replace(/^www\./, ''); }catch(e){ return String(u); } };
-const sameUrl = (a, b) => normUrl(a) === normUrl(b);
-const appsHave = url => cur().items.some(i => i.type === 'siteaudio' && sameUrl(i.url, url));
-function addApp(url, name){
-  const u = normUrl(url); if(!u){ toast(t('eBadUrl')); return false; }
-  const nm = String(name || hostOf(u)).slice(0, 34);
-  S.scenes.forEach(sc => { if(sc !== cur() && !sc.items.some(i => i.type === 'siteaudio' && sameUrl(i.url, u))) sc.items.push(mkItem('siteaudio', { url:u, name:nm })); }); // كل مشهد له مستويات صوت خاصة بالتطبيق
-  if(!appsHave(u)) addItem('siteaudio', { url:u, name:nm }); else persist();
-  toast(t('appsAddedToast'), 2600); return true;
-}
-async function showApp(it){
-  const u = normUrl(it.url); if(!u) return; let r = null;
-  try{ r = await api.siteShow({ url:u }); }catch(e){}
-  if(!r || !r.ok){ liveFail.delete(it.id); dropLiveCap('site:' + u); teardownLive(it.id); it.visible = true; syncLive(); renderSources(); } // النافذة مغلقة: نعيد فتحها
-}
-function renderApps(){
-  const el = $('apList'); if(!el) return;
-  el.innerHTML = appsCache.length ? appsCache.map((a, i) => {
-    const added = appsHave(a.url);
-    return `<div class="ap-row" data-i="${i}"><span class="ap-ico">${ic('globe')}</span><div class="ap-info"><b>${esc(a.title || hostOf(a.url))}</b><small>${esc(hostOf(a.url))}${a.audible ? `<span class="ap-eq" title="${esc(t('appsPlaying'))}"><i></i><i></i><i></i></span>` : ''}</small></div>
-      <div class="ap-acts"><button class="sbtn ${added ? 'on' : ''}" data-ap="add" ${added ? 'disabled' : ''}>${esc(t(added ? 'appsAdded' : 'appsAdd'))}</button><button class="icon-btn" data-ap="show" title="${esc(t('appsShow'))}">${ic('window')}</button><button class="icon-btn" data-ap="close" title="${esc(t('appsClose'))}">${ic('x')}</button></div></div>`;
-  }).join('') : `<div class="empty">${esc(t('appsEmpty'))}</div>`;
-}
-async function appsDialog(){
-  appsOpen = true;
-  dlg({ title:t('appsTitle'), wide:true,
-    body:`<div class="ap-add"><input type="url" class="ltr" id="apIn" placeholder="${esc(t('appsPh'))}" spellcheck="false"><button class="sbtn on" id="apGo">${ic('plus')}${esc(t('appsOpen'))}</button></div>
-      <div class="sub">${esc(t('appsQuick'))}</div><div class="ap-chips">${APP_PRESETS.map((p, i) => `<button class="ap-chip" data-ap="preset" data-p="${i}">${ic('globe')}${esc(p[0])}</button>`).join('')}</div>
-      <div class="sub">${esc(t('appsList'))}</div><div class="ap-list" id="apList"></div><div class="note ap-note">${esc(t('appsNote'))}</div>`,
-    actions:[{ label:t('ok'), kind:'primary' }],
-    onOpen:() => {
-      dlgClose = () => { appsOpen = false; };
-      const refresh = async () => { try{ appsCache = await api.appsList() || []; }catch(e){} renderApps(); };
-      const go = () => { const v = $('apIn').value.trim(); if(!v){ toast(t('eEmptyUrl')); return; } if(addApp(v)){ $('apIn').value = ''; setTimeout(refresh, 1500); } };
-      $('apGo').onclick = go; $('apIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };
-      $('dlgB').onclick = async e => {
-        const b = e.target.closest('[data-ap]'); if(!b || b.disabled) return; const act = b.dataset.ap;
-        if(act === 'preset'){ const p = APP_PRESETS[+b.dataset.p]; if(addApp(p[1], p[0])) setTimeout(refresh, 1500); return; }
-        const row = b.closest('.ap-row'), a = row && appsCache[+row.dataset.i]; if(!a) return;
-        if(act === 'add'){ addApp(a.url, a.title || hostOf(a.url)); renderApps(); }
-        else if(act === 'show') api.siteShow({ url:a.url });
-        else if(act === 'close'){
-          await api.siteClose({ url:a.url });
-          S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'siteaudio' && sameUrl(i.url, a.url)){ liveFail.add(i.id); if(sc === cur()) teardownLive(i.id); } }));
-          dropLiveCap('site:' + a.url); appsCache = appsCache.filter(x => x !== a); renderApps(); renderMixerSoon();
-        }
-      };
-      renderApps(); refresh(); $('apIn').focus();
-    } });
-}
-if(window.api && api.onApps) api.onApps(list => { appsCache = Array.isArray(list) ? list : []; if(appsOpen) renderApps(); });
 function itemMenu(it){
   const audio = noVisual(it);
   return [
@@ -1562,7 +1506,6 @@ $('dkMixer').addEventListener('click', e => {
   else if(act === 'play'){ playing[it.id] = !wantPlay(it, cur()); reconcile(); }
   else if(act === 'trig'){ const p = parentOf(it) || it; setVisible(p, !p.visible); }
   else if(act === 'test') toggleTest(it, a.dataset.tm);
-  else if(act === 'show') showApp(it);
 });
 $('dkMixer').addEventListener('input', onVolInput);
 $('dlgB').addEventListener('input', onVolInput);
@@ -1687,7 +1630,7 @@ const MT = { general:'general', video:'stVideo', encoder:'stEncoder', audio:'aud
 const PANES = { general:'mGeneral', video:'mVideo', encoder:'mEncoder', audio:'mAudio', network:'mNetwork', review:'mReview', kick:'mKick', hotkeys:'mHotkeys', transitions:'mTransitions', updates:'mUpdates' };
 const TAB_ALIAS = { streaming:'kick', dest:'kick', recording:'video', controls:'hotkeys' };   // أسماء الصفحات القديمة
 let curTab = 'general';
-function openSettings(tab){ document.body.classList.remove('k-bigmode'); fillForm(); $('hkGlobal').checked = hkGlobal; $('routeApps').checked = routeApps; mTab(tab || curTab || 'general'); $('ov').classList.add('open'); stopAllTests(); }
+function openSettings(tab){ document.body.classList.remove('k-bigmode'); fillForm(); $('hkGlobal').checked = hkGlobal; mTab(tab || curTab || 'general'); $('ov').classList.add('open'); stopAllTests(); }
 function closeSettingsModal(){ if(hkRec) stopRec(); $('ov').classList.remove('open'); }
 function mTab(n){
   n = TAB_ALIAS[n] || n;
@@ -1700,12 +1643,6 @@ function mTab(n){
   if(window.onSettingsPage) window.onSettingsPage(n);
 }
 document.querySelectorAll('#mTabs button').forEach(b => b.onclick = () => mTab(b.dataset.mtab));
-$('routeApps').onchange = () => {
-  routeApps = $('routeApps').checked; LS.set('se_routeapps', routeApps ? '1' : '0');
-  Object.keys(liveR).forEach(id => { const it = cur().items.find(x => x.id === id); if(it && it.type === 'siteaudio') teardownLive(id); });
-  Object.keys(liveCaps).forEach(k => { if(k.startsWith('site:')){ try{ api.siteMute({ url:k.slice(5), muted:routeApps }); }catch(e){} } });
-  syncLive(); renderMixer();
-};
 /* ---- transitions UI ---- */
 function renderTrUi(){
   $('trGrid').innerHTML = TRS.map(k => `<button class="tr-card ${trCfg.type === k ? 'on' : ''}" data-tr="${k}"><span class="tr-ic ${k}"></span>${esc(t('tr_' + k))}</button>`).join('');
@@ -1758,7 +1695,7 @@ let statusState = { k:'ready', raw:'' };
 function setStatus(k){ statusState = { k, raw:'' }; renderStatus(); }
 function setStatusRaw(txt){ statusState = { k:'', raw:txt }; renderStatus(); }
 function renderStatus(){ const x = statusState.k ? t(statusState.k) : statusState.raw; $('status').textContent = x; $('cpStatus').textContent = x; }
-const setTimer = x => { $('timer').textContent = x; $('cpTimer').textContent = x; };
+const setTimer = x => { $('timer').textContent = x; $('cpTimer').textContent = x; const hd = $('hdTimer'); if(hd) hd.textContent = x; };
 function renderGo(){ $('go').innerHTML = live ? ic('stop', 18) + `<span>${t('stopStream')}</span>` : ic('play', 18) + `<span>${t('startStream')}</span>`; }
 function renderChip(){
   const c = $('kickChip'); c.classList.toggle('live', document.body.classList.contains('live')); c.classList.toggle('ready', !document.body.classList.contains('live') && !!(settings.kickUrl && settings.kickKey));
@@ -1850,6 +1787,15 @@ function renderMicBtn(){
   b.classList.toggle('mic-on', l.length > 0 && !m); b.classList.toggle('mic-off', m);
   b.querySelector('i').innerHTML = ic(m ? 'micoff' : 'mic'); $('micBtnT').textContent = !l.length ? t('micAdd') : t(m ? 'micMuted' : 'micLive');
 }
+
+
+/* ================= v2.7: تحكم سريع (مايك + تنقل بين المشاهد) في لوحة التحكم ================= */
+function renderCpScene(){ const el = $('cpSceneName'); if(el){ const c = cur(); el.textContent = c ? c.name : '–'; } }
+(function(){
+  const mb = $('micBtn'); if(mb) mb.onclick = () => { if(!micItems().length) addKind('mic'); else setMic(micMuted()); };
+  const go = d => { const n = S.scenes.length; if(n < 2) return; const i = S.scenes.indexOf(cur()); switchScene(S.scenes[(i + d + n) % n].id); };
+  const pv = $('cpPrev'), nx = $('cpNext'); if(pv) pv.onclick = () => go(-1); if(nx) nx.onclick = () => go(1);
+})();
 
 /* ================= Hotkeys (اختصارات: تبديل مشهد / بدء وإيقاف البث / المايك) ================= */
 let hotkeys = []; try{ hotkeys = JSON.parse(LS.get('se_hotkeys', '[]')) || []; }catch(e){ hotkeys = []; }
@@ -1944,6 +1890,7 @@ if(window.api && api.onHotkey) api.onHotkey(id => fireHotkey(id));
 /* ================= Init ================= */
 paintIcons();
 S = loadScenes(); HIST.cur = histSnap();
+try{ api.siteClean([]); }catch(e){}   // v2.7: إغلاق أي نوافذ تطبيقات قديمة
 applyTheme(); applyGuides(); applyDock();
 applyLook(); applyI18n(); renderAll();
 S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));

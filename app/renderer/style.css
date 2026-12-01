@@ -1893,3 +1893,90 @@ body.k-bigmode #dkKick .k-nav button{flex-direction:row;justify-content:center;g
 .mx .icon-btn.tsb.on{background:var(--ac);color:#fff}
 .mx .icon-btn.tsb.me.on{background:var(--loc);color:#06121d}
 .note.warn{color:var(--warn)}
+
+
+/* =====================================================================
+   v2.7 — شريط علوي احترافي + لوحة تحكم سريعة + وضع الشاشة العامودية
+   ===================================================================== */
+[hidden]{display:none!important}
+
+/* ---------- الشريط العلوي ---------- */
+.top{height:56px;padding:0 18px;gap:14px}
+.brand-wrap{gap:10px}
+.hd-group{display:flex;align-items:center;gap:10px;min-width:0}
+.hd-stat{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.hd-stat svg{width:16px;height:16px;color:var(--kick)}
+.hd-stat b{font-size:15px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;color:var(--txt)}
+.hd-stat small{font-size:11px;font-weight:600;color:var(--mut)}
+.chip.hd-kick{height:36px;padding:0 14px 0 10px;gap:9px;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--txt);background:color-mix(in srgb,var(--kick) 7%,var(--panel2));border:1px solid color-mix(in srgb,var(--kick) 28%,var(--line));white-space:nowrap}
+.chip.hd-kick::before{content:"K";display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--kick);color:#0a0a0b;font-weight:900;font-size:13px;font-family:Arial,sans-serif;flex:none}
+.chip.hd-kick i{width:8px;height:8px}
+.chip.hd-kick.ready i{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.badge.hd-live{height:36px;padding:0 14px;gap:8px;border-radius:10px;font-size:12px;white-space:nowrap}
+.badge.hd-live b{font-size:13px;font-weight:800;letter-spacing:.6px;font-variant-numeric:tabular-nums;padding-inline-start:9px;border-inline-start:1px solid rgba(255,255,255,.35)}
+
+/* ---------- لوحة التحكم: تحكم سريع ---------- */
+.cp-quick{display:grid;gap:8px}
+.cp-quick .cp-mic{width:100%}
+.cp-scn{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.cp-scn .icon-btn{width:34px;height:34px;flex:none;border-radius:9px}
+.cp-scn-n{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3}
+.cp-scn-n small{font-size:10.5px;font-weight:600;color:var(--mut)}
+.cp-scn-n b{max-width:100%;font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[dir=rtl] #cpNext svg,html[dir=ltr] #cpPrev svg{transform:rotate(180deg)}
+
+/* ---------- نوافذ ضيقة (إعدادات) ---------- */
+@media (max-width:760px){
+  .modal.settings{flex-direction:column!important}
+  .modal.settings .st-side{order:-1;width:auto!important;border-inline:0!important;border-bottom:1px solid var(--line);flex:none}
+  .modal.settings .st-brand{display:none}
+  .modal.settings .st-nav{display:flex!important;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 8px;gap:4px}
+  .modal.settings .st-nav .st-grp{display:none}
+  .modal.settings .st-nav button{flex:none;white-space:nowrap}
+}
+
+/* ---------- الشاشة العامودية / النافذة الضيقة ---------- */
+@media (max-aspect-ratio:1/1),(max-width:900px){
+  .top{height:auto;min-height:54px;padding:8px 12px;flex-wrap:wrap;gap:8px}
+  .brand{font-size:15px}
+  .hd-group{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .hd-stat,.chip.hd-kick,.badge.hd-live{height:32px;padding-inline:10px}
+  .hd-stat small{display:none}
+
+  .studio{display:flex!important;flex-direction:column!important;gap:10px!important;padding:8px!important;overflow-x:hidden;overflow-y:auto;direction:ltr}
+  .studio>*{direction:rtl}
+  html[dir=ltr] .studio>*{direction:ltr}
+  .work-main,.work-side{display:contents!important}
+  .side-resz,.split,.dresz,#kickResz{display:none!important}
+
+  .stage-wrap{order:1;flex:none!important;display:flex;min-height:0}
+  .stage-main{flex:1;min-width:0}
+  .stage{flex:none!important;width:100%;height:auto;aspect-ratio:16/9}
+  .ctrl-panel{order:2;flex:none;width:auto!important;margin:0!important}
+  .cp-top{grid-template-columns:1fr 1.2fr!important}
+  .ctrl-panel .cp-top .cp-timer{flex-direction:column!important;padding:8px 10px!important}
+
+  .docks{order:3;display:grid!important;grid-template-columns:1fr 1fr!important;grid-template-areas:"sc so" "mx mx";gap:10px!important;height:auto!important;flex:none}
+  .docks>.dock{min-width:0!important;flex:none!important;height:300px}
+  #dkScenes{grid-area:sc}#dkSources{grid-area:so}#dkMixer{grid-area:mx;height:340px!important}
+  .col-kick{order:4;flex:none;width:auto!important;height:max(560px,62vh);display:flex}
+  .studio #dkSession{order:5;flex:none!important;width:auto!important;height:520px}
+
+  .icon-btn{min-width:34px;min-height:34px}
+  .stage-bar .sbtn span{display:none}
+  .stage-res{display:none}
+
+  /* لوحة الخصائص تصير ورقة سفلية */
+  .drawer{position:fixed!important;inset-inline:0;bottom:0;top:auto;width:auto!important;height:min(72vh,680px);margin:0!important;z-index:70;opacity:1;transform:translateY(105%);transition:transform .22s ease}
+  .drawer.open{transform:none;width:auto!important;margin:0!important}
+  .drawer-in{width:100%!important;border-radius:16px 16px 0 0}
+
+  .statusbar{height:auto;min-height:26px;flex-wrap:wrap;gap:4px 12px;padding:4px 10px}
+  .modal{max-width:96vw}
+}
+/* شاشة عامودية عريضة (مثل 1080×1920): نعرض المشاهد والعناصر والخلاط في صف واحد */
+@media (max-aspect-ratio:1/1) and (min-width:1000px){
+  .docks{grid-template-columns:.9fr 1.1fr 1.4fr!important;grid-template-areas:"sc so mx"}
+  .docks>.dock,#dkMixer{height:340px!important}
+  .col-kick{height:max(620px,58vh)}
+}

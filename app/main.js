@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, session, desktopCapturer, net, globalShortcut, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, session, desktopCapturer, net, globalShortcut, shell, dialog, screen } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -1949,8 +1949,11 @@ function firstRunQuery() {
 
 function createWindow() {
   Menu.setApplicationMenu(null);
+  /* v2.7: يدعم الشاشة العامودية — حجم النافذة يتبع الشاشة، والحد الأدنى صغير ليتّسع للعرض الضيّق */
+  let ww = 1500, wh = 900;
+  try { const wa = screen.getPrimaryDisplay().workAreaSize; if (wa.height > wa.width) { ww = wa.width; wh = wa.height; } else { ww = Math.min(1500, wa.width); wh = Math.min(900, wa.height); } } catch (e) {}
   win = new BrowserWindow({
-    width: 1500, height: 900, minWidth: 1100, minHeight: 700,
+    width: ww, height: wh, minWidth: 520, minHeight: 640,
     title: 'Stream Extra',
     show: false,
     backgroundColor: '#0a0a0b',

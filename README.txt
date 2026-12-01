@@ -49,6 +49,15 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v2.7
+----
+- Version 2.7.
+- The "Open apps" system was REMOVED (Add source menu, Settings -> Audio card, mixer buttons). Old scenes drop those items automatically.
+- New top bar: brand | Viewers + Followers (with labels) | Kick status | LIVE badge with the stream timer.
+- Portrait (vertical screen) layout: preview on top, then the control panel, scenes/sources/mixer, Kick chat and session stacked in one scrolling page. The window follows the screen size and can be narrow (min 520px).
+- Control panel: quick Mic mute button and Previous/Next scene buttons with the current scene name.
+- Fixed old texts that still talked about the removed "Master" bar.
+
 v2.6
 ----
 - Version 2.6.

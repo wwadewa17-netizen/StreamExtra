@@ -5,22 +5,24 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "2.6",
-  "releaseDate": "2026-11-28",
+  "version": "2.7",
+  "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
-      "حذف «الصوت الرئيسي» (Master) نهائياً من الخلاط: صار لكل مصدر شريطان فقط، «البث» للمشاهدين و«أنا» لسماعتك، ولكل مشهد مستوياته",
-      "نظام تجربة احترافي جديد لكل مصدر: «تجربة في سماعتي» (تسمع بمستوى أنا) و«تجربة في البث» (تسمع ما سيسمعه المشاهدون بمستوى البث). التجربتان محليتان ولا تصلان للبث الحقيقي، مع مؤشر كبير وقراءة بالديسيبل وتنبيه عند التشويش",
-      "محدِّد ذروة (Limiter) على مسار البث ومسار سماعتك لمنع التقطيع والتشويش عند رفع الصوت حتى 200%، وصار رفع المستوى متاحاً لكل المصادر (البث وأنا)",
-      "روابط يوتيوب في «صوت مدمج»: يُنظَّف الملف بـ ffmpeg ويُتحقَّق من قابليته للتشغيل قبل إضافته، والصوت المربوط بصورة يُجهَّز مسبقاً فيصدر مع ظهور الصورة فوراً (ويظهر تنبيه واضح بدل الصمت لو تعذر التشغيل)",
-      "رقم الإصدار 2.6"
+      "حذف نظام «التطبيقات المفتوحة» نهائياً من العناصر والإعدادات والخلاط (والمشاهد القديمة تُنظَّف تلقائياً)",
+      "شريط علوي جديد احترافي ومنظّم: المشاهدون والمتابعون بأرقام وتسميات واضحة، حالة Kick، وعدّاد البث المباشر LIVE مع المدة",
+      "وضع الشاشة العامودية: ترتيب ذكي كامل (المعاينة أعلى، ثم المشاهد والعناصر والخلاط، ثم الشات والجلسة والتحكم) بدون قصّ أو تمرير أفقي",
+      "لوحة تحكم أقوى كما في OBS: زر مايك سريع (كتم/تشغيل) والتنقل بين المشاهد السابق/التالي مع اسم المشهد الحالي",
+      "تحسينات تنسيق وخطوط وأحجام أزرار أكبر للمس، وإصلاح نصوص قديمة عن «الصوت الرئيسي»",
+      "رقم الإصدار 2.7"
     ],
     "en": [
-      "Removed the “Master” strip from the mixer for good: every source now has just two bars, “Stream” for viewers and “Me” for your headphones, with levels saved per scene",
-      "New professional test system for every source: “Test in my headphones” (you hear it at the Me level) and “Test on stream” (you hear what viewers will hear at the Stream level). Both are local and never reach the real stream, with a big meter, a dB readout and a clip warning",
-      "Peak limiter on both the stream path and your headphones path to stop distortion when boosting up to 200%; boosting is now available on every source (Stream and Me)",
-      "YouTube links in “Built-in audio”: the file is cleaned with ffmpeg and checked to be playable before it is added; audio linked to an image is preloaded so it starts with the image instantly (and a clear message replaces silent failures)",
-      "Version 2.6"
+      "Removed the “Open apps” system for good from sources, settings and the mixer (old scenes are cleaned automatically)",
+      "New professional, tidy top bar: viewers and followers with clear labels, Kick status, and a LIVE badge with the stream timer",
+      "Portrait (vertical screen) mode: a complete smart layout (preview on top, then scenes/sources/mixer, then chat/session/controls) with no clipping or sideways scrolling",
+      "Stronger control panel, OBS-style: a quick mic mute/unmute button and previous/next scene buttons showing the current scene",
+      "Layout polish, bigger touch-friendly buttons, and fixed old texts that still mentioned the “Master” bar",
+      "Version 2.7"
     ]
   }
 }
