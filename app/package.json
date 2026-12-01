@@ -5,10 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.9",
+  "version": "4.0",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
+      "الإصدار 4.0",
+      "اختيار منصة البث من الإعدادات ← «منصة البث»: Kick متاح (YouTube وTwitch قريباً). عند فتح البرنامج كل ما يخص Kick مخفي، وبعد اختيار Kick وتسجيل الدخول تظهر لوحة Kick كاملة: الشات والنشاط والإشراف والجلسة وزر التنبيهات وعنصر «شات Kick»",
+      "ترتيب العناصر بالسحب والإفلات: اسحب أي عنصر في قائمة العناصر وارفعه فوق عنصر آخر أو نزّله تحته (مثلاً نص تحت صورة ترفعه فوقها)، مع خط يوضح مكان الإفلات وحركة سلسة وتمرير تلقائي للقائمة، وزر Esc للإلغاء",
+      "الإصدار 3.9 (السابق):",
       "الإصدار 3.9",
       "إصلاح رابط تسجيل الدخول بـ Kick: تطبيق Kick (Client ID + Secret) مدمج داخل ملفات البرنامج، فيشتغل الرابط لكل المستخدمين بدون أي إعداد",
       "عنصر جديد «شات Kick» (إضافة عنصر ← شات Kick): ألصق رابط قناتك فيظهر الشات داخل المشهد نفسه ويراه المشاهدون في البث، مع الإيموجيات والألوان والعربي، وتتحكم بالحجم والخلفية ومدة بقاء الرسالة",
@@ -27,6 +31,10 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.0",
+      "Choose your streaming platform in Settings > Streaming platform: Kick is available (YouTube and Twitch coming soon). On launch everything Kick-related is hidden; after choosing Kick and signing in, the full Kick panel appears: chat, activity, moderation, session, Alerts button and the “Kick chat” source",
+      "Drag & drop layer ordering: drag any source in the Sources list above or below another one (e.g. raise a text above an image) with a drop-line indicator, smooth animation, auto-scroll and Esc to cancel",
+      "Version 3.9 (previous):",
       "Version 3.9",
       "Fixed the Kick login link: the Kick app (Client ID + Secret) is built into the app files, so the link works for every user with no setup",
       "New “Kick chat” source (Add source > Kick chat): paste your channel link and the chat is drawn inside the scene itself, visible to viewers in the stream, with emotes, colors and Arabic support; control size, background and how long messages stay",

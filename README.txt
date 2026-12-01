@@ -49,6 +49,11 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.0
+----
+- Version 4.0.
+- Drag & drop layer ordering in the Sources list: press and drag any source up/down; a line shows where it will land, rows animate smoothly, the list auto-scrolls, Esc cancels. Audio rows keep their drag-to-link behaviour.
+
 v3.9
 ----
 - Version 3.9.

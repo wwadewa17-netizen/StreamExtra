@@ -1476,6 +1476,74 @@ $('srcList').addEventListener('drop', e => {
 function dragEnd(){ dragId = null; document.querySelectorAll('#srcList .drop,#srcList .dragging').forEach(x => x.classList.remove('drop', 'dragging')); $('srcList').classList.remove('unlink-zone'); }
 $('srcList').addEventListener('dragend', dragEnd);
 
+/* ===== v4.0: سحب وإفلات العناصر لإعادة ترتيب الطبقات (سلس + خط مؤشر + أنيميشن) ===== */
+(function(){
+  const list = $('srcList'); let st = null, justDragged = false;
+  const topRows = () => [...list.querySelectorAll('.src:not(.nested)')];
+  function flipRender(){
+    const before = new Map(); list.querySelectorAll('.src').forEach(r => before.set(r.dataset.id, r.getBoundingClientRect().top));
+    renderSources();
+    list.querySelectorAll('.src').forEach(r => {
+      const b = before.get(r.dataset.id); if(b == null) return;
+      const d = b - r.getBoundingClientRect().top; if(!d) return;
+      r.style.transition = 'none'; r.style.transform = `translateY(${d}px)`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; r.style.transform = ''; setTimeout(() => { r.style.transition = ''; }, 260); }));
+    });
+  }
+  function clearMarks(){ list.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')); }
+  function target(y){
+    const rows = topRows().filter(r => r.dataset.id !== st.id); if(!rows.length) return null;
+    for(const r of rows){ const b = r.getBoundingClientRect(); if(y < b.top + b.height / 2) return { row:r, after:false }; }
+    return { row:rows[rows.length - 1], after:true };
+  }
+  function finish(commit){
+    document.removeEventListener('pointermove', onMove, true); document.removeEventListener('pointerup', onUp, true); document.removeEventListener('keydown', onKey, true);
+    cancelAnimationFrame(st.raf);
+    if(st.ghost) st.ghost.remove(); document.body.classList.remove('sx-dragging');
+    const src = list.querySelector(`.src[data-id="${st.id}"]`); if(src) src.classList.remove('sx-moving');
+    clearMarks();
+    if(st.active && commit && st.tg){
+      const a = cur().items, i = a.findIndex(x => x.id === st.id), tIdx = a.findIndex(x => x.id === st.tg.row.dataset.id);
+      if(i >= 0 && tIdx >= 0){
+        const [x] = a.splice(i, 1); let j = a.findIndex(y => y.id === st.tg.row.dataset.id);
+        // القائمة معروضة بالعكس: «فوق» الصف = بعده في المصفوفة
+        a.splice(st.tg.after ? j : j + 1, 0, x); flipRender(); persist();
+      }
+    }
+    if(st.active){ justDragged = true; setTimeout(() => { justDragged = false; }, 0); }
+    st = null;
+  }
+  function onKey(e){ if(e.key === 'Escape'){ e.preventDefault(); finish(false); } }
+  function tick(){
+    if(!st) return;
+    const lb = list.getBoundingClientRect(), y = st.y, edge = 34;
+    if(y < lb.top + edge) list.scrollTop -= Math.ceil((lb.top + edge - y) / 3);
+    else if(y > lb.bottom - edge) list.scrollTop += Math.ceil((y - (lb.bottom - edge)) / 3);
+    st.raf = requestAnimationFrame(tick);
+  }
+  function onMove(e){
+    if(!st) return; st.y = e.clientY;
+    if(!st.active){
+      if(Math.abs(e.clientY - st.y0) < 5 && Math.abs(e.clientX - st.x0) < 5) return;
+      st.active = true; const r = list.querySelector(`.src[data-id="${st.id}"]`); if(!r){ finish(false); return; }
+      const b = r.getBoundingClientRect(), g = r.cloneNode(true);
+      g.classList.add('sx-ghost'); g.style.width = b.width + 'px'; g.style.left = b.left + 'px'; g.style.top = b.top + 'px'; st.dy = st.y0 - b.top; st.left = b.left;
+      document.body.appendChild(g); st.ghost = g; r.classList.add('sx-moving'); document.body.classList.add('sx-dragging');
+      select(st.id); st.raf = requestAnimationFrame(tick);
+    }
+    st.ghost.style.top = (e.clientY - st.dy) + 'px';
+    const tg = target(e.clientY); clearMarks(); st.tg = tg;
+    if(tg) tg.row.classList.add(tg.after ? 'drop-after' : 'drop-before');
+  }
+  function onUp(){ finish(true); }
+  list.addEventListener('pointerdown', e => {
+    if(e.button !== 0 || st) return; const r = e.target.closest('.src'); if(!r || r.classList.contains('is-audio') || r.classList.contains('nested') || e.target.closest('button')) return;
+    st = { id:r.dataset.id, x0:e.clientX, y0:e.clientY, y:e.clientY, active:false, tg:null };
+    document.addEventListener('pointermove', onMove, true); document.addEventListener('pointerup', onUp, true); document.addEventListener('keydown', onKey, true);
+  });
+  list.addEventListener('click', e => { if(justDragged){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
+
 $('tabProps').addEventListener('input', e => {
   const el = e.target, sc = cur();
   if(el.dataset.lv){ onVolInput(e); return; }

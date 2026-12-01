@@ -2572,3 +2572,46 @@ body.dock-sizing-v,body.dock-sizing-v *{cursor:ns-resize!important;user-select:n
 #pvBadge{position:fixed;z-index:900;bottom:38px;inset-inline-start:14px;display:none;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:30px;background:var(--panel);border:1.5px solid var(--ac);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12.5px;font-weight:800}
 #pvBadge.on{display:flex}
 #pvBadge button{border:0;border-radius:20px;padding:6px 14px;background:var(--ac);color:#fff;font-weight:800;cursor:pointer;font:inherit;font-size:12px}
+
+/* ===== v4.0: سحب وإفلات ترتيب العناصر ===== */
+#srcList .src:not(.is-audio):not(.nested){cursor:grab}
+body.sx-dragging,body.sx-dragging *{cursor:grabbing !important;user-select:none !important}
+#srcList .src.sx-moving{opacity:.35}
+.src.sx-ghost{position:fixed;z-index:99999;pointer-events:none;margin:0;opacity:.96;transform:scale(1.02);background:var(--sel,#2a2a30);border:1px solid var(--ac);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--ac) 50%,transparent)}
+#srcList .src.drop-before{box-shadow:0 -2px 0 0 var(--ac);position:relative}
+#srcList .src.drop-after{box-shadow:0 2px 0 0 var(--ac);position:relative}
+#srcList .src.drop-before::before,#srcList .src.drop-after::before{content:"";position:absolute;inset-inline-start:-3px;width:8px;height:8px;border-radius:50%;background:var(--ac)}
+#srcList .src.drop-before::before{top:-5px}#srcList .src.drop-after::before{bottom:-5px}
+
+/* ================= PLATFORM GATING (v4.0) =================
+   بدون تسجيل دخول Kick (body.kk-in) كل ما يخص Kick مخفي. حذف هذه الكتلة + platform.js يرجّع الوضع القديم. */
+body:not(.kk-in) #colKick,
+body:not(.kk-in) #kickResz,
+body:not(.kk-in) #dkSession,
+body:not(.kk-in) #sideSplit,
+body:not(.kk-in) #cpAlerts,
+body:not(.kk-in) #kHdrViews,
+body:not(.kk-in) #kHdrFol{display:none!important}
+body:not(.kk-in) .work-side .ctrl-panel{flex:none!important}
+body.pf-kick #cpPlat{display:none!important}
+/* صفحة/قسم Kick في الإعدادات لا يظهر إلا بعد اختيار Kick */
+body:not(.pf-kick) #mTabs [data-mtab="kick"],
+body:not(.pf-kick) #mTabs .st-grp[data-i="grpKick"]{display:none!important}
+
+.pf-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:4px}
+.pf-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:start;color:var(--txt);background:var(--g1);border:1px solid var(--line);border-radius:12px;cursor:pointer;font:inherit;transition:.15s}
+.pf-card:hover:not([disabled]){border-color:var(--ac);transform:translateY(-1px)}
+.pf-card.on{border-color:#53fc18;box-shadow:0 0 0 1px #53fc1855 inset}
+.pf-card[disabled]{opacity:.55;cursor:not-allowed}
+.pf-logo{flex:none;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff}
+.pf-kick{background:#0b0e0f;color:#53fc18;border:1px solid #53fc1866}
+.pf-youtube{background:#ff0033}
+.pf-twitch{background:#9146ff}
+.pf-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pf-tx b{font-size:15px}
+.pf-tx small{color:var(--mut);font-size:12px;line-height:1.5}
+.pf-pill{flex:none;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--g2);border:1px solid var(--line)}
+.pf-pill.ok{background:#53fc1826;color:#53fc18;border-color:#53fc1866}
+.pf-next{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:11px 14px;border-radius:10px;background:var(--g2);border:1px dashed var(--line2,var(--line));font-size:13px}
+.pf-next.ok{border-style:solid;border-color:#53fc1866;color:#53fc18}
+.pf-next.idle{opacity:.85}

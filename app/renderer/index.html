@@ -293,6 +293,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <button id="go"></button>
         </div>
         <button class="cbtn" id="openSettings"><i data-ic="settings"></i><span data-i="settings"></span></button>
+        <button class="cbtn" id="cpPlat" type="button"><i data-ic="radio"></i><span data-i="platPick"></span></button>
         <button class="cbtn cbtn-soon" id="cpAlerts" type="button" disabled><i data-ic="bell"></i><span data-i="cpAlerts"></span><em class="soon-tag" data-i="soon"></em></button>
       </div>
     </aside>
@@ -361,6 +362,9 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
             </div>
           </section>
         </div>
+
+        <!-- ================= منصة البث ================= -->
+        <div class="m-body" id="mPlatform"></div>
 
         <!-- ================= جودة الفيديو ================= -->
         <div class="m-body" id="mVideo">
@@ -558,6 +562,8 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
       <nav class="st-nav" id="mTabs">
         <div class="st-grp" data-i="grpGeneral"></div>
         <button class="on" data-mtab="general" type="button"><i data-ic="palette"></i><span data-i="general"></span></button>
+        <div class="st-grp" data-i="grpPlatform"></div>
+        <button data-mtab="platform" type="button"><i data-ic="radio"></i><span data-i="platTab"></span><em class="upd-dot" id="platDot" hidden></em></button>
         <div class="st-grp" data-i="grpStream"></div>
         <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span></button>
         <button data-mtab="audio" type="button"><i data-ic="music"></i><span data-i="audioTab"></span></button>
@@ -596,5 +602,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 <script src="guide.js"></script>
 <script src="linkgate.js"></script>
 <script src="private.js"></script>
+<script src="platform.js"></script>
 </body>
 </html>
