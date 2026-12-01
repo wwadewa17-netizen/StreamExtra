@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.2
+----
+- Version 4.2.
+- Interface sound effects (renderer\sfx.js): synthesized UI sounds (click, toggle, tabs, scene change, add/delete, drag, notifications, errors, go-live / end tones). Heard locally only, never in the stream. Settings > General > Sound effects: on/off, volume, test, and "play while live" (off by default). To remove: delete sfx.js and its <script> line.
+- Vertical screen / narrow window layout rebuilt (last block of style.css): preview, controls, Scenes | Sources | Mixer row, then Kick chat + Session. No overlapping panels, no empty gap without Kick.
+- Desktop audio now has a menu arrow in the Mixer. Click it to list every app/browser open on the PC (Chrome, Discord, games...) with icon, site/window name and a live meter; raise, lower or mute each one (Windows per-app volume, via a small PowerShell helper that stops by itself after 45 s idle). The change also affects what desktop audio captures for the stream. Windows only; individual browser tabs are one app (Chrome has a single volume for all tabs).
+
 v4.1
 ----
 - Version 4.1.

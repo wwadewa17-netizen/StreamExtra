@@ -459,6 +459,296 @@ ipcMain.on('site:clean', (_e, urls) => {
   for (const [u, w] of sites) { if (!keep.has(u)) { sites.delete(u); w._pruned = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} } }
 });
 
+/* ============ v4.2: مزج صوت التطبيقات المفتوحة (مثل خلاط ويندوز) ============
+   مساعد PowerShell دائم يقرأ جلسات الصوت (Core Audio) لكل برنامج/متصفح مفتوح، ويغيّر مستواه أو يكتمه.
+   التغيير على مستوى التطبيق في ويندوز فيصل لصوت سطح المكتب الملتقَط في البث أيضاً. */
+const MIX_PS = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace SE {
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCom {}
+
+  [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {
+    int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+    int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+  }
+  [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {
+    int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+  }
+  [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionManager2 {
+    int GetAudioSessionControl(IntPtr a, uint b, out IntPtr c);
+    int GetSimpleAudioVolume(IntPtr a, uint b, out IntPtr c);
+    int GetSessionEnumerator(out IAudioSessionEnumerator e);
+  }
+  [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionEnumerator {
+    int GetCount(out int count);
+    int GetSession(int index, out IAudioSessionControl2 session);
+  }
+  [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionControl2 {
+    int GetState(out int state);
+    int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+    int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid ctx);
+    int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
+    int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid ctx);
+    int GetGroupingParam(out Guid g);
+    int SetGroupingParam(ref Guid g, ref Guid ctx);
+    int RegisterAudioSessionNotification(IntPtr n);
+    int UnregisterAudioSessionNotification(IntPtr n);
+    int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    int GetProcessId(out uint pid);
+    int IsSystemSoundsSession();
+    int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool opt);
+  }
+  [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface ISimpleAudioVolume {
+    int SetMasterVolume(float level, ref Guid ctx);
+    int GetMasterVolume(out float level);
+    int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+    int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+  }
+  [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioMeterInformation {
+    int GetPeakValue(out float peak);
+  }
+
+  public static class Mix {
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint acc, bool inh, uint pid);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder sb, ref int size);
+
+    static Dictionary<string, string> descCache = new Dictionary<string, string>();
+
+    static string PathOf(uint pid) {
+      IntPtr h = OpenProcess(0x1000, false, pid);
+      if (h == IntPtr.Zero) return "";
+      try {
+        StringBuilder sb = new StringBuilder(1024); int n = 1024;
+        if (QueryFullProcessImageName(h, 0, sb, ref n)) return sb.ToString();
+      } catch (Exception) {} finally { CloseHandle(h); }
+      return "";
+    }
+    static string NameOf(uint pid) {
+      try { return Process.GetProcessById((int)pid).ProcessName; } catch (Exception) { return ""; }
+    }
+    static string DescOf(string path, string fallback) {
+      if (string.IsNullOrEmpty(path)) return fallback;
+      string d;
+      if (descCache.TryGetValue(path, out d)) return d;
+      d = "";
+      try { d = FileVersionInfo.GetVersionInfo(path).FileDescription; } catch (Exception) {}
+      if (string.IsNullOrEmpty(d)) d = fallback;
+      descCache[path] = d;
+      return d;
+    }
+    static string KeyOf(uint pid, out string path, out string name) {
+      path = PathOf(pid); name = NameOf(pid);
+      if (!string.IsNullOrEmpty(path)) return path.ToLowerInvariant();
+      return string.IsNullOrEmpty(name) ? "" : "proc:" + name.ToLowerInvariant();
+    }
+
+    static List<IAudioSessionControl2> Sessions() {
+      List<IAudioSessionControl2> list = new List<IAudioSessionControl2>();
+      IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+      IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+      Guid iid = typeof(IAudioSessionManager2).GUID; object o;
+      dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+      IAudioSessionManager2 mgr = (IAudioSessionManager2)o;
+      IAudioSessionEnumerator se; mgr.GetSessionEnumerator(out se);
+      int cnt; se.GetCount(out cnt);
+      for (int i = 0; i < cnt; i++) { IAudioSessionControl2 c; se.GetSession(i, out c); list.Add(c); }
+      return list;
+    }
+
+    class Grp {
+      public string key, path, name, desc; public float vol; public bool muted = true; public float peak; public bool active; public List<string> titles = new List<string>();
+    }
+
+    static string J(string s) {
+      StringBuilder sb = new StringBuilder("\"");
+      foreach (char ch in (s ?? "")) {
+        if (ch == '"') sb.Append("\\\"");
+        else if (ch == '\\') sb.Append("\\\\");
+        else if (ch < 32 || ch > 126) sb.Append("\\u").Append(((int)ch).ToString("x4"));
+        else sb.Append(ch);
+      }
+      return sb.Append("\"").ToString();
+    }
+
+    public static string Snapshot() {
+      Dictionary<string, Grp> groups = new Dictionary<string, Grp>();
+      List<string> order = new List<string>();
+      foreach (IAudioSessionControl2 c in Sessions()) {
+        try {
+          if (c.IsSystemSoundsSession() == 0) continue;
+          int st; c.GetState(out st); if (st == 2) continue;
+          uint pid; c.GetProcessId(out pid); if (pid == 0) continue;
+          string path, name; string key = KeyOf(pid, out path, out name); if (key == "") continue;
+          Grp g; if (!groups.TryGetValue(key, out g)) { g = new Grp(); g.key = key; g.path = path; g.name = name; g.desc = DescOf(path, name); g.vol = 0; groups[key] = g; order.Add(key); }
+          float v = 1; ((ISimpleAudioVolume)c).GetMasterVolume(out v); if (v > g.vol) g.vol = v;
+          bool m = false; ((ISimpleAudioVolume)c).GetMute(out m); if (!m) g.muted = false;
+          float pk = 0; try { ((IAudioMeterInformation)c).GetPeakValue(out pk); } catch (Exception) {} if (pk > g.peak) g.peak = pk;
+          if (st == 1) g.active = true;
+        } catch (Exception) {}
+      }
+      if (order.Count > 0) {
+        EnumWindows(delegate (IntPtr h, IntPtr l) {
+          try {
+            if (!IsWindowVisible(h)) return true;
+            StringBuilder sb = new StringBuilder(256); GetWindowText(h, sb, 256);
+            string t = sb.ToString().Trim(); if (t.Length == 0) return true;
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            string path, name; string key = KeyOf(pid, out path, out name);
+            Grp g; if (groups.TryGetValue(key, out g) && g.titles.Count < 4 && !g.titles.Contains(t)) g.titles.Add(t);
+          } catch (Exception) {}
+          return true;
+        }, IntPtr.Zero);
+      }
+      StringBuilder o = new StringBuilder("[");
+      bool first = true;
+      foreach (string k in order) {
+        Grp g = groups[k];
+        if (!first) o.Append(","); first = false;
+        o.Append("{\"key\":").Append(J(g.key)).Append(",\"path\":").Append(J(g.path)).Append(",\"name\":").Append(J(g.desc))
+         .Append(",\"exe\":").Append(J(g.name)).Append(",\"vol\":").Append(((int)Math.Round(g.vol * 100)).ToString())
+         .Append(",\"muted\":").Append(g.muted ? "true" : "false").Append(",\"peak\":").Append(g.peak.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))
+         .Append(",\"active\":").Append(g.active ? "true" : "false").Append(",\"titles\":[");
+        for (int i = 0; i < g.titles.Count; i++) { if (i > 0) o.Append(","); o.Append(J(g.titles[i])); }
+        o.Append("]}");
+      }
+      return o.Append("]").ToString();
+    }
+
+    public static string Set(string key, int vol, int mute) {
+      int n = 0; Guid ctx = Guid.Empty;
+      foreach (IAudioSessionControl2 c in Sessions()) {
+        try {
+          uint pid; c.GetProcessId(out pid); if (pid == 0) continue;
+          string path, name; if (KeyOf(pid, out path, out name) != key) continue;
+          ISimpleAudioVolume sv = (ISimpleAudioVolume)c;
+          if (vol >= 0) sv.SetMasterVolume(Math.Max(0f, Math.Min(1f, vol / 100f)), ref ctx);
+          if (mute >= 0) sv.SetMute(mute == 1, ref ctx);
+          n++;
+        } catch (Exception) {}
+      }
+      return n.ToString();
+    }
+  }
+}
+"@
+[Console]::OutputEncoding = [System.Text.Encoding]::ASCII
+[Console]::Out.WriteLine('READY')
+[Console]::Out.Flush()
+while (($line = [Console]::In.ReadLine()) -ne $null) {
+  $p = $line.Split('|')
+  $id = $p[0]
+  try {
+    if ($p[1] -eq 'L') { $r = [SE.Mix]::Snapshot() }
+    elseif ($p[1] -eq 'S') {
+      $key = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p[2]))
+      $r = [SE.Mix]::Set($key, [int]$p[3], [int]$p[4])
+    } else { $r = '0' }
+    [Console]::Out.WriteLine('R' + $id + '|' + $r)
+  } catch {
+    [Console]::Out.WriteLine('E' + $id + '|' + (($_.Exception.Message) -replace '[^\x20-\x7e]', '?'))
+  }
+  [Console]::Out.Flush()
+}
+`;
+let mixProc = null, mixReady = null, mixBuf = '', mixSeq = 0, mixIdle = null;
+const mixPending = new Map(), mixIcons = new Map();
+function mixStop() {
+  clearTimeout(mixIdle); mixIdle = null;
+  const p = mixProc; mixProc = null; mixReady = null; mixBuf = '';
+  for (const [, w] of mixPending) { try { w.reject(new Error('stopped')); } catch (e) {} }
+  mixPending.clear();
+  if (p) { try { p.stdin.end(); } catch (e) {} try { p.kill(); } catch (e) {} }
+}
+function mixStart() {
+  if (mixReady) return mixReady;
+  if (process.platform !== 'win32') return Promise.reject(new Error('windows only'));
+  mixReady = new Promise((resolve, reject) => {
+    let script;
+    try { script = path.join(dataDir, 'audiomix.ps1'); fs.writeFileSync(script, '\ufeff' + MIX_PS, 'utf8'); } catch (e) { return reject(e); }
+    const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    let p;
+    try { p = spawn(exe, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
+    catch (e) { return reject(e); }
+    mixProc = p; let ready = false, err = '';
+    const timer = setTimeout(() => { if (!ready) { reject(new Error('timeout')); mixStop(); } }, 25000);
+    p.stdout.setEncoding('utf8');
+    p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { err += d; });
+    p.stdout.on('data', d => {
+      mixBuf += d; let i;
+      while ((i = mixBuf.indexOf('\n')) >= 0) {
+        const line = mixBuf.slice(0, i).replace(/\r$/, ''); mixBuf = mixBuf.slice(i + 1);
+        if (!ready) { if (line === 'READY') { ready = true; clearTimeout(timer); resolve(); } continue; }
+        const m = /^([RE])(\d+)\|([\s\S]*)$/.exec(line); if (!m) continue;
+        const w = mixPending.get(+m[2]); if (!w) continue; mixPending.delete(+m[2]);
+        if (m[1] === 'R') w.resolve(m[3]); else w.reject(new Error(m[3]));
+      }
+    });
+    p.on('error', e => { clearTimeout(timer); if (!ready) reject(e); mixStop(); });
+    p.on('exit', () => { clearTimeout(timer); if (!ready) reject(new Error(err.trim().slice(0, 200) || 'exit')); if (mixProc === p) mixStop(); });
+  });
+  mixReady.catch(() => { mixReady = null; });
+  return mixReady;
+}
+async function mixCall(cmd) {
+  await mixStart();
+  clearTimeout(mixIdle); mixIdle = setTimeout(mixStop, 45000);   // يتوقف المساعد تلقائياً بعد 45 ثانية بلا استخدام
+  return new Promise((resolve, reject) => {
+    const id = ++mixSeq; const t = setTimeout(() => { if (mixPending.delete(id)) reject(new Error('timeout')); }, 8000);
+    mixPending.set(id, { resolve: v => { clearTimeout(t); resolve(v); }, reject: e => { clearTimeout(t); reject(e); } });
+    try { mixProc.stdin.write(id + '|' + cmd + '\n'); } catch (e) { mixPending.delete(id); clearTimeout(t); reject(e); }
+  });
+}
+async function mixIcon(p) {
+  if (!p) return '';
+  if (mixIcons.has(p)) return mixIcons.get(p);
+  let u = '';
+  try { const img = await app.getFileIcon(p, { size: 'normal' }); u = img && !img.isEmpty() ? img.toDataURL() : ''; } catch (e) {}
+  mixIcons.set(p, u); return u;
+}
+ipcMain.handle('mix:list', async () => {
+  try {
+    const raw = await mixCall('L');
+    let list = JSON.parse(raw || '[]');
+    const self = (process.execPath || '').toLowerCase();
+    list = list.filter(x => x.path.toLowerCase() !== self);       // لا نعرض البرنامج نفسه
+    for (const x of list) x.icon = await mixIcon(x.path);
+    list.sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+    return { ok: true, list };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+});
+ipcMain.handle('mix:set', async (_e, req) => {
+  try {
+    if (!req || typeof req.key !== 'string' || !req.key) return { ok: false };
+    const vol = Number.isFinite(req.vol) ? Math.max(0, Math.min(100, Math.round(req.vol))) : -1;
+    const mute = req.muted === true ? 1 : req.muted === false ? 0 : -1;
+    await mixCall('S|' + Buffer.from(req.key, 'utf8').toString('base64') + '|' + vol + '|' + mute);
+    return { ok: true };
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+});
+ipcMain.on('mix:stop', () => { mixStop(); });
+app.on('will-quit', () => { mixStop(); });
+
 /* ============ اختصارات عامة (تشتغل حتى والبرنامج في الخلفية أثناء اللعب) ============ */
 ipcMain.handle('hotkeys:set', (_e, list) => {
   const failed = [];

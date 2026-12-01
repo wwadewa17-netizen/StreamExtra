@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.1",
+  "version": "4.2",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
+      "الإصدار 4.2",
+      "سهم جديد تحت «صوت سطح المكتب» في الخلاط: يفتح قائمة بكل التطبيقات والمتصفحات المفتوحة على الجهاز (قوقل، ديسكورد، ألعاب...) مع أيقونة التطبيق واسم الموقع/النافذة ومؤشر مستوى حي، وتتحكم بصوت كل واحد (رفع وخفض) أو كتمه، مثل خلاط ويندوز. التغيير يؤثر على ما تسمعه وما يلتقطه صوت سطح المكتب للبث",
+      "مؤثرات صوت احترافية للواجهة: نقرة ناعمة، تبديل تشغيل/إيقاف، تنقل بين الأقسام، تغيير المشهد، إضافة وحذف، سحب العناصر، تنبيهات وأخطاء، ونغمة بدء وإنهاء البث. مُركَّبة داخل البرنامج بصدى خفيف وتُسمع في سماعاتك فقط ولا تدخل البث. من الإعدادات ← عام ← «مؤثرات الصوت»: كتم كامل بزر واحد، ومستوى الصوت، وزر تجربة، وخيار تشغيلها أثناء البث (مغلق افتراضياً)",
+      "إعادة ترتيب الشاشة العامودية (مثل 1080×1920) والنافذة الضيقة: المعاينة ثم التحكم ثم المشاهد | العناصر | الخلاط في صف واحد، ثم شات Kick بجانب الجلسة. إصلاح تداخل اللوحات مع Kick والمساحة الفارغة بدون Kick",
+      "الإصدار 4.1 (السابق):",
       "الإصدار 4.1",
       "شاشة بداية جديدة عند فتح البرنامج: «البث المباشر» (يفتح الاستوديو)، «تصوير مقطع» (قريباً)، و«المنتجات» (قريباً). سهم الرجوع في أعلى يسار الاستوديو يعيدك للرئيسية، وزر «الإعدادات» أعلى يسار الشاشة الرئيسية لفحص التحديثات وتثبيتها. وإصلاح تحوّل ألوان الواجهة للأخضر عند اختيار Kick",
       "الإصدار 4.0 (السابق):",
@@ -34,6 +39,11 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.2",
+      "New arrow under “Desktop audio” in the mixer: opens a list of every app and browser open on the PC (Chrome, Discord, games...) with its icon, site/window name and a live level meter. Raise, lower or mute each one like the Windows volume mixer. The change affects what you hear and what desktop audio captures for the stream",
+      "Professional interface sound effects: soft click, on/off toggle, section navigation, scene change, add and delete, drag and drop, notifications and errors, plus a start and end tone for going live. Synthesized inside the app with light reverb and heard in your headphones only; they never reach the stream. In Settings > General > Sound effects: mute everything with one switch, set the volume, test the sound, and choose whether they play while live (off by default)",
+      "Re-arranged the vertical screen (e.g. 1080×1920) and narrow window layout: preview, controls, then Scenes | Sources | Mixer in one row, then Kick chat next to Session. Fixed overlapping panels with Kick and the empty space without Kick",
+      "Version 4.1 (previous):",
       "Version 4.1",
       "New start screen: “Live stream” (opens the studio), “Record a clip” (coming soon) and “Products” (coming soon). A back arrow at the top-left of the studio returns to Home, and a Settings button at the top-left of Home checks for and installs updates. Also fixed the UI turning green when Kick is selected",
       "Version 4.0 (previous):",

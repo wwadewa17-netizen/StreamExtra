@@ -1049,13 +1049,105 @@ function renderMixer(){
     const lv = LIVE.has(it.type), on = lv ? !!liveR[it.id] : wantPlay(it, sc), p = parentOf(it, sc), standalone = it.type === 'audio' && !p;
     const btn = lv ? '' : standalone ? `<button class="icon-btn" data-a="play" title="${t(on ? 'pause' : 'play')}">${ic(on ? 'pause' : 'play', 14)}</button>`
       : `<button class="icon-btn trig" data-a="trig" title="${t((p || it).visible ? 'hideAndStop' : 'showWithSound')}">${ic((p || it).visible ? 'stop' : 'play', 14)}</button>`;
-    return `<div class="mx obs ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span><output class="db-live" data-dbs="${it.id}">−∞ dB</output>${btn}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}</div>`;
+    const isDk = it.type === 'deskaudio', dkOpen = isDk && appsOpenId === it.id;
+    const arrow = isDk ? `<button class="icon-btn mx-arrow ${dkOpen ? 'open' : ''}" data-ax="toggle" type="button" aria-expanded="${dkOpen}" title="${esc(t('dkAppsBtn'))}" aria-label="${esc(t('dkAppsBtn'))}">${ic('chev', 15)}</button>` : '';
+    const panel = dkOpen ? `<div class="mx-apps" data-apps>${appsInner()}</div>` : '';
+    return `<div class="mx obs ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span><output class="db-live" data-dbs="${it.id}">−∞ dB</output>${btn}${arrow}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}${panel}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
   const chip = $('mxScene'); if(chip) chip.innerHTML = ic('film', 12) + '<span>' + esc(sc.name) + '</span>';
   renderMicBtn();
 }
+/* ================= v4.2: تطبيقات الجهاز المفتوحة تحت «صوت سطح المكتب» (سهم القائمة) =================
+   تظهر كل التطبيقات والمتصفحات اللي تشغّل أو فتحت جلسة صوت (قوقل، ديسكورد، ألعاب...) مع مؤشر مستوى، شريط صوت، وكتم.
+   التحكم يتم على مستوى التطبيق في ويندوز، فيؤثر على ما تسمعه وعلى ما يلتقطه صوت سطح المكتب للبث. */
+Object.assign(I18N.ar, { dkAppsBtn:'التطبيقات والمواقع المفتوحة', dkAppsHint:'تحكّم بصوت كل برنامج أو متصفح مفتوح على جهازك. التغيير على مستوى ويندوز، فيتغيّر ما تسمعه وما يلتقطه صوت سطح المكتب للبث.', dkAppsLoad:'جاري قراءة التطبيقات المفتوحة…', dkAppsNone:'لا يوجد تطبيق له صوت الآن. شغّل مقطعاً أو موقعاً وسيظهر هنا تلقائياً.', dkAppsErr:'تعذّر قراءة تطبيقات الجهاز', dkAppsWin:'هذه الميزة تعمل على ويندوز فقط', dkAppPlaying:'يشغّل صوتاً', dkAppIdle:'مفتوح', dkMute:'كتم هذا التطبيق', dkUnmute:'إلغاء كتم هذا التطبيق' });
+Object.assign(I18N.en, { dkAppsBtn:'Open apps & sites', dkAppsHint:'Control the volume of every app or browser open on your PC. It changes the Windows level, so it affects what you hear and what desktop audio captures for the stream.', dkAppsLoad:'Reading open apps…', dkAppsNone:'No app has audio right now. Play a clip or a site and it will appear here automatically.', dkAppsErr:'Could not read the apps on this PC', dkAppsWin:'This feature works on Windows only', dkAppPlaying:'Playing audio', dkAppIdle:'Open', dkMute:'Mute this app', dkUnmute:'Unmute this app' });
+let appsOpenId = null, appsList = [], appsErr = '', appsLoaded = false, appsSig = '', appsPoll = null, appsBusy = false, appsWarm = false;
+const appsHold = {};   // key -> وقت (ms) نمنع فيه تحديث الشريط من القراءة الدورية بعد تحريك المستخدم له
+const appsSend = {};   // key -> { timer, vol, muted }
+const BROWSER_SUFFIX = /\s[-–—|]\s(Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Opera( GX)?|Vivaldi|Chromium|Yandex|Arc)(\s.*)?$/i;
+function appSub(a){
+  const seen = [], out = [];
+  (a.titles || []).forEach(x => { const s = x.replace(BROWSER_SUFFIX, '').trim(); if(s && !seen.includes(s) && s !== a.name){ seen.push(s); out.push(s); } });
+  return out.slice(0, 2).join('  •  ');
+}
+const appPkW = pk => pk > 0 ? Math.round(clamp((20 * Math.log10(pk) + 60) / 60, 0, 1) * 100) : 0;
+function appRow(a){
+  const sub = appSub(a), v = clamp(Math.round(a.vol), 0, 100), tip = esc(t(a.muted ? 'dkUnmute' : 'dkMute'));
+  return `<div class="ap ${a.active ? 'live' : ''} ${a.muted ? 'muted' : ''}" data-ak="${esc(a.key)}"><span class="ap-ic">${a.icon ? `<img src="${a.icon}" alt="" draggable="false">` : ic('window', 16)}</span><div class="ap-bd"><div class="ap-nm"><b>${esc(a.name || a.exe)}</b><small>${esc(sub || t(a.active ? 'dkAppPlaying' : 'dkAppIdle'))}</small></div><div class="ap-ctl"><input type="range" data-xv min="0" max="100" value="${v}" style="--p:${v}%" aria-label="${esc(a.name || a.exe)}"><output>${v}</output><button class="vbtn ${a.muted ? 'on' : ''}" data-ax="amute" type="button" title="${tip}" aria-label="${tip}">${ic(a.muted ? 'volumeoff' : 'volume', 15)}</button></div><i class="ap-pk"><u style="width:${appPkW(a.peak)}%"></u></i></div></div>`;
+}
+function appsInner(){
+  let body;
+  if(appsErr) body = `<div class="ap-msg err">${esc(appsErr)}</div>`;
+  else if(!appsLoaded) body = `<div class="ap-msg"><span class="ap-spin"></span>${esc(t('dkAppsLoad'))}</div>`;
+  else if(!appsList.length) body = `<div class="ap-msg">${esc(t('dkAppsNone'))}</div>`;
+  else body = appsList.map(appRow).join('');
+  return `<div class="ap-hint">${esc(t('dkAppsHint'))}</div><div class="ap-list">${body}</div>`;
+}
+function appsSigOf(){ return appsErr + '|' + appsLoaded + '|' + appsList.map(a => a.key + '\u0001' + a.name + '\u0001' + appSub(a) + '\u0001' + (a.icon ? 1 : 0)).join('\u0002'); }
+function renderApps(force){
+  const box = document.querySelector('[data-apps]'); if(!box) return;
+  const sig = appsSigOf(), now = Date.now();
+  if(force || sig !== appsSig){
+    if(!force && box.querySelector('input:active')) return;       // المستخدم يسحب شريطاً: لا نعيد البناء
+    appsSig = sig; const sy = box.scrollTop; box.innerHTML = appsInner(); box.scrollTop = sy; return;
+  }
+  appsList.forEach(a => {
+    const row = Array.prototype.find.call(box.querySelectorAll('.ap'), r => r.dataset.ak === a.key); if(!row) return;
+    row.classList.toggle('live', !!a.active); row.classList.toggle('muted', !!a.muted);
+    const pk = row.querySelector('.ap-pk u'); if(pk) pk.style.width = (a.muted ? 0 : appPkW(a.peak)) + '%';
+    const mb = row.querySelector('[data-ax="amute"]'); if(mb){ mb.classList.toggle('on', !!a.muted); const ico = ic(a.muted ? 'volumeoff' : 'volume', 15); if(mb.dataset.i !== (a.muted ? '1' : '0')){ mb.dataset.i = a.muted ? '1' : '0'; mb.innerHTML = ico; } }
+    if((appsHold[a.key] || 0) < now){
+      const inp = row.querySelector('input[data-xv]'), v = clamp(Math.round(a.vol), 0, 100);
+      if(inp && +inp.value !== v){ inp.value = v; inp.style.setProperty('--p', v + '%'); const o = row.querySelector('output'); if(o) o.textContent = v; }
+    }
+  });
+}
+async function pollApps(){
+  if(appsBusy || appsOpenId == null) return; appsBusy = true;
+  try{
+    const r = await api.mixList();
+    if(appsOpenId == null) return;
+    if(r && r.ok){ appsErr = ''; appsLoaded = true; const hold = Date.now(); appsList = r.list.map(a => { const old = appsList.find(o => o.key === a.key); if(old && (appsHold[a.key] || 0) > hold){ a.vol = old.vol; a.muted = old.muted; } return a; }); }
+    else{ appsErr = (r && /windows only/i.test(r.error || '')) ? t('dkAppsWin') : t('dkAppsErr') + (r && r.error ? ' (' + String(r.error).slice(0, 80) + ')' : ''); }
+  }catch(e){ appsErr = t('dkAppsErr'); }
+  finally{ appsBusy = false; }
+  renderApps();
+}
+function openApps(id){
+  appsOpenId = id; appsList = []; appsLoaded = false; appsErr = ''; appsSig = '';
+  renderMixer(); pollApps(); clearInterval(appsPoll); appsPoll = setInterval(pollApps, 650);
+}
+function closeApps(){
+  appsOpenId = null; clearInterval(appsPoll); appsPoll = null; renderMixer();
+}
+function pushApp(key, vol, muted){
+  const e = appsSend[key] || (appsSend[key] = {});
+  if(vol != null) e.vol = vol; if(muted != null) e.muted = muted;
+  if(e.timer) return;
+  e.timer = setTimeout(() => { const req = { key, vol:e.vol, muted:e.muted }; delete e.vol; delete e.muted; e.timer = 0; api.mixSet(req).catch(() => {}); }, 45);
+}
+(function bindApps(){
+  const dk = $('dkMixer');
+  dk.addEventListener('click', e => {
+    const b = e.target.closest('[data-ax]'); if(!b) return; const ax = b.dataset.ax;
+    if(ax === 'toggle'){ const row = b.closest('[data-id]'); if(!row) return; if(appsOpenId === row.dataset.id) closeApps(); else openApps(row.dataset.id); return; }
+    if(ax === 'amute'){
+      const row = b.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
+      a.muted = !a.muted; appsHold[a.key] = Date.now() + 1500; pushApp(a.key, null, a.muted); renderApps();
+    }
+  });
+  dk.addEventListener('input', e => {
+    const el = e.target; if(!el.matches || !el.matches('input[data-xv]')) return;
+    const row = el.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
+    const v = clamp(Math.round(+el.value), 0, 100); el.style.setProperty('--p', v + '%'); const o = row.querySelector('output'); if(o) o.textContent = v;
+    a.vol = v; appsHold[a.key] = Date.now() + 1500;
+    if(a.muted && v > 0){ a.muted = false; pushApp(a.key, v, false); renderApps(); } else pushApp(a.key, v, null);
+  });
+  dk.addEventListener('mouseover', e => { if(appsWarm) return; if(e.target.closest && e.target.closest('.mx-arrow')){ appsWarm = true; try{ api.mixList(); }catch(err){} } });   // تسخين المساعد قبل الضغط
+})();
 const _mbuf = new Float32Array(512), _dbPk = {}, _vdPk = {};
 /* حكم مستوى الصوت (للبث): [صنف, نص, نصيحة] حسب أعلى ذروة حديثة */
 function vdOf(pk, muted){

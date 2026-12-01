@@ -2669,3 +2669,109 @@ body.mode-clip #cpPlat,body.mode-clip #cpAlerts{display:none!important}
 #homeBtn svg{width:17px;height:17px;color:var(--ac-t,var(--ac))}
 html[dir=ltr] #homeBtn{order:-1}
 html[dir=ltr] #homeBtn svg{transform:none}
+
+/* ===== v4.2: قائمة تطبيقات الجهاز المفتوحة تحت «صوت سطح المكتب» ===== */
+.mx-arrow{color:var(--mut)}
+.mx-arrow svg{transition:transform .22s cubic-bezier(.3,.8,.3,1);transform:rotate(90deg)}
+.mx-arrow.open{color:var(--ac-t);background:var(--hov)}
+.mx-arrow.open svg{transform:rotate(-90deg)}
+.mx-apps{margin-top:9px;padding-top:8px;border-top:1px solid var(--line2,rgba(255,255,255,.08));animation:apIn .2s ease-out}
+@keyframes apIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ap-hint{font-size:10.5px;line-height:1.5;color:var(--mut);margin:0 2px 8px}
+.ap-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;padding-inline-end:2px}
+.ap{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:10px;background:var(--hov);border:1px solid transparent;transition:border-color .2s,background .2s}
+.ap.live{border-color:color-mix(in srgb,var(--ac) 38%,transparent)}
+.ap.muted{opacity:.62}
+.ap-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--well,rgba(0,0,0,.25));color:var(--mut);overflow:hidden}
+.ap-ic img{width:20px;height:20px;object-fit:contain;pointer-events:none}
+.ap-bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;position:relative}
+.ap-nm{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.ap-nm b{font-size:12.3px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-nm small{font-size:10.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap.live .ap-nm small{color:var(--ac-t)}
+.ap-ctl{display:flex;align-items:center;gap:7px}
+.ap-ctl input[type=range]{flex:1;min-width:0;direction:ltr;accent-color:var(--ac)}
+.ap-ctl output{min-width:26px;text-align:end;font-size:11px;color:var(--mut);direction:ltr;font-variant-numeric:tabular-nums}
+.ap-ctl .vbtn{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;border:0;background:transparent;color:var(--mut);cursor:pointer}
+.ap-ctl .vbtn:hover{background:var(--hov);color:var(--txt)}
+.ap-ctl .vbtn.on{color:var(--ac-t)}
+.ap-pk{display:block;height:3px;border-radius:2px;background:var(--well,rgba(0,0,0,.25));overflow:hidden;direction:ltr}
+.ap-pk u{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d4b72a 75%,#e5484d);transition:width .12s linear}
+.ap-msg{display:flex;align-items:center;gap:8px;padding:14px 6px;font-size:11.5px;color:var(--mut);justify-content:center;text-align:center}
+.ap-msg.err{color:var(--ac-t)}
+.ap-spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--mut);border-top-color:transparent;animation:apSpin .7s linear infinite}
+@keyframes apSpin{to{transform:rotate(360deg)}}
+
+
+/* =====================================================================
+   v4.2 — الشاشة العامودية (مثل 1080×1920) أو النافذة الضيقة: تخطيط جديد مرتب
+   الترتيب من فوق لتحت:  المعاينة ← التحكم ← المشاهد | العناصر | الخلاط ← الشات | الجلسة (مع Kick)
+   هذه الكتلة آخر شيء في الملف عمداً: تغلب كل قواعد التخطيط العامودي القديمة. لحذفها احذف الكتلة كلها.
+   ===================================================================== */
+@media (max-aspect-ratio:1/1),(max-width:1100px){
+  body .studio{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    --stg-h:clamp(180px,min(calc((100vw - 28px) * 9 / 16),42vh),760px);
+    grid-template-rows:calc(var(--stg-h) + 40px) auto minmax(250px,1fr)!important;
+    gap:10px!important;padding:10px!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    align-content:stretch!important;direction:ltr;
+  }
+  body.kk-in .studio{grid-template-rows:calc(var(--stg-h) + 40px) auto minmax(240px,.8fr) minmax(360px,1.25fr)!important}
+
+  /* 1) المعاينة */
+  body .studio .stage-wrap{grid-column:1/-1!important;grid-row:1!important;order:0!important;min-height:0!important}
+  body .studio .stage{height:var(--stg-h)!important;aspect-ratio:auto!important;width:100%!important}
+
+  /* 2) التحكم: العدّاد + زر البدء في صف، والأزرار تحتهم بجانب بعض */
+  body .studio .ctrl-panel{grid-column:1/-1!important;grid-row:2!important;order:0!important;align-self:stretch;min-height:0!important;width:auto!important;margin:0!important}
+  body .studio .ctrl-panel .cp-body{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important;gap:10px!important;padding:12px!important;flex:none!important}
+  body .studio .ctrl-panel .cp-top{grid-column:1/-1;display:grid!important;grid-template-columns:minmax(140px,.7fr) minmax(0,1.6fr)!important;gap:10px!important}
+  body .studio .ctrl-panel .cp-top .cp-timer{padding:8px 12px!important;flex-direction:column!important;justify-content:center}
+  body .studio .ctrl-panel .cp-top .cp-timer b{font-size:30px!important}
+  body .studio .ctrl-panel .cp-top #go{min-height:58px!important;font-size:19px!important}
+  body .studio .ctrl-panel .cbtn{min-height:46px!important;margin:0!important}
+
+  /* 3) المشاهد | العناصر | الخلاط — صف واحد يملأ الارتفاع المتاح */
+  body .studio .docks{
+    grid-column:1/-1!important;grid-row:3!important;order:0!important;
+    display:grid!important;grid-template-columns:.8fr .95fr 1.6fr!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    grid-template-areas:"sc so mx"!important;
+    gap:10px!important;height:auto!important;min-height:0!important;align-self:stretch;
+  }
+  body .studio .docks>.dock,body .studio #dkMixer{height:auto!important;min-height:0!important;max-height:none!important;width:auto!important;flex:none!important;position:relative}
+  body .studio #dkScenes{grid-area:sc!important}
+  body .studio #dkSources{grid-area:so!important}
+  body .studio #dkMixer{grid-area:mx!important}
+
+  /* 4) شات Kick (عمودين) + الجلسة (عمود) — تظهر فقط بعد تسجيل Kick */
+  body .studio .col-kick{grid-column:1/3!important;grid-row:4!important;order:0!important;height:auto!important;min-height:0!important;width:auto!important}
+  body .studio #dkSession{grid-column:3!important;grid-row:4!important;grid-area:auto!important;order:0!important;height:auto!important;min-height:0!important;width:auto!important}
+  body .studio #dkSession .ks-simple{grid-template-columns:1fr 1fr;grid-auto-rows:1fr;height:100%;padding:8px;gap:8px}
+  body .studio #dkSession .kx-cell b{font-size:clamp(24px,4.4vw,40px)}
+}
+
+/* نافذة ضيقة (أقل من 760): عمود واحد بتمرير، كل لوحة بارتفاع ثابت مناسب */
+@media (max-width:760px){
+  body .studio,body.kk-in .studio{display:flex!important;flex-direction:column!important;grid-template-rows:none!important;--stg-h:clamp(160px,calc((100vw - 28px) * 9 / 16),420px)}
+  body .studio>*,body .studio .stage-wrap,body .studio .ctrl-panel,body .studio .docks,body .studio .col-kick,body .studio #dkSession{flex:none!important}
+  body .studio .ctrl-panel{height:auto!important;min-height:max-content!important}
+  body .studio .stage-wrap{order:1!important;height:calc(var(--stg-h) + 40px)!important}
+  body .studio .ctrl-panel{order:2!important}
+  body .studio .docks{order:3!important;grid-template-columns:1fr 1fr!important;grid-template-rows:240px 300px!important;grid-template-areas:"sc so" "mx mx"!important;height:auto!important}
+  body .studio .docks>.dock{height:auto!important}
+  body .studio .col-kick{order:4!important;height:520px!important;min-height:0!important}
+  body .studio #dkSession{order:5!important;height:210px!important}
+}
+
+/* ===== v4.2: بطاقة «مؤثرات الصوت» في الإعدادات ===== */
+#sfxCard .sfx-rows{display:flex;flex-direction:column;gap:10px}
+#sfxCard .sfx-vol{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--well);border:1px solid var(--line)}
+#sfxCard .sfx-vl{font-size:12.5px;font-weight:700;white-space:nowrap}
+#sfxCard .rg{display:flex;align-items:center;gap:10px;min-width:0}
+#sfxCard .rg output{min-width:42px;text-align:center;font-weight:800;font-size:12.5px;direction:ltr}
+#sfxCard .sfx-note{color:var(--mut);font-size:12px;line-height:1.6;padding-inline:4px}
+#sfxCard.sfx-off .sfx-vol,#sfxCard.sfx-off .sfx-note,#sfxCard.sfx-off label.k-toggle:last-of-type{opacity:.5}
+@media (max-width:560px){#sfxCard .sfx-vol{grid-template-columns:1fr}}
