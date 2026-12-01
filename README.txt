@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.3
+----
+- Version 4.3.
+- Per-app desktop audio (audiocap.ps1 + renderer\pcmworklet.js): in the Mixer, Desktop audio arrow -> every app row has a "Hide from stream" button (broadcast icon). Hidden apps (e.g. Discord / Chrome with your friends) are heard by YOU only and never reach the stream, while their window stays visible on the scene. The list is saved (se_apx). When at least one app is hidden, desktop audio switches from "capture everything" to "capture each app separately" (Windows process-loopback API, Windows 10 version 2004+, runs in a small PowerShell helper) and mixes everything except the hidden apps. Stream Extra's own sounds (UI effects, tests) are never captured. If the helper cannot start, desktop audio is NOT opened (it never falls back to capturing everything, so a hidden voice can't leak). System sounds without an app session are not captured in this mode.
+- Whole UI scales to the screen (renderer\uiscale.js): automatic factor from the window size (1920x1080 = 100%, laptops smaller, 2K/4K bigger, vertical screens by width) + Settings > General > Interface size (Auto or 70%-200%). Kick chat (webview) follows the same zoom. To remove: delete uiscale.js and its <script> line.
+- Stream quality: defaults are now 4K (3840x2160, 30 fps, 20 Mbps CBR, ultrafast, 160 kbps stereo audio); old saved settings are migrated once (flag file q43.flag in %AppData%\StreamExtra). ffmpeg: audio/video sync (aresample async), bigger input/mux queues. Note: Kick itself currently limits ingest (1080p / 8 Mbps); the app sends what you choose, Kick decides what it accepts.
+
 v4.2
 ----
 - Version 4.2.

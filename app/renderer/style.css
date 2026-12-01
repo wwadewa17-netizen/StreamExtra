@@ -2775,3 +2775,20 @@ html[dir=ltr] #homeBtn svg{transform:none}
 #sfxCard .sfx-note{color:var(--mut);font-size:12px;line-height:1.6;padding-inline:4px}
 #sfxCard.sfx-off .sfx-vol,#sfxCard.sfx-off .sfx-note,#sfxCard.sfx-off label.k-toggle:last-of-type{opacity:.5}
 @media (max-width:560px){#sfxCard .sfx-vol{grid-template-columns:1fr}}
+
+/* ============ v4.3: حجم الواجهة ============ */
+#usCard .us-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 2px}
+#usCard .us-sel{min-width:200px;max-width:100%;padding:8px 10px;border-radius:var(--rs);border:1px solid var(--line2);background:var(--well);color:var(--txt);font:inherit;font-weight:600}
+#usCard .us-now{color:var(--mut);font-size:12px}
+#usCard .us-now b{color:var(--txt);font-size:13px}
+
+/* ============ v4.3: إخفاء التطبيق من البث (قائمة سهم صوت سطح المكتب) ============ */
+.ap-ctl .vbtn.xs{color:var(--mut)}
+.ap-ctl .vbtn.xs.on{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac-t)}
+.ap.hid{border-color:color-mix(in srgb,var(--ac) 45%,transparent);background:color-mix(in srgb,var(--ac) 9%,var(--hov))}
+.ap.hid .ap-nm small{color:var(--ac-t);font-weight:700}
+.ap-clr{display:inline-flex;align-items:center;gap:6px;margin:2px 0 8px;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--panel2);color:var(--mut);font-size:11.5px;font-weight:600;cursor:pointer}
+.ap-clr:hover{color:var(--txt);background:var(--panel3)}
+.ap-clr svg{width:13px;height:13px}
+.mx-hid{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac-t);font-size:10.5px;font-weight:800;flex:none}
+.mx-hid svg{width:12px;height:12px}

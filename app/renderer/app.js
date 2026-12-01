@@ -43,6 +43,7 @@ const IC = {
   layers:'<path d="M12 2l10 6-10 6L2 8z"/><path d="M2 14l10 6 10-6"/>',
   sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   palette:'<circle cx="12" cy="12" r="10"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/>',
+  radiooff:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 1.3 5.5M7.8 16.2a6 6 0 0 1-1.3-5.5M19 5a10 10 0 0 1 1.6 10.6M5 19A10 10 0 0 1 3.4 8.4M3 3l18 18"/>',
   radio:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
   login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
   key:'<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/>',
@@ -630,6 +631,51 @@ async function gcAssets(){
    كل مصدر يلتقط الصوت ويمرره على الخلاط (live bus) فيصل للبث. التجربة تفتح الالتقاط مؤقتاً وتعرض المؤشر. */
 const liveKey = it => it.type === 'mic' ? `mic:${it.deviceId || ''}:${+!!it.echo}${+!!it.noise}${+!!it.agc}` : it.type === 'deskaudio' ? 'desk' : `site:${it.url || ''}`;
 function dropVideoTracks(st){ st.getVideoTracks().forEach(x => { x.stop(); st.removeTrack(x); }); return st; }
+
+/* ================= v4.3: صوت سطح المكتب «لكل تطبيق» — إخفاء تطبيقات من البث وأنت تسمعها =================
+   القائمة المحفوظة (se_apx) فيها مفاتيح التطبيقات المخفية عن البث (مثل ديسكورد أو المتصفح). إذا كانت غير فارغة يلتقط البرنامج صوت كل تطبيق
+   على حدة (مساعد audiocap.ps1) ويستثني المخفية، بدل التقاط صوت الجهاز كله. صوت التطبيق المخفي يبقى في سماعاتك فقط. */
+let apxList = []; try{ apxList = (JSON.parse(LS.get('se_apx', '[]')) || []).filter(k => typeof k === 'string' && k); }catch(e){ apxList = []; }
+const apxSave = () => LS.set('se_apx', JSON.stringify(apxList));
+const apxHas = k => apxList.includes(k);
+let pcmNode = null; const pcmReady = new WeakSet();
+if(window.api && api.onCapData) api.onCapData(b => {
+  const n = pcmNode; if(!n) return;
+  try{
+    const u8 = b instanceof Uint8Array ? b : new Uint8Array(b.buffer || b), f = new Float32Array(u8.byteLength >> 2);
+    new Uint8Array(f.buffer).set(u8.subarray(0, f.length * 4)); n.port.postMessage(f, [f.buffer]);
+  }catch(e){}
+});
+if(window.api && api.onCapState) api.onCapState(m => {
+  if(!m || m.state !== 'dead' || !pcmNode) return;
+  const e = liveCaps.desk; if(!e || !e.stream || !e.stream.__native) return;
+  dropLiveCap('desk'); Object.keys(liveR).forEach(id => { if(liveR[id].key === 'desk') teardownLive(id); });
+  cur().items.forEach(i => { if(i.type === 'deskaudio') liveFail.add(i.id); });
+  toast('❌ ' + t('apxDead') + (m.error ? ' (' + String(m.error).slice(0, 90) + ')' : ''), 8000); renderMixerSoon();
+});
+async function openDeskNative(){
+  const m = getMixer();
+  if(!pcmReady.has(m.ctx)){ await m.ctx.audioWorklet.addModule('pcmworklet.js'); pcmReady.add(m.ctx); }
+  const node = new AudioWorkletNode(m.ctx, 'se-pcm', { numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2] });
+  const dst = m.ctx.createMediaStreamDestination(); node.connect(dst); pcmNode = node;
+  let r = null; try{ r = await api.capStart({ hidden:apxList.slice() }); }catch(e){ r = { ok:false, error:String(e && e.message || e) }; }
+  if(!r || !r.ok){ try{ node.disconnect(); }catch(e){} if(pcmNode === node) pcmNode = null; throw new Error((r && /windows only/i.test(r.error || '')) ? t('dkAppsWin') : t('apxFail') + (r && r.error ? ' — ' + String(r.error).slice(0, 90) : '')); }
+  const st = dst.stream; st.__native = { node, dst }; return st;
+}
+const deskIsNative = () => !!(liveCaps.desk && liveCaps.desk.stream && liveCaps.desk.stream.__native);
+function restartDesk(){
+  if(!liveCaps.desk && !Object.keys(liveR).some(id => liveR[id].key === 'desk')) return;
+  dropLiveCap('desk'); Object.keys(liveR).forEach(id => { if(liveR[id].key === 'desk') teardownLive(id); });
+  cur().items.forEach(i => { if(i.type === 'deskaudio') liveFail.delete(i.id); });
+  syncLive();
+}
+function apxToggle(k){
+  apxList = apxHas(k) ? apxList.filter(x => x !== k) : apxList.concat(k); apxSave();
+  if(deskIsNative() && apxList.length) { try{ api.capSet({ hidden:apxList.slice() }); }catch(e){} }   // التطبيق مفتوح أصلاً: تحديث فوري بلا إعادة فتح
+  else restartDesk();                                                                                  // تبديل بين «كل الصوت» و«لكل تطبيق»
+  renderMixerSoon();
+}
+function apxClear(){ apxList = []; apxSave(); restartDesk(); renderMixerSoon(); }
 async function openLive(it){
   if(it.type === 'mic'){
     const a = { echoCancellation:!!it.echo, noiseSuppression:!!it.noise, autoGainControl:!!it.agc };
@@ -638,6 +684,7 @@ async function openLive(it){
     catch(e){ if(!it.deviceId) throw e; delete a.deviceId; return await navigator.mediaDevices.getUserMedia({ audio:a, video:false }); } // الجهاز المحدد غير متوفر: الافتراضي
   }
   if(it.type === 'deskaudio'){
+    if(apxList.length) return await openDeskNative();   // v4.3: لكل تطبيق (بدون التطبيقات المخفية). لا نرجع لالتقاط كل الصوت عند الفشل حتى لا يتسرب صوت مخفي للبث
     let st = null;
     try{ st = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:{ suppressLocalAudioPlayback:true } }); }catch(e){ st = null; }
     if(!st || !st.getAudioTracks().length){
@@ -654,6 +701,7 @@ async function openLive(it){
 function dropLiveCap(key){
   const e = liveCaps[key]; if(!e) return; delete liveCaps[key];
   if(e.stream) e.stream.getTracks().forEach(x => x.stop());
+  if(e.stream && e.stream.__native){ try{ e.stream.__native.node.disconnect(); }catch(err){} if(pcmNode === e.stream.__native.node) pcmNode = null; try{ api.capStop(); }catch(err){} }
   if(e.src) try{ e.src.disconnect(); }catch(err){}
   if(key.startsWith('site:')){ try{ api.siteMute({ url:key.slice(5), muted:false }); }catch(err){} } // بدون التقاط: النافذة تشتغل بصوتها الطبيعي
 }
@@ -1021,7 +1069,7 @@ Object.assign(I18N.ar, { muteStr:'كتم الصوت عن البث', unmuteStr:'�
   testStrNoteMic:'تسمع صوتك كما سيسمعه المشاهدون. لا يُرسل شيء للبث الحقيقي. الأفضل سماعات رأس لتفادي الصدى.',
   testDeskNoteStr:'مقطع تجريبي بنفس مستوى البث: تسمع كم سيكون عالياً عند المشاهدين. لا يصل للبث الحقيقي، وغير متاح أثناء البث.',
   testingStr:'التجربة شغالة · المؤشر = مستوى الصوت في البث', streamNote:'هذا المستوى هو الذي يصل للمشاهدين.',
-  deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين، ومستواه يتحكم به شريط «الصوت». ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم صوت سطح المكتب أو أوقفه.',
+  deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين، ومستواه يتحكم به شريط «الصوت». لإخفاء ديسكورد أو أي تطبيق عن البث اضغط السهم ثم أيقونة البث بجانب التطبيق. ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم صوت سطح المكتب أو أوقفه.',
   attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه من الخلاط.',
   vdMuted:'مكتوم', vdNone:'لا صوت', vdLow:'واطي', vdGood:'ممتاز', vdHigh:'عالي', vdClip:'تشويش',
   vdAdvLow:'الصوت واطي: ارفع شريط «{b}» حتى تصل الذروة للمنطقة الخضراء.', vdAdvGood:'مستوى ممتاز: الذروة داخل المنطقة الخضراء.', vdAdvHigh:'الصوت عالي: خفّض شريط «{b}» قليلاً.', vdAdvClip:'الصوت يتشوّش: خفّض شريط «{b}» حتى لا يصل المؤشر للأحمر.' });
@@ -1032,7 +1080,7 @@ Object.assign(I18N.en, { muteStr:'Mute on stream', unmuteStr:'Unmute on stream',
   testStrNoteMic:'You hear your voice as viewers will. Nothing is sent to the real stream. Headphones recommended to avoid echo.',
   testDeskNoteStr:'A sample clip at the stream level: hear how loud it will be for viewers. It never reaches the real stream and is unavailable while live.',
   testingStr:'Testing · meter = stream volume', streamNote:'This level is what reaches your viewers.',
-  deskNote:'Captures all PC audio and sends it to viewers; the “Volume” bar sets its level. Note: built-in audio or video you hear from the app may also be captured by desktop audio; if viewers hear it twice, mute or stop desktop audio.',
+  deskNote:'Captures all PC audio and sends it to viewers; the “Volume” bar sets its level. To hide Discord or any app from the stream, press the arrow and then the broadcast icon next to the app. Note: built-in audio or video you hear from the app may also be captured by desktop audio; if viewers hear it twice, mute or stop desktop audio.',
   attachSoundNote:'Pick a sound file: it is linked to the item and shows in the mixer. Press ▶ next to it to show the item and play the sound; control its level from the mixer.',
   vdMuted:'Muted', vdNone:'No sound', vdLow:'Low', vdGood:'Great', vdHigh:'High', vdClip:'Distorting',
   vdAdvLow:'Too quiet: raise the “{b}” bar until the peaks reach the green zone.', vdAdvGood:'Great level: peaks stay in the green zone.', vdAdvHigh:'A bit loud: lower the “{b}” bar slightly.', vdAdvClip:'Distorting: lower the “{b}” bar so the meter never hits red.' });
@@ -1052,7 +1100,7 @@ function renderMixer(){
     const isDk = it.type === 'deskaudio', dkOpen = isDk && appsOpenId === it.id;
     const arrow = isDk ? `<button class="icon-btn mx-arrow ${dkOpen ? 'open' : ''}" data-ax="toggle" type="button" aria-expanded="${dkOpen}" title="${esc(t('dkAppsBtn'))}" aria-label="${esc(t('dkAppsBtn'))}">${ic('chev', 15)}</button>` : '';
     const panel = dkOpen ? `<div class="mx-apps" data-apps>${appsInner()}</div>` : '';
-    return `<div class="mx obs ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span><output class="db-live" data-dbs="${it.id}">−∞ dB</output>${btn}${arrow}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}${panel}</div>`;
+    return `<div class="mx obs ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${isDk && apxList.length ? `<span class="mx-hid" title="${esc(t('apxChip'))}">${ic('radiooff', 12)}<b>${apxList.length}</b></span>` : ''}${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span><output class="db-live" data-dbs="${it.id}">−∞ dB</output>${btn}${arrow}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}${panel}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
@@ -1062,8 +1110,8 @@ function renderMixer(){
 /* ================= v4.2: تطبيقات الجهاز المفتوحة تحت «صوت سطح المكتب» (سهم القائمة) =================
    تظهر كل التطبيقات والمتصفحات اللي تشغّل أو فتحت جلسة صوت (قوقل، ديسكورد، ألعاب...) مع مؤشر مستوى، شريط صوت، وكتم.
    التحكم يتم على مستوى التطبيق في ويندوز، فيؤثر على ما تسمعه وعلى ما يلتقطه صوت سطح المكتب للبث. */
-Object.assign(I18N.ar, { dkAppsBtn:'التطبيقات والمواقع المفتوحة', dkAppsHint:'تحكّم بصوت كل برنامج أو متصفح مفتوح على جهازك. التغيير على مستوى ويندوز، فيتغيّر ما تسمعه وما يلتقطه صوت سطح المكتب للبث.', dkAppsLoad:'جاري قراءة التطبيقات المفتوحة…', dkAppsNone:'لا يوجد تطبيق له صوت الآن. شغّل مقطعاً أو موقعاً وسيظهر هنا تلقائياً.', dkAppsErr:'تعذّر قراءة تطبيقات الجهاز', dkAppsWin:'هذه الميزة تعمل على ويندوز فقط', dkAppPlaying:'يشغّل صوتاً', dkAppIdle:'مفتوح', dkMute:'كتم هذا التطبيق', dkUnmute:'إلغاء كتم هذا التطبيق' });
-Object.assign(I18N.en, { dkAppsBtn:'Open apps & sites', dkAppsHint:'Control the volume of every app or browser open on your PC. It changes the Windows level, so it affects what you hear and what desktop audio captures for the stream.', dkAppsLoad:'Reading open apps…', dkAppsNone:'No app has audio right now. Play a clip or a site and it will appear here automatically.', dkAppsErr:'Could not read the apps on this PC', dkAppsWin:'This feature works on Windows only', dkAppPlaying:'Playing audio', dkAppIdle:'Open', dkMute:'Mute this app', dkUnmute:'Unmute this app' });
+Object.assign(I18N.ar, { dkAppsBtn:'التطبيقات والمواقع المفتوحة', dkAppsHint:'تحكّم بكل برنامج أو متصفح مفتوح. زر الصوت = مستواه عندك في ويندوز. زر البث (الأيقونة اللاسلكية) = «إخفاء من البث»: تسمعه أنت عادي لكن لا يدخل البث (مثلاً ديسكورد وأصحابك).', dkAppsLoad:'جاري قراءة التطبيقات المفتوحة…', dkAppsNone:'لا يوجد تطبيق له صوت الآن. شغّل مقطعاً أو موقعاً وسيظهر هنا تلقائياً.', dkAppsErr:'تعذّر قراءة تطبيقات الجهاز', dkAppsWin:'هذه الميزة تعمل على ويندوز فقط', dkAppPlaying:'يشغّل صوتاً', dkAppIdle:'مفتوح', dkMute:'كتم هذا التطبيق', dkUnmute:'إلغاء كتم هذا التطبيق', dkHide:'إخفاء من البث (تسمعه أنت فقط)', dkShow:'إظهار في البث', dkHiddenTag:'مخفي عن البث · تسمعه أنت فقط', dkClearHid:'إلغاء إخفاء الكل', apxChip:'تطبيقات مخفية عن البث', apxFail:'تعذّر تشغيل الالتقاط لكل تطبيق (يحتاج ويندوز 10 إصدار 2004 أو أحدث)', apxDead:'توقف الالتقاط لكل تطبيق — أعد فتح صوت سطح المكتب', apxOn:'صار صوت {n} مخفياً عن البث وتسمعه أنت فقط', apxOff:'رجع صوت {n} للبث' });
+Object.assign(I18N.en, { dkAppsBtn:'Open apps & sites', dkAppsHint:'Control every app or browser that is open. The speaker button = its Windows level for you. The broadcast button = “Hide from stream”: you still hear it, but it never reaches the stream (e.g. Discord and your friends).', dkAppsLoad:'Reading open apps…', dkAppsNone:'No app has audio right now. Play a clip or a site and it will appear here automatically.', dkAppsErr:'Could not read the apps on this PC', dkAppsWin:'This feature works on Windows only', dkAppPlaying:'Playing audio', dkAppIdle:'Open', dkMute:'Mute this app', dkUnmute:'Unmute this app', dkHide:'Hide from stream (only you hear it)', dkShow:'Show in stream', dkHiddenTag:'Hidden from stream · only you hear it', dkClearHid:'Unhide all', apxChip:'Apps hidden from stream', apxFail:'Per-app capture could not start (needs Windows 10 version 2004 or newer)', apxDead:'Per-app capture stopped — reopen desktop audio', apxOn:'{n} is now hidden from the stream (only you hear it)', apxOff:'{n} is back in the stream' });
 let appsOpenId = null, appsList = [], appsErr = '', appsLoaded = false, appsSig = '', appsPoll = null, appsBusy = false, appsWarm = false;
 const appsHold = {};   // key -> وقت (ms) نمنع فيه تحديث الشريط من القراءة الدورية بعد تحريك المستخدم له
 const appsSend = {};   // key -> { timer, vol, muted }
@@ -1075,8 +1123,8 @@ function appSub(a){
 }
 const appPkW = pk => pk > 0 ? Math.round(clamp((20 * Math.log10(pk) + 60) / 60, 0, 1) * 100) : 0;
 function appRow(a){
-  const sub = appSub(a), v = clamp(Math.round(a.vol), 0, 100), tip = esc(t(a.muted ? 'dkUnmute' : 'dkMute'));
-  return `<div class="ap ${a.active ? 'live' : ''} ${a.muted ? 'muted' : ''}" data-ak="${esc(a.key)}"><span class="ap-ic">${a.icon ? `<img src="${a.icon}" alt="" draggable="false">` : ic('window', 16)}</span><div class="ap-bd"><div class="ap-nm"><b>${esc(a.name || a.exe)}</b><small>${esc(sub || t(a.active ? 'dkAppPlaying' : 'dkAppIdle'))}</small></div><div class="ap-ctl"><input type="range" data-xv min="0" max="100" value="${v}" style="--p:${v}%" aria-label="${esc(a.name || a.exe)}"><output>${v}</output><button class="vbtn ${a.muted ? 'on' : ''}" data-ax="amute" type="button" title="${tip}" aria-label="${tip}">${ic(a.muted ? 'volumeoff' : 'volume', 15)}</button></div><i class="ap-pk"><u style="width:${appPkW(a.peak)}%"></u></i></div></div>`;
+  const sub = appSub(a), v = clamp(Math.round(a.vol), 0, 100), tip = esc(t(a.muted ? 'dkUnmute' : 'dkMute')), hid = apxHas(a.key), htip = esc(t(hid ? 'dkShow' : 'dkHide'));
+  return `<div class="ap ${a.active ? 'live' : ''} ${a.muted ? 'muted' : ''} ${hid ? 'hid' : ''}" data-ak="${esc(a.key)}"><span class="ap-ic">${a.icon ? `<img src="${a.icon}" alt="" draggable="false">` : ic('window', 16)}</span><div class="ap-bd"><div class="ap-nm"><b>${esc(a.name || a.exe)}</b><small>${esc(hid ? t('dkHiddenTag') : (sub || t(a.active ? 'dkAppPlaying' : 'dkAppIdle')))}</small></div><div class="ap-ctl"><input type="range" data-xv min="0" max="100" value="${v}" style="--p:${v}%" aria-label="${esc(a.name || a.exe)}"><output>${v}</output><button class="vbtn xs ${hid ? 'on' : ''}" data-ax="ahide" type="button" title="${htip}" aria-label="${htip}" aria-pressed="${hid}">${ic(hid ? 'radiooff' : 'radio', 15)}</button><button class="vbtn ${a.muted ? 'on' : ''}" data-ax="amute" type="button" title="${tip}" aria-label="${tip}">${ic(a.muted ? 'volumeoff' : 'volume', 15)}</button></div><i class="ap-pk"><u style="width:${appPkW(a.peak)}%"></u></i></div></div>`;
 }
 function appsInner(){
   let body;
@@ -1084,9 +1132,10 @@ function appsInner(){
   else if(!appsLoaded) body = `<div class="ap-msg"><span class="ap-spin"></span>${esc(t('dkAppsLoad'))}</div>`;
   else if(!appsList.length) body = `<div class="ap-msg">${esc(t('dkAppsNone'))}</div>`;
   else body = appsList.map(appRow).join('');
-  return `<div class="ap-hint">${esc(t('dkAppsHint'))}</div><div class="ap-list">${body}</div>`;
+  const clr = apxList.length ? `<button class="ap-clr" data-ax="aclear" type="button">${ic('radio', 13)}<span>${esc(t('dkClearHid'))} (${apxList.length})</span></button>` : '';
+  return `<div class="ap-hint">${esc(t('dkAppsHint'))}</div>${clr}<div class="ap-list">${body}</div>`;
 }
-function appsSigOf(){ return appsErr + '|' + appsLoaded + '|' + appsList.map(a => a.key + '\u0001' + a.name + '\u0001' + appSub(a) + '\u0001' + (a.icon ? 1 : 0)).join('\u0002'); }
+function appsSigOf(){ return appsErr + '|' + appsLoaded + '|' + apxList.join('\u0003') + '|' + appsList.map(a => a.key + '\u0001' + a.name + '\u0001' + appSub(a) + '\u0001' + (a.icon ? 1 : 0)).join('\u0002'); }
 function renderApps(force){
   const box = document.querySelector('[data-apps]'); if(!box) return;
   const sig = appsSigOf(), now = Date.now();
@@ -1134,6 +1183,12 @@ function pushApp(key, vol, muted){
   dk.addEventListener('click', e => {
     const b = e.target.closest('[data-ax]'); if(!b) return; const ax = b.dataset.ax;
     if(ax === 'toggle'){ const row = b.closest('[data-id]'); if(!row) return; if(appsOpenId === row.dataset.id) closeApps(); else openApps(row.dataset.id); return; }
+    if(ax === 'ahide'){
+      const row = b.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
+      const wasH = apxHas(a.key); apxToggle(a.key); renderApps(true);
+      toast((wasH ? '🔊 ' : '🎧 ') + t(wasH ? 'apxOff' : 'apxOn', { n:a.name || a.exe }), 3200); return;
+    }
+    if(ax === 'aclear'){ apxClear(); renderApps(true); return; }
     if(ax === 'amute'){
       const row = b.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
       a.muted = !a.muted; appsHold[a.key] = Date.now() + 1500; pushApp(a.key, null, a.muted); renderApps();
@@ -1756,7 +1811,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ================= Settings & language ================= */
-let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:3500, res:720, fps:30, enc:'veryfast', rc:'cbr', kf:2, ll:1, abr:128, ach:2 };
+let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:20000, res:2160, fps:30, enc:'ultrafast', rc:'cbr', kf:2, ll:1, abr:160, ach:2 };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }

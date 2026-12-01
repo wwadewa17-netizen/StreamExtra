@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.2",
-  "releaseDate": "2026-12-01",
+  "version": "4.3",
+  "releaseDate": "2026-12-02",
   "notes": {
     "ar": [
+      "الإصدار 4.3",
+      "صوتيات دسكورد وأي برنامج: في قائمة «صوت سطح المكتب» (السهم) صار لكل تطبيق زر «إخفاء من البث». تسمع أصحابك في دسكورد عادي، لكن صوتهم لا يدخل البث أبداً، وتبقى نافذة دسكورد ظاهرة في الصورة. التقاط منفصل لكل تطبيق (ويندوز 10 إصدار 2004 فما فوق)",
+      "البرنامج كله يتناسب مع حجم الشاشة تلقائياً (لابتوب، 2K، 4K، شاشة عامودية) مع خيار «حجم الواجهة» في الإعدادات ← عام",
+      "جودة البث: الدقة الافتراضية 4K مع Bitrate مناسب، ومزامنة صوت وصورة أدق، وترميز أنظف",
+      "الإصدار 4.2 (السابق):",
       "الإصدار 4.2",
       "سهم جديد تحت «صوت سطح المكتب» في الخلاط: يفتح قائمة بكل التطبيقات والمتصفحات المفتوحة على الجهاز (قوقل، ديسكورد، ألعاب...) مع أيقونة التطبيق واسم الموقع/النافذة ومؤشر مستوى حي، وتتحكم بصوت كل واحد (رفع وخفض) أو كتمه، مثل خلاط ويندوز. التغيير يؤثر على ما تسمعه وما يلتقطه صوت سطح المكتب للبث",
       "مؤثرات صوت احترافية للواجهة: نقرة ناعمة، تبديل تشغيل/إيقاف، تنقل بين الأقسام، تغيير المشهد، إضافة وحذف، سحب العناصر، تنبيهات وأخطاء، ونغمة بدء وإنهاء البث. مُركَّبة داخل البرنامج بصدى خفيف وتُسمع في سماعاتك فقط ولا تدخل البث. من الإعدادات ← عام ← «مؤثرات الصوت»: كتم كامل بزر واحد، ومستوى الصوت، وزر تجربة، وخيار تشغيلها أثناء البث (مغلق افتراضياً)",
@@ -39,6 +44,11 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.3",
+      "Discord and per-app audio: in the Desktop audio menu (arrow) every app now has a “Hide from stream” button. You hear your friends on Discord normally, but their voices never reach the stream, while the Discord window stays visible in the picture. Per-app capture (Windows 10 version 2004+)",
+      "The whole app now scales to the screen size automatically (laptop, 2K, 4K, vertical screen) with an “Interface size” option in Settings > General",
+      "Stream quality: default resolution is now 4K with a matching bitrate, tighter audio/video sync and cleaner encoding",
+      "Version 4.2 (previous):",
       "Version 4.2",
       "New arrow under “Desktop audio” in the mixer: opens a list of every app and browser open on the PC (Chrome, Discord, games...) with its icon, site/window name and a live level meter. Raise, lower or mute each one like the Windows volume mixer. The change affects what you hear and what desktop audio captures for the stream",
       "Professional interface sound effects: soft click, on/off toggle, section navigation, scene change, add and delete, drag and drop, notifications and errors, plus a start and end tone for going live. Synthesized inside the app with light reverb and heard in your headphones only; they never reach the stream. In Settings > General > Sound effects: mute everything with one switch, set the volume, test the sound, and choose whether they play while live (off by default)",

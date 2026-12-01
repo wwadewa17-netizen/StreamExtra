@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateRun: () => ipcRenderer.invoke('update:run'),
@@ -23,6 +23,12 @@ contextBridge.exposeInMainWorld('api', {
   mixList: () => ipcRenderer.invoke('mix:list'),
   mixSet: (req) => ipcRenderer.invoke('mix:set', req),
   mixStop: () => ipcRenderer.send('mix:stop'),
+  capStart: (req) => ipcRenderer.invoke('cap:start', req),
+  capSet: (req) => ipcRenderer.invoke('cap:set', req),
+  capStop: () => ipcRenderer.send('cap:stop'),
+  onCapData: (cb) => ipcRenderer.on('cap:data', (_e, buf) => cb(buf)),
+  onCapState: (cb) => ipcRenderer.on('cap:state', (_e, m) => cb(m)),
+  setZoom: (z) => { try { webFrame.setZoomFactor(z); return webFrame.getZoomFactor(); } catch (e) { return 1; } },
   onApps: (cb) => ipcRenderer.on('apps:update', (_e, list) => cb(list)),
   onSiteClosed: (cb) => ipcRenderer.on('site:closed', (_e, url) => cb(url)),
   setHotkeys: (list) => ipcRenderer.invoke('hotkeys:set', list),

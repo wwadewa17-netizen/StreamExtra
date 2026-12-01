@@ -42,12 +42,18 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 3500, res: 720, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 128, ach: 2 };
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 20000, res: 2160, fps: 30, enc: 'ultrafast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.3: الافتراضي 4K
 
 function loadSettings() {
   const r = loadPersist('settings.json');
   const s = { ...defaults, ...(r.data || {}) };
-  if (r.restored) savePersist('settings.json', s);
+  /* v4.3: ترحيل مرة واحدة إلى 4K (الإعدادات القديمة كانت 720p). بعدها أي اختيار تغيّره يبقى كما هو */
+  const flag = path.join(dataDir, 'q43.flag');
+  if (!fs.existsSync(flag)) {
+    s.res = 2160; s.fps = 30; s.enc = 'ultrafast'; s.bitrate = Math.max(parseInt(s.bitrate, 10) || 0, 20000); s.abr = Math.max(parseInt(s.abr, 10) || 0, 160);
+    try { fs.writeFileSync(flag, '1'); } catch (e) {}
+    savePersist('settings.json', s);
+  } else if (r.restored) savePersist('settings.json', s);
   return s;
 }
 function saveSettings(s) {
@@ -148,6 +154,7 @@ function startFfmpeg(s) {
   const args = [
     '-hide_banner', '-loglevel', 'info',
     '-fflags', '+genpts',
+    '-thread_queue_size', '1024',
     '-i', 'pipe:0',
     '-vf', 'scale=' + vw + ':' + vh + ':flags=lanczos,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
     '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
@@ -155,7 +162,10 @@ function startFfmpeg(s) {
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (cbr ? br : br * 2) + 'k',
     ...(cbr ? ['-minrate', br + 'k', '-x264-params', 'nal-hrd=cbr:force-cfr=1'] : []),
+    '-af', 'aresample=async=1000:first_pts=0',                         // v4.3: مزامنة الصوت مع الصورة (يعوّض الانجراف الصغير بدون قفزات)
     '-c:a', 'aac', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),
+    '-max_muxing_queue_size', '2048',
+    '-flvflags', 'no_duration_filesize',
     '-f', 'flv', target
   ];
 
@@ -747,7 +757,69 @@ ipcMain.handle('mix:set', async (_e, req) => {
   } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
 });
 ipcMain.on('mix:stop', () => { mixStop(); });
-app.on('will-quit', () => { mixStop(); });
+app.on('will-quit', () => { mixStop(); capKill(); });
+
+/* ============ v4.3: التقاط صوت سطح المكتب «لكل تطبيق» (إخفاء دسكورد/متصفح من البث وأنت تسمعه) ============
+   مساعد PowerShell (audiocap.ps1) يلتقط صوت كل تطبيق على حدة بواجهة ويندوز Process Loopback ويستثني التطبيقات المخفية عن البث،
+   ثم يمزج الباقي ويرسله PCM (float32 ستيريو 48kHz) إلى الواجهة. صوت التطبيق المخفي يبقى في سماعاتك فقط. */
+let capProc = null, capErr = '';
+function capKill() {
+  const p = capProc; capProc = null;
+  if (p) { try { p.stdin.write('Q\n'); } catch (e) {} setTimeout(() => { try { p.kill(); } catch (e) {} }, 400); }
+}
+const b64 = (s) => Buffer.from(String(s || ''), 'utf8').toString('base64');
+function capHiddenLine(list) {
+  const keys = (Array.isArray(list) ? list : []).filter(k => typeof k === 'string' && k && !/[\r\n]/.test(k));
+  return 'X|' + b64(keys.join('\n')) + '\n';
+}
+ipcMain.handle('cap:start', async (_e, req) => {
+  if (process.platform !== 'win32') return { ok: false, error: 'windows only' };
+  capKill();
+  let script = path.join(__dirname, 'audiocap.ps1');
+  try {
+    if (!fs.existsSync(script)) return { ok: false, error: 'audiocap.ps1 missing' };
+    const copy = path.join(dataDir, 'audiocap.ps1');            // نسخة في AppData (مسار بلا مسافات/أحرف خاصة) لتفادي مشاكل التشغيل
+    fs.writeFileSync(copy, '\ufeff' + fs.readFileSync(script, 'utf8'), 'utf8'); script = copy;
+  } catch (e) {}
+  const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  let p;
+  try { p = spawn(exe, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
+  catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  capProc = p; capErr = '';
+  p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { capErr = (capErr + d).slice(-600); });
+  p.stdin.on('error', () => {});
+  let got = false, carry = Buffer.alloc(0);
+  p.stdout.on('data', (d) => {
+    if (capProc !== p) return;
+    got = true;
+    let b = carry.length ? Buffer.concat([carry, d]) : d;
+    const usable = b.length - (b.length % 8);                   // إطار = 2 قناة × 4 بايت
+    carry = usable < b.length ? Buffer.from(b.subarray(usable)) : Buffer.alloc(0);
+    if (usable > 0) send('cap:data', Buffer.from(b.subarray(0, usable)));
+  });
+  p.on('error', (e) => { if (capProc === p) { capProc = null; send('cap:state', { state: 'dead', error: String((e && e.message) || e) }); } });
+  p.on('exit', () => { if (capProc === p) { capProc = null; send('cap:state', { state: 'dead', error: capErr.trim().slice(0, 240) }); } });
+  try {
+    p.stdin.write('S|' + b64((process.execPath || '').toLowerCase()) + '\n');
+    p.stdin.write(capHiddenLine(req && req.hidden));
+  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  // ننتظر أول بيانات (تجميع الكود + تشغيل الالتقاط ~ 2-6 ثواني) — لو مات المساعد قبلها نرجع خطأ ليرجع البرنامج للطريقة العادية
+  const ok = await new Promise((resolve) => {
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      if (got) { clearInterval(iv); resolve(true); }
+      else if (capProc !== p) { clearInterval(iv); resolve(false); }
+      else if (Date.now() - t0 > 20000) { clearInterval(iv); resolve(false); }
+    }, 80);
+  });
+  if (!ok) { const er = capErr.trim().slice(0, 240) || 'no audio helper'; if (capProc === p) capKill(); return { ok: false, error: er }; }
+  return { ok: true };
+});
+ipcMain.handle('cap:set', (_e, req) => {
+  if (!capProc) return { ok: false };
+  try { capProc.stdin.write(capHiddenLine(req && req.hidden)); return { ok: true }; } catch (e) { return { ok: false }; }
+});
+ipcMain.on('cap:stop', () => { capKill(); });
 
 /* ============ اختصارات عامة (تشتغل حتى والبرنامج في الخلفية أثناء اللعب) ============ */
 ipcMain.handle('hotkeys:set', (_e, list) => {

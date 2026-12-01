@@ -78,7 +78,7 @@
     sqNoteUp: 'The scene is truly rendered at the stream resolution ({w}×{h}) — text and shapes are sharp, and the camera/screen are captured at that resolution when your device supports it. Low-resolution images/videos keep their own detail. After you go live, see the real measurements in "Review & measure".'
   });
 
-  const DEFS = { bitrate: 4500, res: 720, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 128, ach: 2 };
+  const DEFS = { bitrate: 20000, res: 2160, fps: 30, enc: 'ultrafast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };
   const ABR = [96, 128, 160, 192, 256], KF = [1, 2, 3, 4];
   const $r = () => parseInt($('resSel').value, 10) || 720;
   const $f = () => parseInt($('fpsSel').value, 10) === 60 ? 60 : 30;
