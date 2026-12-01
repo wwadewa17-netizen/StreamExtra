@@ -27,13 +27,12 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
     <img src="../assets/logo.png" alt="Stream Extra">
     <div class="brand">Stream <b>Extra</b></div>
   </div>
-  <div class="sp"></div>
   <div class="hd-group" id="hdGroup">
+    <span class="hd-state" id="kickChip"><i></i><span id="kickChipT"></span><b id="hdTimer" dir="ltr">00:00:00</b></span>
     <span class="hd-stat" id="kHdrViews" hidden data-tt="kViewers"><i data-ic="eye"></i><b>–</b><small data-i="kxViewers"></small></span>
     <span class="hd-stat" id="kHdrFol" hidden data-tt="kFollowers"><i data-ic="users"></i><b>–</b><small data-i="kxFollowers"></small></span>
-    <span class="chip hd-kick" id="kickChip"><i></i><span id="kickChipT"></span></span>
-    <div class="badge hd-live"><i></i><span>LIVE</span><b id="hdTimer">00:00:00</b></div>
   </div>
+  <div class="sp"></div>
 </header>
 
 <main class="studio">
@@ -324,14 +323,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <div class="cp-timer"><b id="cpTimer">00:00:00</b><small id="cpStatus"></small></div>
           <button id="go"></button>
         </div>
-        <div class="cp-quick">
-          <button class="cbtn cp-mic" id="micBtn" type="button"><i></i><span id="micBtnT"></span></button>
-          <div class="cp-scn">
-            <button class="icon-btn" id="cpPrev" type="button" data-tt="prevScene"><i data-ic="chev"></i></button>
-            <span class="cp-scn-n"><small data-i="ctrlScene"></small><b id="cpSceneName">–</b></span>
-            <button class="icon-btn" id="cpNext" type="button" data-tt="nextScene"><i data-ic="chev"></i></button>
-          </div>
-        </div>
         <button class="cbtn" id="openSettings"><i data-ic="settings"></i><span data-i="settings"></span></button>
       </div>
     </aside>
@@ -558,9 +549,12 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <section class="sp-card">
             <header><span class="sp-ic"><i data-ic="keyboard"></i></span><span class="sp-t"><b data-i="hkTitle"></b><small data-i="hkHint"></small></span></header>
             <label class="k-toggle pg-tg"><input type="checkbox" id="hkGlobal"><span class="k-sw"></span><b data-i="hkGlobal"></b></label>
-            <div class="hk-list" id="hkList"></div>
-            <button class="sbtn hk-add" id="hkAdd" type="button"><i data-ic="plus"></i><span data-i="hkAdd"></span></button>
+            <div class="hk-tools">
+              <label class="hk-search"><i data-ic="text"></i><input type="text" id="hkSearch" spellcheck="false"></label>
+              <button class="sbtn danger" id="hkClearAll" type="button"><i data-ic="trash"></i><span data-i="hkClearAll"></span></button>
+            </div>
           </section>
+          <div id="hkList" class="hk-groups"></div>
         </div>
 
         <!-- ================= الانتقالات ================= -->

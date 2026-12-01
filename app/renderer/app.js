@@ -942,7 +942,6 @@ function fitItem(it){
 function renderScenes(){
   if(cur()) $('pvScene').textContent = cur().name;
   $('sceneList').innerHTML = S.scenes.map((sc, i) => `<div class="scene ${sc.id === S.current ? 'on' : ''}" data-id="${sc.id}"><span class="thumb" style="background:linear-gradient(135deg,${esc(sc.bg[0])},${esc(sc.bg[1])})"></span><span class="nm">${esc(sc.name)}</span>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</div>`).join('');
-  try{ renderCpScene(); }catch(e){}
 }
 function srcRow(it, nested){
   const sc = cur(), kids = !nested && childrenOf(it, sc).length > 0, audio = it.type === 'audio', nv = noVisual(it);
@@ -1029,9 +1028,17 @@ function syncGeom(){ const it = selItem(); if(!it) return; ['x', 'y', 'w', 'h'].
 
 /* ---- mixer: كل مصدر له شريطان: البث (للمشاهدين) + أنا (سماعاتي فقط) ---- */
 let _rm; const renderMixerSoon = () => { clearTimeout(_rm); _rm = setTimeout(renderMixer, 40); };
-function mxBar(kind, id, v, max, muted, act, tip){
-  const s = kind === 's';
-  return `<div class="mbar ${s ? '' : 'loc'}"><span class="mb-l" title="${esc(tip || t(s ? 'streamBarFull' : 'localBarFull'))}">${ic(s ? 'radio' : 'headphones', 13)}<span>${t(s ? 'streamBar' : 'localBar')}</span></span><div class="mb-c"><div class="meter"><i ${s ? 'data-m' : 'data-ml'}="${id}"></i></div><input type="range" ${s ? 'data-mv' : 'data-lv'}="${id}" min="0" max="${max}" value="${Math.round(v)}"></div><output>${Math.round(v)}</output>${act ? `<button class="icon-btn ${muted ? 'on' : ''}" data-a="${act}" title="${t(muted ? 'unmute' : 'mute')}">${ic(muted ? 'volumeoff' : 'volume', 14)}</button>` : '<i class="sp-b"></i>'}</div>`;
+Object.assign(I18N.ar, { stateLive:'البث شغال', stateOff:'البث مطفي', mbSLive:'يُبَثّ', mbSMuted:'مكتوم عن البث', mbMHear:'أسمعه', mbMMuted:'مكتوم عندي', mbTest:'اختبار',
+  vdMuted:'مكتوم', vdNone:'لا صوت', vdLow:'واطي', vdGood:'ممتاز', vdHigh:'عالي', vdClip:'تشويش',
+  vdAdvLow:'الصوت واطي: ارفع شريط «{b}» حتى تصل الذروة للمنطقة الخضراء.', vdAdvGood:'مستوى ممتاز: الذروة داخل المنطقة الخضراء.', vdAdvHigh:'الصوت عالي: خفّض شريط «{b}» قليلاً.', vdAdvClip:'الصوت يتشوّش: خفّض شريط «{b}» حتى لا يصل المؤشر للأحمر.' });
+Object.assign(I18N.en, { stateLive:'Live', stateOff:'Offline', mbSLive:'On air', mbSMuted:'Muted on stream', mbMHear:'Hearing', mbMMuted:'Muted for me', mbTest:'Test',
+  vdMuted:'Muted', vdNone:'No sound', vdLow:'Low', vdGood:'Great', vdHigh:'High', vdClip:'Distorting',
+  vdAdvLow:'Too quiet: raise the “{b}” bar until the peaks reach the green zone.', vdAdvGood:'Great level: peaks stay in the green zone.', vdAdvHigh:'A bit loud: lower the “{b}” bar slightly.', vdAdvClip:'Distorting: lower the “{b}” bar so the meter never hits red.' });
+function mxBar(kind, id, v, max, muted, act, tip, tst){
+  const s = kind === 's', m = s ? 'stream' : 'me', on = !!tst && testMode(id) === m;
+  const mb = act ? `<button class="mb-mute ${muted ? 'on' : ''}" data-a="${act}" type="button" title="${esc(t(muted ? 'unmute' : 'mute'))}">${ic(muted ? 'volumeoff' : 'volume', 13)}<span>${esc(t(s ? (muted ? 'mbSMuted' : 'mbSLive') : (muted ? 'mbMMuted' : 'mbMHear')))}</span></button>` : '';
+  const tb = tst ? `<button class="mb-test ${m} ${on ? 'on' : ''}" data-a="test" data-tm="${m}" type="button" title="${esc(t(on ? 'testStop' : s ? 'testStr' : 'testMe'))}">${ic(on ? 'stop' : 'play', 12)}<span>${esc(t(on ? 'testStop' : 'mbTest'))}</span></button>` : '';
+  return `<div class="mbar ${s ? '' : 'loc'} ${muted ? 'muted' : ''}"><div class="mb-h"><span class="mb-l" title="${esc(tip || t(s ? 'streamBarFull' : 'localBarFull'))}">${ic(s ? 'radio' : 'headphones', 13)}<span>${t(s ? 'streamBar' : 'localBar')}</span></span>${s ? `<span class="mb-vd" data-vd="${id}"></span>` : ''}<span class="sp"></span>${tb}${mb}</div><div class="mb-b"><div class="mb-c"><div class="meter"><i ${s ? 'data-m' : 'data-ml'}="${id}"></i></div><input type="range" ${s ? 'data-mv' : 'data-lv'}="${id}" min="0" max="${max}" value="${Math.round(v)}"></div><output>${Math.round(v)}</output></div></div>`;
 }
 function propLocal(it){ return hasLocal(it) ? `<div class="g-sec loc" style="margin-top:8px"><small>${t(it.type === 'deskaudio' ? 'deskLocalFull' : 'localBarFull')}</small>${mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, null, it.type === 'deskaudio' ? t('deskLocalFull') : '')}</div>` : ''; }
 const hasLocal = it => it.type === 'audio' || it.type === 'video' || it.type === 'mic' || (it.type === 'siteaudio' && routeApps) || (it.type === 'deskaudio' && sysOk);
@@ -1043,15 +1050,22 @@ function renderMixer(){
     const lv = LIVE.has(it.type), on = lv ? !!liveR[it.id] : wantPlay(it, sc), p = parentOf(it, sc), standalone = it.type === 'audio' && !p;
     const btn = lv ? '' : standalone ? `<button class="icon-btn" data-a="play" title="${t(on ? 'pause' : 'play')}">${ic(on ? 'pause' : 'play', 14)}</button>`
       : `<button class="icon-btn trig" data-a="trig" title="${t((p || it).visible ? 'hideAndStop' : 'showWithSound')}">${ic((p || it).visible ? 'stop' : 'play', 14)}</button>`;
-    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}${tstBtns(it)}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
-      ${mxBar('s', it.id, it.vol, sMax, it.muted, 'mute')}${hasLocal(it) ? mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), it.type === 'deskaudio' ? t('deskLocalFull') : '') : ''}</div>`;
+    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
+      ${mxBar('s', it.id, it.vol, sMax, it.muted, 'mute', '', true)}${hasLocal(it) ? mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), it.type === 'deskaudio' ? t('deskLocalFull') : '', true) : ''}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
   const chip = $('mxScene'); if(chip) chip.textContent = '🎬 ' + sc.name;
   renderMicBtn();
 }
-const _mbuf = new Float32Array(512), _dbPk = {};
+const _mbuf = new Float32Array(512), _dbPk = {}, _vdPk = {};
+/* حكم مستوى الصوت (للبث): [صنف, نص, نصيحة] حسب أعلى ذروة حديثة */
+function vdOf(pk, muted){
+  if(muted) return ['mut', 'vdMuted'];
+  if(!(pk > 0.0015)) return ['none', 'vdNone'];
+  const d = 20 * Math.log10(pk);
+  return d < -20 ? ['low', 'vdLow'] : d < -3 ? ['good', 'vdGood'] : d < -0.5 ? ['high', 'vdHigh'] : ['clip', 'vdClip'];
+}
 /* أي محلّل يغذّي أي مؤشر: s = شريط «البث»، l = شريط «أنا»، t = مؤشر لوحة التجربة الكبير */
 function meterAn(id, which){
   const mode = testMode(id), m = mediaR[id], l = liveR[id], dk = deskClip && deskClip.id === id;
@@ -1070,12 +1084,21 @@ setInterval(() => {
       for(let i = 0; i < _mbuf.length; i++){ const x = _mbuf[i]; q += x * x; const a = x < 0 ? -x : x; if(a > pk) pk = a; }
       const rms = Math.sqrt(q / _mbuf.length); v = rms > 0 ? clamp((20 * Math.log10(rms) + 60) / 60, 0, 1) : 0;
     }
-    el._v = Math.max(v, (el._v || 0) * 0.82); el.style.transform = `scaleX(${el._v.toFixed(3)})`;
+    el._v = Math.max(v, (el._v || 0) * 0.82); el.style.clipPath = `inset(0 ${((1 - el._v) * 100).toFixed(1)}% 0 0)`;
+    el._ph = Math.max(pk > 0 ? clamp((20 * Math.log10(pk) + 60) / 60, 0, 1) : 0, (el._ph || 0) - 0.006); if(el.parentElement) el.parentElement.style.setProperty('--pk', (el._ph * 100).toFixed(1) + '%');
+    el._pv = Math.max(pk, (el._pv || 0) * 0.98); _vdPk[which + id] = el._pv;
     el._p = Math.max(pk, (el._p || 0) * 0.93); el.classList.toggle('hot', el._p > 0.72); el.classList.toggle('clip', el._p >= 0.97);
     if(which === 't'){
       _dbPk[id] = el._p;
       if(testMode(id) && !testHit[id] && v > 0.25){ testHit[id] = true; document.querySelectorAll(`[data-tst="${id}"]`).forEach(x => x.textContent = testText(id)); }
     }
+  });
+  document.querySelectorAll('[data-vd]').forEach(o => { const id = o.dataset.vd, bar = o.closest('.mbar'), v = vdOf(_vdPk['s' + id] || 0, bar && bar.classList.contains('muted')); const tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0]; });
+  document.querySelectorAll('[data-vdt]').forEach(o => {
+    const id = o.dataset.vdt, mode = testMode(id), it = cur().items.find(x => x.id === id); const adv = document.querySelector(`[data-vda="${id}"]`);
+    if(!mode || !it){ o.textContent = ''; o.className = 'mb-vd'; if(adv) adv.textContent = ''; return; }
+    const v = vdOf(_vdPk['t' + id] || 0, mode === 'stream' ? it.muted : it.lmuted), tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0];
+    if(adv){ const bar = t(mode === 'stream' ? 'streamBar' : 'localBar'), a = v[0] === 'low' ? t('vdAdvLow', { b:bar }) : v[0] === 'good' ? t('vdAdvGood') : v[0] === 'high' ? t('vdAdvHigh', { b:bar }) : v[0] === 'clip' ? t('vdAdvClip', { b:bar }) : ''; if(adv.textContent !== a) adv.textContent = a; adv.className = 'vd-adv vd-' + v[0]; }
   });
   document.querySelectorAll('[data-db]').forEach(o => { const p = _dbPk[o.dataset.db] || 0, d = p > 0.0005 ? Math.round(20 * Math.log10(p)) : null, txt = d == null ? '−∞ dB' : (d > 0 ? '+' : d === 0 ? '' : '−') + Math.abs(d) + ' dB'; if(o.textContent !== txt) o.textContent = txt; o.classList.toggle('clip', p >= 0.97); });
 }, 55);
@@ -1698,8 +1721,8 @@ function renderStatus(){ const x = statusState.k ? t(statusState.k) : statusStat
 const setTimer = x => { $('timer').textContent = x; $('cpTimer').textContent = x; const hd = $('hdTimer'); if(hd) hd.textContent = x; };
 function renderGo(){ $('go').innerHTML = live ? ic('stop', 18) + `<span>${t('stopStream')}</span>` : ic('play', 18) + `<span>${t('startStream')}</span>`; }
 function renderChip(){
-  const c = $('kickChip'); c.classList.toggle('live', document.body.classList.contains('live')); c.classList.toggle('ready', !document.body.classList.contains('live') && !!(settings.kickUrl && settings.kickKey));
-  $('kickChipT').textContent = document.body.classList.contains('live') ? t('kickLive') : (settings.kickUrl && settings.kickKey ? t('kickReady') : t('kickNotSet'));
+  const c = $('kickChip'); c.classList.toggle('live', document.body.classList.contains('live')); c.classList.toggle('ready', false);
+  $('kickChipT').textContent = document.body.classList.contains('live') ? t('stateLive') : t('stateOff');
 }
 function fmt(s){ return [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); }
 
@@ -1789,14 +1812,6 @@ function renderMicBtn(){
 }
 
 
-/* ================= v2.7: تحكم سريع (مايك + تنقل بين المشاهد) في لوحة التحكم ================= */
-function renderCpScene(){ const el = $('cpSceneName'); if(el){ const c = cur(); el.textContent = c ? c.name : '–'; } }
-(function(){
-  const mb = $('micBtn'); if(mb) mb.onclick = () => { if(!micItems().length) addKind('mic'); else setMic(micMuted()); };
-  const go = d => { const n = S.scenes.length; if(n < 2) return; const i = S.scenes.indexOf(cur()); switchScene(S.scenes[(i + d + n) % n].id); };
-  const pv = $('cpPrev'), nx = $('cpNext'); if(pv) pv.onclick = () => go(-1); if(nx) nx.onclick = () => go(1);
-})();
-
 /* ================= Hotkeys (اختصارات: تبديل مشهد / بدء وإيقاف البث / المايك) ================= */
 let hotkeys = []; try{ hotkeys = JSON.parse(LS.get('se_hotkeys', '[]')) || []; }catch(e){ hotkeys = []; }
 hotkeys = hotkeys.filter(h => h && typeof h.id === 'string' && typeof h.action === 'string');
@@ -1825,44 +1840,96 @@ async function applyHotkeys(){
     if(r && r.failed && r.failed.length){ const n = r.failed.map(id => hotkeys.find(h => h.id === id)).filter(Boolean).map(h => h.combo).join(', '); if(n) toast('⚠ ' + t('hkFail') + n, 6500); }
   }catch(e){}
 }
-const HK_BASE = [['start', 'hkStart'], ['stop', 'hkStop'], ['toggle', 'hkToggle'], ['micOn', 'hkMicOn'], ['micOff', 'hkMicOff'], ['micToggle', 'hkMicToggle'], ['next', 'hkNext'], ['prev', 'hkPrev']];
-function actionLabel(a){
-  if(a.startsWith('scene:')){ const sc = S.scenes.find(x => x.id === a.slice(6)); return t('hkScene') + (sc ? sc.name : t('hkDeleted')); }
-  const b = HK_BASE.find(x => x[0] === a); return b ? t(b[1]) : a;
+/* ---- v2.8: صفحة اختصارات احترافية: لكل إجراء اختصار خاص به (مجمّعة وقابلة للبحث) ---- */
+hotkeys = hotkeys.filter(h => h && h.combo).filter((h, i, l) => l.findIndex(x => x.action === h.action) === i);   // اختصار واحد لكل إجراء
+const HK_ACTS = [
+  ['hgStream', 'radio', [
+    ['start', 'play', 'بدء البث', 'يبدأ البث فوراً', 'Start streaming', 'Goes live right away'],
+    ['stop', 'stop', 'إيقاف البث', 'ينهي البث', 'Stop streaming', 'Ends the stream'],
+    ['toggle', 'radio', 'بدء / إيقاف البث (زر واحد)', 'نفس الزر للتشغيل والإيقاف', 'Start / stop (one key)', 'One key for both']]],
+  ['hgMic', 'mic', [
+    ['micOn', 'mic', 'فتح المايك للبث', 'المشاهدون يسمعونك', 'Unmute mic on stream', 'Viewers hear you'],
+    ['micOff', 'micoff', 'كتم المايك عن البث', 'المشاهدون لا يسمعونك', 'Mute mic on stream', 'Viewers can’t hear you'],
+    ['micToggle', 'mic', 'فتح / كتم المايك (زر واحد)', 'نفس الزر للاثنين', 'Mic on / off (one key)', 'One key for both'],
+    ['micUp', 'up', 'رفع صوت المايك في البث', '+5 في شريط «البث»', 'Mic louder on stream', '+5 on the Stream bar'],
+    ['micDown', 'down', 'خفض صوت المايك في البث', '−5 في شريط «البث»', 'Mic quieter on stream', '−5 on the Stream bar']]],
+  ['hgMe', 'headphones', [
+    ['meOn', 'headphones', 'أسمع مايكي في سماعتي', 'تسمع نفسك، المشاهدون لا يتأثرون', 'Hear my mic in my headphones', 'Only you hear it'],
+    ['meOff', 'volumeoff', 'لا أسمع مايكي عندي', 'تكتم مايكك من سماعتك فقط', 'Stop hearing my mic', 'Mutes it for you only'],
+    ['meToggle', 'headphones', 'سماع / عدم سماع مايكي (زر واحد)', 'نفس الزر للاثنين', 'Hear / don’t hear mic (one key)', 'One key for both'],
+    ['meUp', 'up', 'رفع صوتي في سماعتي', '+5 في شريط «أنا»', 'My headphones louder', '+5 on the Me bar'],
+    ['meDown', 'down', 'خفض صوتي في سماعتي', '−5 في شريط «أنا»', 'My headphones quieter', '−5 on the Me bar']]],
+  ['hgDesk', 'desk', [
+    ['deskOn', 'desk', 'فتح صوت سطح المكتب للبث', 'المشاهدون يسمعون صوت جهازك', 'Unmute desktop audio on stream', 'Viewers hear your PC'],
+    ['deskOff', 'volumeoff', 'كتم صوت سطح المكتب عن البث', 'المشاهدون لا يسمعون جهازك', 'Mute desktop audio on stream', 'Viewers can’t hear your PC'],
+    ['deskToggle', 'desk', 'فتح / كتم سطح المكتب (زر واحد)', 'نفس الزر للاثنين', 'Desktop audio on / off (one key)', 'One key for both'],
+    ['deskUp', 'up', 'رفع صوت سطح المكتب في البث', '+5 في شريط «البث»', 'Desktop louder on stream', '+5 on the Stream bar'],
+    ['deskDown', 'down', 'خفض صوت سطح المكتب في البث', '−5 في شريط «البث»', 'Desktop quieter on stream', '−5 on the Stream bar']]],
+  ['hgAll', 'volume', [
+    ['allOff', 'volumeoff', 'كتم كل الأصوات عن البث', 'زر طوارئ: كل المصادر تنكتم', 'Mute everything on stream', 'Panic button'],
+    ['allOn', 'volume', 'فتح كل الأصوات للبث', 'يرجع كل المصادر', 'Unmute everything on stream', 'Restores all sources'],
+    ['allToggle', 'volume', 'كتم / فتح كل الأصوات (زر واحد)', 'نفس الزر للاثنين', 'Mute / unmute all (one key)', 'One key for both']]],
+  ['hgScene', 'film', [
+    ['next', 'down', 'المشهد التالي', 'ينتقل للمشهد بعده', 'Next scene', 'Goes to the following scene'],
+    ['prev', 'up', 'المشهد السابق', 'يرجع للمشهد قبله', 'Previous scene', 'Goes to the previous scene']]],
+  ['hgView', 'grid', [
+    ['guides', 'grid', 'إظهار / إخفاء خطوط المساعدة', 'خطوط التنسيق في المعاينة', 'Show / hide guides', 'Alignment guides in the preview'],
+    ['lockLayout', 'lock', 'قفل / فتح تخطيط الصناديق', 'يمنع تحريك الصناديق بالغلط', 'Lock / unlock box layout', 'Prevents accidental moves']]]
+];
+Object.assign(I18N.ar, { hgStream:'البث', hgMic:'المايك — صوتك في البث', hgMe:'سماعتي — ما أسمعه أنا', hgDesk:'صوت سطح المكتب', hgAll:'كل الأصوات', hgScene:'المشاهد', hgSrc:'إظهار وإخفاء العناصر', hgView:'العرض', hgSceneGo:'الانتقال إلى المشهد: ', hgSrcTog:'إظهار / إخفاء: ', hkClearAll:'مسح كل الاختصارات', hkSearch:'ابحث عن إجراء...', hkNone:'لا توجد نتائج', hkCleared:'تم مسح كل الاختصارات', hkAny:'مستخدم في: ',
+  hkHint:'لكل إجراء اختصار خاص به. اضغط على الخانة ثم اضغط الأزرار التي تريدها (Esc إلغاء · Backspace مسح).', hkNoKey:'بدون اختصار', hkPress:'اضغط الأزرار...',
+  toMicOn:'🎤 المايك مفتوح في البث', toMicOff:'🔇 المايك مكتوم عن البث', toMeOn:'🎧 تسمع مايكك في سماعتك', toMeOff:'🎧 لا تسمع مايكك عندك', toDeskOn:'🖥 صوت سطح المكتب مفتوح في البث', toDeskOff:'🖥 صوت سطح المكتب مكتوم عن البث', toAllOn:'🔊 كل الأصوات مفتوحة في البث', toAllOff:'🔇 كل الأصوات مكتومة عن البث', toVol:'مستوى', noDesk:'أضف مصدر «صوت سطح المكتب» أولاً', toGuides:'خطوط المساعدة', toLock:'تخطيط الصناديق' });
+Object.assign(I18N.en, { hgStream:'Stream', hgMic:'Microphone — your voice on stream', hgMe:'My headphones — what I hear', hgDesk:'Desktop audio', hgAll:'All audio', hgScene:'Scenes', hgSrc:'Show / hide items', hgView:'View', hgSceneGo:'Go to scene: ', hgSrcTog:'Show / hide: ', hkClearAll:'Clear all hotkeys', hkSearch:'Search an action...', hkNone:'No results', hkCleared:'All hotkeys cleared', hkAny:'Used by: ',
+  hkHint:'Every action has its own key. Click the box, then press the keys you want (Esc cancels · Backspace clears).', hkNoKey:'No hotkey', hkPress:'Press the keys...',
+  toMicOn:'🎤 Mic is live on stream', toMicOff:'🔇 Mic is muted on stream', toMeOn:'🎧 You hear your mic in your headphones', toMeOff:'🎧 You no longer hear your mic', toDeskOn:'🖥 Desktop audio is live on stream', toDeskOff:'🖥 Desktop audio is muted on stream', toAllOn:'🔊 All audio is live on stream', toAllOff:'🔇 All audio is muted on stream', toVol:'Level', noDesk:'Add a “Desktop audio” source first', toGuides:'Guides', toLock:'Box layout' });
+const HK_BYID = {}; HK_ACTS.forEach(g => g[2].forEach(x => { HK_BYID[x[0]] = x; }));
+const hkTx = (x, i) => lang === 'en' ? x[i + 2] : x[i];   // i: 2=label ar, 3=desc ar (en = +2)
+const hkAllItems = () => S.scenes.flatMap(sc => sc.items.filter(i => i.type !== 'mic' && i.type !== 'deskaudio' && i.type !== 'audio').map(i => ({ it:i, sc })));
+function hkGroups(){
+  const g = HK_ACTS.map(([k, icon, items]) => ({ k, icon, rows: items.map(x => ({ a:x[0], icon:x[1], n:lang === 'en' ? x[4] : x[2], d:lang === 'en' ? x[5] : x[3] })) }));
+  const si = g.findIndex(x => x.k === 'hgScene');
+  g[si].rows = S.scenes.map((sc, i) => ({ a:'scene:' + sc.id, icon:'film', n:t('hgSceneGo') + sc.name, d:lang === 'en' ? 'Direct jump' : 'انتقال مباشر' })).concat(g[si].rows);
+  const srcs = hkAllItems();
+  if(srcs.length) g.splice(si + 1, 0, { k:'hgSrc', icon:'layers', rows: srcs.map(({ it, sc }) => ({ a:'src:' + it.id, icon:ICON_OF[it.type] || 'layers', n:t('hgSrcTog') + (it.name || t(it.type)), d:(S.scenes.length > 1 ? '🎬 ' + sc.name : '') })) });
+  return g;
 }
-const hkActions = () => HK_BASE.slice(0, 3).map(([v, k]) => [v, t(k)]).concat(S.scenes.map(sc => ['scene:' + sc.id, t('hkScene') + sc.name]), HK_BASE.slice(3).map(([v, k]) => [v, t(k)]));
-function renderCpHk(){
-  const el = $('cpHk'); if(!el) return; const l = hotkeys.filter(h => h.combo);
-  el.innerHTML = l.length ? l.map(h => `<div class="cp-hk-i"><span>${esc(actionLabel(h.action))}</span><span class="keys">${keysHtml(h.combo)}</span></div>`).join('') : `<div class="cp-hk-none">${esc(t('hkEmpty'))}</div>`;
+function actionLabel(a){
+  if(a.startsWith('scene:')){ const sc = S.scenes.find(x => x.id === a.slice(6)); return t('hgSceneGo') + (sc ? sc.name : t('hkDeleted')); }
+  if(a.startsWith('src:')){ const f = hkAllItems().find(x => x.it.id === a.slice(4)); return t('hgSrcTog') + (f ? (f.it.name || t(f.it.type)) : t('hkDeleted')); }
+  const b = HK_BYID[a]; return b ? (lang === 'en' ? b[4] : b[2]) : a;
 }
 function renderHk(){
   const el = $('hkList'); if(!el) return;
-  el.innerHTML = hotkeys.length ? hotkeys.map(h => {
-    const opts = hkActions(); if(!opts.some(o => o[0] === h.action)) opts.push([h.action, actionLabel(h.action)]);
-    const rec = hkRec === h.id;
-    return `<div class="hk-row" data-id="${esc(h.id)}"><select data-hk="action">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === h.action ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><button class="hk-key ${rec ? 'rec' : ''} ${h.combo ? '' : 'empty'}" data-hk="rec">${rec ? esc(t('hkPress')) : (h.combo ? keysHtml(h.combo) : esc(t('hkNoKey')))}</button><button class="icon-btn" data-hk="del" title="${esc(t('hkClear'))}">${ic('trash', 15)}</button></div>`;
-  }).join('') : `<div class="empty">${esc(t('hkEmpty'))}</div>`;
-  renderCpHk();
+  const q = (($('hkSearch') || {}).value || '').trim().toLowerCase(); if($('hkSearch')) $('hkSearch').placeholder = t('hkSearch');
+  const out = hkGroups().map(g => {
+    const rows = g.rows.filter(r => !q || (r.n + ' ' + r.d).toLowerCase().includes(q)).map(r => {
+      const h = hotkeys.find(x => x.action === r.a), rec = hkRec === r.a;
+      return `<div class="hk-r ${h ? 'set' : ''} ${rec ? 'recing' : ''}" data-a="${esc(r.a)}"><span class="hk-ic">${ic(r.icon, 16)}</span><span class="hk-n"><b>${esc(r.n)}</b>${r.d ? `<small>${esc(r.d)}</small>` : ''}</span><button class="hk-key ${rec ? 'rec' : ''} ${h ? '' : 'empty'}" data-hk="rec" type="button">${rec ? esc(t('hkPress')) : (h ? keysHtml(h.combo) : esc(t('hkNoKey')))}</button><button class="icon-btn" data-hk="del" type="button" ${h ? '' : 'disabled'} title="${esc(t('hkClear'))}">${ic('x', 14)}</button></div>`;
+    }).join('');
+    return rows ? `<section class="sp-card hk-grp"><header><span class="sp-ic">${ic(g.icon)}</span><span class="sp-t"><b>${esc(t(g.k))}</b></span><span class="sp-pill">${g.rows.filter(r => hotkeys.some(x => x.action === r.a)).length}/${g.rows.length}</span></header><div class="hk-rows">${rows}</div></section>` : '';
+  }).join('');
+  el.innerHTML = out || `<div class="empty">${esc(t('hkNone'))}</div>`;
 }
-function startRec(id){ hkRec = id; renderHk(); applyHotkeys(); }
+function startRec(a){ hkRec = a; renderHk(); applyHotkeys(); }
 function stopRec(){ hkRec = null; renderHk(); applyHotkeys(); }
-$('hkAdd').onclick = () => { const h = { id:uid(), action:'toggle', combo:'' }; hotkeys.push(h); saveHk(); startRec(h.id); };
-$('hkList').addEventListener('change', e => { const r = e.target.closest('.hk-row'), h = r && hotkeys.find(x => x.id === r.dataset.id); if(h && e.target.dataset.hk === 'action'){ h.action = e.target.value; saveHk(); renderCpHk(); } });
+$('hkSearch').oninput = renderHk;
+$('hkClearAll').onclick = () => { hotkeys = []; saveHk(); hkRec = null; renderHk(); applyHotkeys(); toast(t('hkCleared')); };
 $('hkList').addEventListener('click', e => {
-  const b = e.target.closest('[data-hk]'), r = e.target.closest('.hk-row'); if(!b || !r) return; const id = r.dataset.id;
-  if(b.dataset.hk === 'rec') startRec(id);
-  else if(b.dataset.hk === 'del'){ hotkeys = hotkeys.filter(x => x.id !== id); saveHk(); if(hkRec === id) hkRec = null; renderHk(); applyHotkeys(); }
+  const b = e.target.closest('[data-hk]'), r = e.target.closest('.hk-r'); if(!b || !r || b.disabled) return; const a = r.dataset.a;
+  if(b.dataset.hk === 'rec') startRec(a);
+  else if(b.dataset.hk === 'del'){ hotkeys = hotkeys.filter(x => x.action !== a); saveHk(); if(hkRec === a) hkRec = null; renderHk(); applyHotkeys(); }
 });
 $('hkGlobal').onchange = () => { hkGlobal = $('hkGlobal').checked; LS.set('se_hkglobal', hkGlobal ? '1' : '0'); applyHotkeys(); };
 window.addEventListener('keydown', e => { // تسجيل اختصار جديد
   if(!hkRec) return; e.preventDefault(); e.stopImmediatePropagation();
   if(['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
   if(e.key === 'Escape'){ stopRec(); return; }
-  const h = hotkeys.find(x => x.id === hkRec); if(!h){ stopRec(); return; }
-  if((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey && !e.shiftKey){ h.combo = ''; saveHk(); stopRec(); return; }
+  const a = hkRec;
+  if((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey && !e.shiftKey){ hotkeys = hotkeys.filter(x => x.action !== a); saveHk(); stopRec(); return; }
   const c = comboOf(e); if(!c) return;
-  if(hotkeys.some(x => x !== h && x.combo === c)){ toast(t('hkDup')); return; }
-  h.combo = c; saveHk(); stopRec();
+  const other = hotkeys.find(x => x.action !== a && x.combo === c); if(other){ toast(t('hkDup') + ' — ' + actionLabel(other.action), 4200); return; }
+  const h = hotkeys.find(x => x.action === a); if(h) h.combo = c; else hotkeys.push({ id:uid(), action:a, combo:c });
+  saveHk(); stopRec();
   if(hkGlobal && isPlain(c)) toast(t('hkPlainWarn'), 5200);
 }, true);
 window.addEventListener('keydown', e => { // تنفيذ الاختصار والبرنامج في المقدمة
@@ -1872,13 +1939,45 @@ window.addEventListener('keydown', e => { // تنفيذ الاختصار وال�
   if(isPlain(c) && (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || document.querySelector('.overlay.open'))) return;
   e.preventDefault(); e.stopImmediatePropagation(); fireHotkey(h.id);
 }, true);
+const avItems = () => S.scenes.flatMap(sc => sc.items.filter(i => i.type === 'audio' || i.type === 'video' || i.type === 'mic' || i.type === 'deskaudio'));
+const itemsOf = ty => S.scenes.flatMap(sc => sc.items.filter(i => i.type === ty));
+function hkSetMuted(list, muted){ list.forEach(i => { i.muted = muted; applyVol(i); }); renderMixer(); persist(); }
+function hkStep(ty, kind, d){
+  const l = itemsOf(ty); if(!l.length){ toast(t(ty === 'mic' ? 'noMic' : 'noDesk')); return; }
+  l.forEach(i => { const v = clamp(Math.round((kind === 's' ? i.vol : lvolOf(i)) + d), 0, kind === 's' ? sMax : lMax(i)); setVol(i, kind, v); });
+  const i0 = l[0]; toast((ty === 'mic' ? '🎤 ' : '🖥 ') + t('toVol') + ' ' + (kind === 's' ? t('streamBar') : t('localBar')) + ': ' + Math.round(kind === 's' ? i0.vol : lvolOf(i0)), 1300);
+}
+function hkMe(on){
+  const l = itemsOf('mic'); if(!l.length){ toast(t('noMic')); return; }
+  l.forEach(i => { i.lmuted = !on; if(on && !(i.lvol > 0)) i.lvol = 60; applyVol(i); });
+  renderMixer(); persist(); toast(t(on ? 'toMeOn' : 'toMeOff'), 1800);
+}
 function runAction(a){
   if(a.startsWith('scene:')){ const id = a.slice(6); if(S.scenes.some(s => s.id === id)) switchScene(id); return; }
+  if(a.startsWith('src:')){
+    const id = a.slice(4), sc = S.scenes.find(x => x.items.some(i => i.id === id)); if(!sc) return;
+    if(sc !== cur()) switchScene(sc.id); const it = sc.items.find(i => i.id === id); setVisible(it, !it.visible); toast((it.visible ? '👁 ' : '🙈 ') + (it.name || t(it.type)), 1400); return;
+  }
+  const mics = itemsOf('mic'), desks = itemsOf('deskaudio');
   if(a === 'start'){ if(live || busy) toast(t('alreadyLive')); else startStream(); }
   else if(a === 'stop'){ if(live) stopStream(); else toast(t('notLive')); }
   else if(a === 'toggle'){ if(busy && !live) return; live ? stopStream() : startStream(); }
   else if(a === 'micOn') setMic(true); else if(a === 'micOff') setMic(false); else if(a === 'micToggle') setMic(micMuted());
+  else if(a === 'micUp') hkStep('mic', 's', 5); else if(a === 'micDown') hkStep('mic', 's', -5);
+  else if(a === 'meOn') hkMe(true); else if(a === 'meOff') hkMe(false); else if(a === 'meToggle') hkMe(mics.length > 0 && mics.every(i => i.lmuted || !(i.lvol > 0)));
+  else if(a === 'meUp') hkStep('mic', 'l', 5); else if(a === 'meDown') hkStep('mic', 'l', -5);
+  else if(a === 'deskOn' || a === 'deskOff' || a === 'deskToggle'){
+    if(!desks.length){ toast(t('noDesk')); return; }
+    const on = a === 'deskToggle' ? desks.every(i => i.muted) : a === 'deskOn'; hkSetMuted(desks, !on); toast(t(on ? 'toDeskOn' : 'toDeskOff'), 1800);
+  }
+  else if(a === 'deskUp') hkStep('deskaudio', 's', 5); else if(a === 'deskDown') hkStep('deskaudio', 's', -5);
+  else if(a === 'allOn' || a === 'allOff' || a === 'allToggle'){
+    const l = avItems(); if(!l.length) return;
+    const on = a === 'allToggle' ? l.every(i => i.muted) : a === 'allOn'; hkSetMuted(l, !on); toast(t(on ? 'toAllOn' : 'toAllOff'), 1800);
+  }
   else if(a === 'next' || a === 'prev'){ const n = S.scenes.length, i = S.scenes.indexOf(cur()); switchScene(S.scenes[(i + (a === 'next' ? 1 : -1) + n) % n].id); }
+  else if(a === 'guides'){ guides = !guides; LS.set('se_guides', guides ? '1' : '0'); applyGuides(); toast('📐 ' + t('toGuides') + ': ' + (guides ? 'ON' : 'OFF'), 1300); }
+  else if(a === 'lockLayout'){ const b = $('layoutLock'); if(b){ b.click(); toast('🔒 ' + t('toLock') + ': ' + (document.body.classList.contains('dock-locked') ? 'ON' : 'OFF'), 1300); } }
 }
 function fireHotkey(id){
   const now = Date.now(); if(lastFire.id === id && now - lastFire.ts < 250) return; lastFire = { id, ts:now };
