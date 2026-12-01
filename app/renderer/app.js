@@ -62,9 +62,10 @@ const IC = {
   keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   headphones:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>',
   shuffle:'<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>',
   micoff:'<path d="M1 1l22 22"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.8"/><path d="M17 16.9A7 7 0 0 1 5 11M19 11a7 7 0 0 1-.1 1.2M12 18v4M8 22h8"/>'
 };
-const ICON_OF = { text:'text', image:'image', video:'video', audio:'music', screen:'monitor', window:'window', cam:'camera', rect:'shape', mic:'mic', deskaudio:'desk', siteaudio:'globe' };
+const ICON_OF = { text:'text', image:'image', video:'video', audio:'music', screen:'monitor', window:'window', cam:'camera', rect:'shape', mic:'mic', deskaudio:'desk', siteaudio:'globe', chat:'chat' };
 const LIVE = new Set(['mic', 'deskaudio', 'siteaudio']);
 const noVisual = it => it.type === 'audio' || LIVE.has(it.type);
 const ic = (n, s) => `<svg viewBox="0 0 24 24"${s ? ` style="width:${s}px;height:${s}px"` : ''}>${IC[n] || ''}</svg>`;
@@ -93,7 +94,7 @@ const I18N = {
     addSource:'إضافة عنصر', delSource:'حذف العنصر', forward:'للأمام', back:'للخلف',
     newSceneTitle:'مشهد جديد', sceneName:'اسم المشهد', create:'إنشاء', cancel:'إلغاء', save:'حفظ', ok:'موافق', newSceneName:'مشهد', copyOf:'نسخة', welcomeScene:'مشهد الترحيب', welcomeText:'مرحبا',
     confirmDelScene:'حذف المشهد "{n}" بكل عناصره؟', lastScene:'لازم يبقى مشهد واحد على الأقل', del:'حذف',
-    text:'نص', image:'صورة', video:'فيديو', audio:'صوت مدمج', screen:'شاشة كاملة', window:'نافذة أو لعبة', cam:'كاميرا', rect:'شكل',
+    text:'نص', image:'صورة', video:'فيديو', audio:'صوت مدمج', screen:'شاشة كاملة', window:'نافذة أو لعبة', cam:'كاميرا', rect:'شكل', chat:'شات Kick', chat_d:'يظهر شات كيك داخل البث للمشاهدين', chatUrl:'رابط القناة على Kick', chatSize:'حجم الخط', chatLife:'اختفاء الرسالة بعد (ثانية، 0 = تبقى)', chatBg:'شفافية الخلفية %', chatTextColor:'لون النص', chatBgColor:'لون الخلفية', chatShowName:'إظهار اسم المرسل', chatNote:'ألصق رابط قناتك (kick.com/اسمك). الرسائل تظهر في البث تلقائياً لحظة وصولها. اسحب المربع وكبّره كأي عنصر.', chatWrong:'⚠ هذا الرابط ({a}) غير القناة التي يتابعها البرنامج ({b})، لذلك لن تظهر رسائل.',
     mic:'صوت المايك', deskaudio:'صوت سطح المكتب', siteaudio:'التطبيقات المفتوحة',
     image_d:'من جهازك أو من رابط', video_d:'ملف أو رابط (يدعم يوتيوب)', audio_d:'ملف صوت أو رابط يوتيوب', screen_d:'التقاط الشاشة كاملة', window_d:'التقاط نافذة برنامج أو لعبة', text_d:'عنوان أو كلمات', cam_d:'كاميرا الويب', rect_d:'مستطيل ملوّن',
     mic_d:'تحكم بمستواه واختر نوع المايك', deskaudio_d:'كل صوت الجهاز يسمعه المشاهدون', siteaudio_d:'يوتيوب، فيسبوك، ديسكورد... تحكم بصوت كل تطبيق',
@@ -177,7 +178,7 @@ const I18N = {
     addSource:'Add source', delSource:'Remove source', forward:'Bring forward', back:'Send backward',
     newSceneTitle:'New scene', sceneName:'Scene name', create:'Create', cancel:'Cancel', save:'Save', ok:'OK', newSceneName:'Scene', copyOf:'Copy', welcomeScene:'Welcome scene', welcomeText:'Welcome',
     confirmDelScene:'Delete scene "{n}" and all its sources?', lastScene:'At least one scene must remain', del:'Delete',
-    text:'Text', image:'Image', video:'Video', audio:'Built-in audio', screen:'Full screen', window:'Window or game', cam:'Camera', rect:'Shape',
+    text:'Text', image:'Image', video:'Video', audio:'Built-in audio', screen:'Full screen', window:'Window or game', cam:'Camera', rect:'Shape', chat:'Kick chat', chat_d:'Show Kick chat inside the stream for viewers', chatUrl:'Kick channel link', chatSize:'Font size', chatLife:'Hide message after (sec, 0 = keep)', chatBg:'Background opacity %', chatTextColor:'Text color', chatBgColor:'Background color', chatShowName:'Show sender name', chatNote:'Paste your channel link (kick.com/yourname). Messages appear in the stream the moment they arrive. Drag and resize the box like any item.', chatWrong:'⚠ This link ({a}) is not the channel the app follows ({b}), so no messages will show.',
     mic:'Microphone', deskaudio:'Desktop audio', siteaudio:'Open apps',
     image_d:'From your device or a link', video_d:'File or link (YouTube supported)', audio_d:'Audio file or YouTube link', screen_d:'Capture the whole screen', window_d:'Capture an app window or game', text_d:'Title or words', cam_d:'Webcam', rect_d:'Colored rectangle',
     mic_d:'Adjust its level and choose the mic', deskaudio_d:'Everything your PC plays, heard by viewers', siteaudio_d:'YouTube, Facebook, Discord... control each app\'s sound',
@@ -331,7 +332,8 @@ const TYPE_DEF = {
   window:{ w:960, h:540, srcId:'', srcName:'', fit:'contain', dur:0 },
   cam:{ w:640, h:360, mirror:false, fit:'cover', dur:0, deviceId:'', deviceName:'', shape:'rect', keep:true },
   mic:{ w:0, h:0, vol:100, muted:false, deviceId:'', deviceName:'', echo:true, noise:true, agc:false },
-  deskaudio:{ w:0, h:0, vol:100, muted:false }
+  deskaudio:{ w:0, h:0, vol:100, muted:false },
+  chat:{ w:460, h:560, url:'', chan:'', size:26, color:'#ffffff', bg:'#000000', bgAlpha:45, life:0, showName:true, dur:0 }
 };
 function mkItem(type, o){
   const it = Object.assign({ id:uid(), type, name:'', x:0, y:0, w:300, h:200, opacity:100, visible:true, locked:false }, TYPE_DEF[type], o || {});
@@ -437,6 +439,8 @@ function drawSceneBody(count){
         if(it.stroke > 0){ ctx.lineWidth = it.stroke * 2; ctx.strokeStyle = it.strokeColor; ctx.lineJoin = 'round'; lines.forEach((ln, i) => ctx.strokeText(ln, x, y0 + i * lh)); }
         if(it.glow){ ctx.shadowColor = it.glowColor; ctx.shadowBlur = 40 * drawK; }
         lines.forEach((ln, i) => ctx.fillText(ln, x, y0 + i * lh));
+      } else if(it.type === 'chat'){
+        if(window.SEChatSrc) SEChatSrc.draw(ctx, it, count && !outStream);
       } else if(it.type === 'rect'){
         ctx.fillStyle = it.fill; rr(it.x, it.y, it.w, it.h, it.radius); ctx.fill();
       } else if(it.type === 'image'){
@@ -960,6 +964,12 @@ function renderProps(){
   if(it.type === 'text') h += `<label class="f full" style="margin-top:8px"><span>${t('content')}</span><textarea data-k="text" rows="3">${esc(it.text)}</textarea></label>
     <div class="grid2" style="margin-top:8px">${selOpt('family', 'font', it.family, FONTS.map(f => [f, f]), true)}${num('size', 'size', it.size)}${selOpt('weight', 'weight', it.weight, [[400, 'regular'], [600, 'semibold'], [800, 'bold']])}${selOpt('align', 'align', it.align, [['left', 'left'], ['center', 'center'], ['right', 'right']])}${col('color', 'color', it.color)}${num('stroke', 'stroke', it.stroke)}${col('strokeColor', 'strokeColor', it.strokeColor)}</div>
     ${chk('glow', 'glow', it.glow)}<div class="grid2" style="margin-top:8px">${col('glowColor', 'glowColor', it.glowColor)}</div>`;
+  if(it.type === 'chat'){
+    const tr = window.SEChatSrc ? SEChatSrc.channel() : '';
+    h += `<label class="f full" style="margin-top:8px"><span>${t('chatUrl')}</span><input type="text" data-k="url" dir="ltr" spellcheck="false" placeholder="https://kick.com/username" value="${esc(it.url || '')}"></label>
+    <div class="grid2" style="margin-top:8px">${num('size', 'chatSize', it.size)}${num('life', 'chatLife', it.life)}${num('bgAlpha', 'chatBg', it.bgAlpha)}${col('color', 'chatTextColor', it.color)}${col('bg', 'chatBgColor', it.bg || '#000000')}</div>${chk('showName', 'chatShowName', it.showName !== false)}
+    <div class="note">${t('chatNote')}</div>${it.chan && tr && it.chan !== tr ? `<div class="note" style="color:#ffd166">${t('chatWrong', { a:it.chan, b:tr })}</div>` : ''}`;
+  }
   if(it.type === 'rect') h += `<div class="grid2" style="margin-top:8px">${col('fill', 'fill', it.fill)}${num('radius', 'radius', it.radius)}</div>`;
   if(['image', 'video', 'screen', 'window'].includes(it.type)) h += `<div class="grid2" style="margin-top:8px">${selOpt('fit', 'fit', it.fit, [['contain', 'contain'], ['cover', 'cover'], ['stretch', 'stretch']])}</div>`;
   if(it.type === 'cam'){
@@ -1207,7 +1217,7 @@ window.addEventListener('blur', closeCtx); window.addEventListener('resize', clo
 window.addEventListener('wheel', e => { if(ctxEl && !ctxEl.contains(e.target)) closeCtx(); }, { passive:true, capture:true });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-const ADD_VISUAL = ['text', 'video', 'image', 'cam', 'screen', 'window'], ADD_AUDIO = ['deskaudio', 'mic', 'audio'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
+const ADD_VISUAL = ['text', 'video', 'image', 'cam', 'screen', 'window', 'chat'], ADD_AUDIO = ['deskaudio', 'mic', 'audio'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
 function addKind(k){
   if(k === 'image' || k === 'video' || k === 'audio') mediaDialog(k);
   else if(k === 'cam') cameraDialog();
@@ -1474,6 +1484,8 @@ $('tabProps').addEventListener('input', e => {
   let v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value;
   if(el.tagName === 'SELECT' && k === 'weight') v = parseInt(v, 10);
   if(k === 'link'){ linkTo(it, v || null); return; }
+  if(it.type === 'chat' && k === 'url'){ it.url = v; it.chan = window.SEChatSrc ? SEChatSrc.parse(v) : ''; persist(); return; }
+  if(it.type === 'chat' && k === 'size') v = Math.max(10, Math.min(120, v));
   if(k === 'w' || k === 'h') v = Math.max(10, v);
   if(k === 'dur') v = Math.max(0, v);
   it[k] = v; if(el.type === 'range' && el.nextElementSibling) el.nextElementSibling.textContent = Math.round(v);

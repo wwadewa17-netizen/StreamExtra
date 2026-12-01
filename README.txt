@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.9
+----
+- Version 3.9.
+- Kick login link works for everyone: the Kick app (Client ID in kick-app.json + encrypted Client Secret in assets\kd.bin, with a backup copy inside main.js) is built in. Users never need to enter keys.
+- New source "Kick chat" (Add source > Kick chat, renderer\chatsrc.js): paste the channel link; live chat is drawn on the scene canvas so viewers see it in the stream. Options: font size, background color/opacity, message lifetime, show name. Shows the chat of the channel the app follows (your linked channel). To remove: delete chatsrc.js, its <script> line, and 'chat' from ADD_VISUAL in app.js.
+- The installer/updater no longer keeps an old kick-app.json (it used to override the new keys). It is kept only if it contains the user's own clientSecret.
+
 v3.8
 ----
 - Version 3.8.

@@ -452,6 +452,7 @@ body{color:${txt}!important}
       const me = meName().toLowerCase();
       if(me && String(d.sender.username || '').toLowerCase() === me){ K.lastOwn = (K.lastOwn || []).filter(x => Date.now() - x.t < 8000); K.lastOwn.push({ text: plain(d.content), t: Date.now() }); }
     }
+    if(!rs && window.SEChatSrc) SEChatSrc.push(d, K.stats && K.stats.slug);   // v3.9: عنصر الشات داخل المشهد
     const name = d.sender.username || '?';
     const idn = d.sender.identity || {};
     const color = /^#[0-9a-f]{3,8}$/i.test(idn.color || '') ? idn.color : hueOf(name);
@@ -964,7 +965,7 @@ body{color:${txt}!important}
     if(!chatOk()) return;
     if(!st || !st.ok){ if(st && st.code === 'auth' && connected()) onAuthLost(); return; }   // 'net' = انقطاع مؤقت، نكمل بصمت
     K.stats = st; checkSession(st); paintStats(); if(window.KX) KX.stats(st);
-    startBridge(st.slug);
+    startBridge(st.slug); if(window.SEChatSrc) SEChatSrc.setChannel(st.slug);
     paintInfo();
     loadEmotes();
     if(st.chatroomId){

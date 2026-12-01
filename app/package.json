@@ -5,10 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.8",
+  "version": "3.9",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
+      "الإصدار 3.9",
+      "إصلاح رابط تسجيل الدخول بـ Kick: تطبيق Kick (Client ID + Secret) مدمج داخل ملفات البرنامج، فيشتغل الرابط لكل المستخدمين بدون أي إعداد",
+      "عنصر جديد «شات Kick» (إضافة عنصر ← شات Kick): ألصق رابط قناتك فيظهر الشات داخل المشهد نفسه ويراه المشاهدون في البث، مع الإيموجيات والألوان والعربي، وتتحكم بالحجم والخلفية ومدة بقاء الرسالة",
+      "الإصدار 3.8 (السابق):",
       "الإصدار 3.8",
       "لوحة التحكم صارت مبسّطة: زر بدء البث + عدّاد وقت البث + زر الإعدادات + زر التنبيهات (قريباً)",
       "زر «تعرّف على البرنامج» صار زراً واحداً في الأعلى (باقي الأدلة داخله في القائمة الجانبية)",
@@ -23,6 +27,10 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 3.9",
+      "Fixed the Kick login link: the Kick app (Client ID + Secret) is built into the app files, so the link works for every user with no setup",
+      "New “Kick chat” source (Add source > Kick chat): paste your channel link and the chat is drawn inside the scene itself, visible to viewers in the stream, with emotes, colors and Arabic support; control size, background and how long messages stay",
+      "Version 3.8 (previous):",
       "Version 3.8",
       "Simplified Controls panel: Start button + live timer + Settings + Alerts (coming soon)",
       "The “Get to know the app” button is now a single button (other guides are inside its sidebar)",

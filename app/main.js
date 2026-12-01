@@ -472,24 +472,29 @@ const KICK_SCOPES_BASE = 'user:read channel:read chat:write';
 const KICK_SCOPES_WRITE = KICK_SCOPES_BASE + ' channel:write';
 const KICK_SCOPES_FULL = KICK_SCOPES_WRITE + ' moderation:ban moderation:chat_message:manage';
 const KICK_DEFAULT_REDIRECT = 'http://localhost:8787/callback';
+const KICK_DEFAULT_CLIENT_ID = '01M8RG15V6WZBT6MMD0HJTYHN0'; /* Client ID مدمج (نفس kick-app.json) */
 
 /* تطبيق Kick المدمج: ضع Client ID و Client Secret مرة وحدة في app/kick-app.json (تطبيقك من kick.com/settings/developer)
    فيصير زر «تسجيل الدخول بـ Kick» يشتغل لأي مستخدم بدون أي إعدادات. */
-function loadKickSecret() {
+const KD_EMBED = 'U0VLMctRmwiVCu3tdbKTPJOSTnNTCxH9baBRGBwCUek7s5Sevar49KNK9tXk3MMxGrOO+33psa3fX1+/kFDDwoDNh/ZBN9SRnvVtLX81e/onJl5Y6eIJebE6Q91n95nB'; /* نفس محتوى assets/kd.bin (مشفّر) — نسخة احتياطية داخل الكود كي يشتغل الرابط للجميع حتى لو لم يصل الملف */
+function decodeKickSecret(b) {
   try {
-    const b = fs.readFileSync(path.join(__dirname, 'assets', 'kd.bin'));
-    if (b.slice(0, 4).toString() !== 'SEK1') return '';
+    if (!b || b.length < 36 || b.slice(0, 4).toString() !== 'SEK1') return '';
     const k = crypto.scryptSync(['Str3am', 'Extra', '::kick', '#v3.5'].join(''), 'se-kd-salt-2026', 32);
     const d = crypto.createDecipheriv('aes-256-gcm', k, b.slice(4, 16));
     d.setAAD(Buffer.from('se')); d.setAuthTag(b.slice(b.length - 16));
-    return Buffer.concat([d.update(b.slice(16, b.length - 16)), d.final()]).toString('utf8');
+    return Buffer.concat([d.update(b.slice(16, b.length - 16)), d.final()]).toString('utf8').trim();
   } catch (e) { return ''; }
+}
+function loadKickSecret() {
+  try { const s = decodeKickSecret(fs.readFileSync(path.join(__dirname, 'assets', 'kd.bin'))); if (s) return s; } catch (e) {}
+  return decodeKickSecret(Buffer.from(KD_EMBED, 'base64'));
 }
 function loadBuiltinApp() {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'kick-app.json'), 'utf8'));
-    return { clientId: String(j.clientId || '').trim(), clientSecret: String(j.clientSecret || '').trim() || loadKickSecret(), redirectUri: String(j.redirectUri || '').trim() || KICK_DEFAULT_REDIRECT };
-  } catch (e) { return { clientId: '', clientSecret: '', redirectUri: KICK_DEFAULT_REDIRECT }; }
+    return { clientId: String(j.clientId || '').trim() || KICK_DEFAULT_CLIENT_ID, clientSecret: String(j.clientSecret || '').trim() || loadKickSecret(), redirectUri: String(j.redirectUri || '').trim() || KICK_DEFAULT_REDIRECT };
+  } catch (e) { return { clientId: KICK_DEFAULT_CLIENT_ID, clientSecret: loadKickSecret(), redirectUri: KICK_DEFAULT_REDIRECT }; }
 }
 const KICK_BUILTIN = loadBuiltinApp();
 

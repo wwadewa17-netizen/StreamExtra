@@ -483,9 +483,10 @@ class Installer
         string appDir = Path.Combine(res, "app");
         string appOld = Path.Combine(res, "app_old");
         if (!Directory.Exists(appNew)) throw new Exception(Strings.Get("badzip", Lang));
-        // keep the user's local Kick app keys (kick-app.json) if they exist
+        // v3.9: the shipped kick-app.json + kd.bin are the source of truth (link works for everyone).
+        // Keep an old local kick-app.json ONLY if the user put their own clientSecret in it.
         string oldKick = Path.Combine(appDir, "kick-app.json");
-        if (File.Exists(oldKick)) { try { File.Copy(oldKick, Path.Combine(appNew, "kick-app.json"), true); } catch { } }
+        if (File.Exists(oldKick)) { try { if (File.ReadAllText(oldKick).Contains("\"clientSecret\"")) File.Copy(oldKick, Path.Combine(appNew, "kick-app.json"), true); } catch { } }
 
         // swap folders (rollback on failure)
         if (Directory.Exists(appDir)) Directory.Move(appDir, appOld);
