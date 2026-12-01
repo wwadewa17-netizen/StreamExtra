@@ -216,7 +216,7 @@
       const rec = recommend(up, dev);
       NC.res = { net, dev }; NC.rec = rec;
       setRunning(false); showResult(net, dev, rec, !up);
-      applyRec();                                         // نعبّي القوائم بالتوصية تلقائياً (بدون حفظ)
+      if(!$('autoQ') || $('autoQ').checked) applyRec();   // v2.9: «تعيين تلقائي» يضبط أفضل جودة وإطارات مباشرة، وإذا أُطفئ يبقى زر «تطبيق التوصية»
     }catch(e){
       setRunning(false); toast('❌ ' + (e && e.message || e), 5000);
     }finally{ clearTimeout(NC.timer); NC.ctl = null; if(NC.running) setRunning(false); }

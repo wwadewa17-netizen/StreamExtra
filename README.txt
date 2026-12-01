@@ -49,9 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
-v2.8
+v2.9
 ----
-- Version 2.8.
+- Version 2.9.
 - Hotkeys page rebuilt: one fixed row per action (start/stop/toggle stream, mic on/off/toggle, headphones hear/mute/toggle, desktop audio on/off/toggle, mute-all, level up/down, scenes, show/hide each item, guides, layout lock) with search and Clear all.
 - Audio mixer: two bars per source (Stream / Me), coloured meter with peak marker, live verdict chip (Low / Great / High / Distorting), labeled mute buttons and a Test button on each bar, advice text in the test panel.
 - Removed the quick mic and scene buttons from the control panel.

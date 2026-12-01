@@ -325,7 +325,11 @@ const TYPE_DEF = {
   mic:{ w:0, h:0, vol:100, muted:false, lvol:0, lmuted:false, deviceId:'', deviceName:'', echo:true, noise:true, agc:false },
   deskaudio:{ w:0, h:0, vol:100, muted:false }
 };
-function mkItem(type, o){ return Object.assign({ id:uid(), type, name:'', x:0, y:0, w:300, h:200, opacity:100, visible:true, locked:false }, TYPE_DEF[type], o || {}); }
+function mkItem(type, o){
+  const it = Object.assign({ id:uid(), type, name:'', x:0, y:0, w:300, h:200, opacity:100, visible:true, locked:false }, TYPE_DEF[type], o || {});
+  if(type === 'mic' && !(o && o.deviceId) && typeof settings !== 'undefined' && settings && settings.micDev) it.deviceId = settings.micDev;   // v2.9: المايك المختار في الإعدادات
+  return it;
+}
 function mkScene(name){ return { id:uid(), name, bg:['#0a0305', '#4a0814'], items:[] }; }
 function defaultScenes(){
   const sc = mkScene(t('welcomeScene'));
@@ -508,7 +512,9 @@ function getMixer(){
   const master = c.createGain(), live = c.createGain(), dest = c.createMediaStreamDestination(), lim = mkLimiter(c), mon = c.createGain(), mlim = mkLimiter(c);
   master.connect(lim); live.connect(lim); lim.connect(dest);   // مسار البث فقط
   mon.connect(mlim); mlim.connect(c.destination);               // مسار سماعاتي فقط
-  return (mixer = { ctx:c, master, live, lim, dest, mon, mlim });
+  mixer = { ctx:c, master, live, lim, dest, mon, mlim };
+  try{ if(typeof settings !== 'undefined' && settings && settings.outDev && c.setSinkId) c.setSinkId(settings.outDev).catch(() => {}); }catch(e){}   // v2.9: سماعتي المختارة
+  return mixer;
 }
 document.addEventListener('pointerdown', () => { if(mixer && mixer.ctx.state === 'suspended') mixer.ctx.resume(); }, true);
 
@@ -787,14 +793,15 @@ function testText(id){
 }
 const noteKeyOf = (it, mode) => isDesk(it) ? (mode === 'stream' ? 'testDeskNoteStr' : 'testDeskNoteMe') : it.type === 'mic' ? (mode === 'stream' ? 'testStrNoteMic' : 'testMeNoteMic') : (mode === 'stream' ? 'testStrNote' : 'testMeNote');
 /* لوحة التجربة: زرّان (سماعتي / البث) + مؤشر كبير بالديسيبل + حالة. تُستعمل في الخصائص ونافذة إعدادات الصوت */
-function testPanel(it){
-  const mode = testMode(it.id), media = it.type === 'audio' || it.type === 'video', busyNow = media && !mode && wantPlay(it, cur(), true);
-  const b = (m, ico, lab) => `<button class="sbtn tb ${m} ${mode === m ? 'on' : ''}" data-a="test" data-act="test" data-tm="${m}" ${busyNow ? 'disabled' : ''}>${ic(mode === m ? 'stop' : ico)}<span>${t(mode === m ? 'testStop' : lab)}</span></button>`;
-  const note = busyNow ? t('tryBusy') : (mode ? t(noteKeyOf(it, mode)) : t('testHow'));
-  return `<div class="tpanel" data-tp="${it.id}"><div class="sub tp-h">${t('testTitle')}</div><div class="tp-btns">${b('me', 'headphones', 'testMe')}${b('stream', 'radio', 'testStr')}</div><div class="testbox"><div class="meter big ${mode || 'idle'}"><i data-mt="${it.id}"></i></div><output class="db" data-db="${it.id}">−∞ dB</output></div><div class="tst" data-tst="${it.id}">${esc(testText(it.id))}</div><small class="testnote">${esc(note)}</small></div>`;
+function testCard(it, m){
+  const mode = testMode(it.id), on = mode === m, media = it.type === 'audio' || it.type === 'video', busyNow = media && !mode && wantPlay(it, cur(), true), s = m === 'stream';
+  const note = busyNow ? t('tryBusy') : (on ? t(noteKeyOf(it, m)) : t(s ? 'testHowStr' : 'testHowMe'));
+  return `<div class="tcard ${m} ${on ? 'on' : ''}" data-tp="${it.id}" data-mm="${m}"><div class="tc-row"><button class="sbtn tb ${m} ${on ? 'on' : ''}" data-a="test" data-act="test" data-tm="${m}" ${busyNow ? 'disabled' : ''}>${ic(on ? 'stop' : s ? 'radio' : 'headphones', 15)}<span>${t(on ? 'testStop' : s ? 'testStr' : 'testMe')}</span></button><span class="mb-vd" data-vdt="${it.id}" data-mm="${m}"></span><span class="sp"></span><output class="db" data-db="${it.id}${m}">−∞ dB</output></div><div class="meter big ${on ? m : 'idle'}"><i data-mt="${it.id}" data-mm="${m}"></i></div><div class="tst" data-tst="${it.id}" data-mm="${m}">${on ? esc(testText(it.id)) : ''}</div><div class="vd-adv" data-vda="${it.id}" data-mm="${m}"></div><small class="testnote">${esc(note)}</small></div>`;
 }
+/* لوحة التجربة: نظامان مستقلان (البث / سماعتي): لكل واحد زر + مؤشر كبير بالديسيبل + حكم ونصيحة */
+function testPanel(it){ return `<div class="tpanel"><div class="sub tp-h">${t('testTitle')}</div>${testCard(it, 'stream')}${testCard(it, 'me')}</div>`; }
 function refreshTestUI(){
-  document.querySelectorAll('.tpanel[data-tp]').forEach(p => { const it = cur().items.find(x => x.id === p.dataset.tp); if(it) p.outerHTML = testPanel(it); });
+  document.querySelectorAll('.tcard[data-tp]').forEach(p => { const it = cur().items.find(x => x.id === p.dataset.tp); if(it) p.outerHTML = testCard(it, p.dataset.mm); });
 }
 function pruneSites(){
   const urls = []; S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'siteaudio' && i.url) urls.push(i.url); }));
@@ -1028,10 +1035,10 @@ function syncGeom(){ const it = selItem(); if(!it) return; ['x', 'y', 'w', 'h'].
 
 /* ---- mixer: كل مصدر له شريطان: البث (للمشاهدين) + أنا (سماعاتي فقط) ---- */
 let _rm; const renderMixerSoon = () => { clearTimeout(_rm); _rm = setTimeout(renderMixer, 40); };
-Object.assign(I18N.ar, { stateLive:'البث شغال', stateOff:'البث مطفي', mbSLive:'يُبَثّ', mbSMuted:'مكتوم عن البث', mbMHear:'أسمعه', mbMMuted:'مكتوم عندي', mbTest:'اختبار',
+Object.assign(I18N.ar, { muteStr:'كتم عن البث', unmuteStr:'إلغاء الكتم عن البث', testHowStr:'اضغط «تجربة في البث» لتسمع المصدر كما سيسمعه المشاهدون بمستوى «البث». لا يصل شيء للبث الحقيقي.', testHowMe:'اضغط «تجربة في سماعتي» لتسمع المصدر بمستوى «أنا» فقط. المشاهدون لا يسمعون شيئاً.', stateLive:'البث شغال', stateOff:'البث مطفي', mbSLive:'يُبَثّ', mbSMuted:'مكتوم عن البث', mbMHear:'أسمعه', mbMMuted:'مكتوم عندي', mbTest:'اختبار',
   vdMuted:'مكتوم', vdNone:'لا صوت', vdLow:'واطي', vdGood:'ممتاز', vdHigh:'عالي', vdClip:'تشويش',
   vdAdvLow:'الصوت واطي: ارفع شريط «{b}» حتى تصل الذروة للمنطقة الخضراء.', vdAdvGood:'مستوى ممتاز: الذروة داخل المنطقة الخضراء.', vdAdvHigh:'الصوت عالي: خفّض شريط «{b}» قليلاً.', vdAdvClip:'الصوت يتشوّش: خفّض شريط «{b}» حتى لا يصل المؤشر للأحمر.' });
-Object.assign(I18N.en, { stateLive:'Live', stateOff:'Offline', mbSLive:'On air', mbSMuted:'Muted on stream', mbMHear:'Hearing', mbMMuted:'Muted for me', mbTest:'Test',
+Object.assign(I18N.en, { muteStr:'Mute on stream', unmuteStr:'Unmute on stream', testHowStr:'Press “Test on stream” to hear the source as viewers will, at the “Stream” level. Nothing reaches the real stream.', testHowMe:'Press “Test in my headphones” to hear the source at the “Me” level only. Viewers hear nothing.', stateLive:'Live', stateOff:'Offline', mbSLive:'On air', mbSMuted:'Muted on stream', mbMHear:'Hearing', mbMMuted:'Muted for me', mbTest:'Test',
   vdMuted:'Muted', vdNone:'No sound', vdLow:'Low', vdGood:'Great', vdHigh:'High', vdClip:'Distorting',
   vdAdvLow:'Too quiet: raise the “{b}” bar until the peaks reach the green zone.', vdAdvGood:'Great level: peaks stay in the green zone.', vdAdvHigh:'A bit loud: lower the “{b}” bar slightly.', vdAdvClip:'Distorting: lower the “{b}” bar so the meter never hits red.' });
 function mxBar(kind, id, v, max, muted, act, tip, tst){
@@ -1039,6 +1046,10 @@ function mxBar(kind, id, v, max, muted, act, tip, tst){
   const mb = act ? `<button class="mb-mute ${muted ? 'on' : ''}" data-a="${act}" type="button" title="${esc(t(muted ? 'unmute' : 'mute'))}">${ic(muted ? 'volumeoff' : 'volume', 13)}<span>${esc(t(s ? (muted ? 'mbSMuted' : 'mbSLive') : (muted ? 'mbMMuted' : 'mbMHear')))}</span></button>` : '';
   const tb = tst ? `<button class="mb-test ${m} ${on ? 'on' : ''}" data-a="test" data-tm="${m}" type="button" title="${esc(t(on ? 'testStop' : s ? 'testStr' : 'testMe'))}">${ic(on ? 'stop' : 'play', 12)}<span>${esc(t(on ? 'testStop' : 'mbTest'))}</span></button>` : '';
   return `<div class="mbar ${s ? '' : 'loc'} ${muted ? 'muted' : ''}"><div class="mb-h"><span class="mb-l" title="${esc(tip || t(s ? 'streamBarFull' : 'localBarFull'))}">${ic(s ? 'radio' : 'headphones', 13)}<span>${t(s ? 'streamBar' : 'localBar')}</span></span>${s ? `<span class="mb-vd" data-vd="${id}"></span>` : ''}<span class="sp"></span>${tb}${mb}</div><div class="mb-b"><div class="mb-c"><div class="meter"><i ${s ? 'data-m' : 'data-ml'}="${id}"></i></div><input type="range" ${s ? 'data-mv' : 'data-lv'}="${id}" min="0" max="${max}" value="${Math.round(v)}"></div><output>${Math.round(v)}</output></div></div>`;
+}
+function mxMini(kind, id, v, max, muted, tip){
+  const s = kind === 's';
+  return `<div class="mbar mini ${s ? '' : 'loc'} ${muted ? 'muted' : ''}"><span class="mb-l" title="${esc(tip || t(s ? 'streamBarFull' : 'localBarFull'))}">${ic(s ? 'radio' : 'headphones', 13)}<span>${t(s ? 'streamBar' : 'localBar')}</span></span><div class="mb-b"><div class="mb-c"><div class="meter"><i ${s ? 'data-m' : 'data-ml'}="${id}"></i></div><input type="range" ${s ? 'data-mv' : 'data-lv'}="${id}" min="0" max="${max}" value="${Math.round(v)}"></div><output>${Math.round(v)}</output></div></div>`;
 }
 function propLocal(it){ return hasLocal(it) ? `<div class="g-sec loc" style="margin-top:8px"><small>${t(it.type === 'deskaudio' ? 'deskLocalFull' : 'localBarFull')}</small>${mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, null, it.type === 'deskaudio' ? t('deskLocalFull') : '')}</div>` : ''; }
 const hasLocal = it => it.type === 'audio' || it.type === 'video' || it.type === 'mic' || (it.type === 'siteaudio' && routeApps) || (it.type === 'deskaudio' && sysOk);
@@ -1050,8 +1061,8 @@ function renderMixer(){
     const lv = LIVE.has(it.type), on = lv ? !!liveR[it.id] : wantPlay(it, sc), p = parentOf(it, sc), standalone = it.type === 'audio' && !p;
     const btn = lv ? '' : standalone ? `<button class="icon-btn" data-a="play" title="${t(on ? 'pause' : 'play')}">${ic(on ? 'pause' : 'play', 14)}</button>`
       : `<button class="icon-btn trig" data-a="trig" title="${t((p || it).visible ? 'hideAndStop' : 'showWithSound')}">${ic((p || it).visible ? 'stop' : 'play', 14)}</button>`;
-    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
-      ${mxBar('s', it.id, it.vol, sMax, it.muted, 'mute', '', true)}${hasLocal(it) ? mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), it.type === 'deskaudio' ? t('deskLocalFull') : '', true) : ''}</div>`;
+    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}<button class="emo-mute ${it.muted ? 'on' : ''}" data-a="mute" type="button" title="${esc(t(it.muted ? 'unmuteStr' : 'muteStr'))}">${it.muted ? '🔇' : '🔊'}</button><button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
+      ${mxMini('s', it.id, it.vol, sMax, it.muted)}${hasLocal(it) ? mxMini('l', it.id, lvolOf(it), lMax(it), it.lmuted, it.type === 'deskaudio' ? t('deskLocalFull') : '') : ''}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
@@ -1067,9 +1078,10 @@ function vdOf(pk, muted){
   return d < -20 ? ['low', 'vdLow'] : d < -3 ? ['good', 'vdGood'] : d < -0.5 ? ['high', 'vdHigh'] : ['clip', 'vdClip'];
 }
 /* أي محلّل يغذّي أي مؤشر: s = شريط «البث»، l = شريط «أنا»، t = مؤشر لوحة التجربة الكبير */
-function meterAn(id, which){
+function meterAn(id, which, mm){
   const mode = testMode(id), m = mediaR[id], l = liveR[id], dk = deskClip && deskClip.id === id;
   const tAn = dk ? deskClip.an : m ? (mode === 'stream' ? m.tan : m.lan) : (l && mode ? l.tan : null);
+  if(which === 't' && mm) return (mode === mm || (dk && deskClip.mode === mm)) ? tAn : null;   // v2.9: لكل بطاقة تجربة مؤشرها الخاص
   if(which === 't') return mode || dk ? tAn : (m ? m.an : l ? l.an : null);
   if((mode || dk) && ((which === 's' && (mode || deskClip.mode) === 'stream') || (which === 'l' && (mode || deskClip.mode) === 'me'))) return tAn;
   if(which === 's') return m ? m.an : l ? l.an : null;
@@ -1078,7 +1090,7 @@ function meterAn(id, which){
 setInterval(() => {
   document.querySelectorAll('[data-m],[data-ml],[data-mt]').forEach(el => {
     const which = el.dataset.mt !== undefined ? 't' : el.dataset.ml !== undefined ? 'l' : 's', id = which === 't' ? el.dataset.mt : which === 'l' ? el.dataset.ml : el.dataset.m;
-    const an = meterAn(id, which); let v = 0, pk = 0;
+    const mm = el.dataset.mm || '', an = meterAn(id, which, mm); let v = 0, pk = 0;
     if(an){
       an.getFloatTimeDomainData(_mbuf); let q = 0;
       for(let i = 0; i < _mbuf.length; i++){ const x = _mbuf[i]; q += x * x; const a = x < 0 ? -x : x; if(a > pk) pk = a; }
@@ -1086,19 +1098,19 @@ setInterval(() => {
     }
     el._v = Math.max(v, (el._v || 0) * 0.82); el.style.clipPath = `inset(0 ${((1 - el._v) * 100).toFixed(1)}% 0 0)`;
     el._ph = Math.max(pk > 0 ? clamp((20 * Math.log10(pk) + 60) / 60, 0, 1) : 0, (el._ph || 0) - 0.006); if(el.parentElement) el.parentElement.style.setProperty('--pk', (el._ph * 100).toFixed(1) + '%');
-    el._pv = Math.max(pk, (el._pv || 0) * 0.98); _vdPk[which + id] = el._pv;
+    el._pv = Math.max(pk, (el._pv || 0) * 0.98); _vdPk[which + id + mm] = el._pv;
     el._p = Math.max(pk, (el._p || 0) * 0.93); el.classList.toggle('hot', el._p > 0.72); el.classList.toggle('clip', el._p >= 0.97);
     if(which === 't'){
-      _dbPk[id] = el._p;
-      if(testMode(id) && !testHit[id] && v > 0.25){ testHit[id] = true; document.querySelectorAll(`[data-tst="${id}"]`).forEach(x => x.textContent = testText(id)); }
+      _dbPk[id + mm] = el._p;
+      if(testMode(id) && !testHit[id] && v > 0.25){ testHit[id] = true; document.querySelectorAll(`[data-tst="${id}"][data-mm="${testMode(id)}"]`).forEach(x => x.textContent = testText(id)); }
     }
   });
   document.querySelectorAll('[data-vd]').forEach(o => { const id = o.dataset.vd, bar = o.closest('.mbar'), v = vdOf(_vdPk['s' + id] || 0, bar && bar.classList.contains('muted')); const tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0]; });
   document.querySelectorAll('[data-vdt]').forEach(o => {
-    const id = o.dataset.vdt, mode = testMode(id), it = cur().items.find(x => x.id === id); const adv = document.querySelector(`[data-vda="${id}"]`);
-    if(!mode || !it){ o.textContent = ''; o.className = 'mb-vd'; if(adv) adv.textContent = ''; return; }
-    const v = vdOf(_vdPk['t' + id] || 0, mode === 'stream' ? it.muted : it.lmuted), tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0];
-    if(adv){ const bar = t(mode === 'stream' ? 'streamBar' : 'localBar'), a = v[0] === 'low' ? t('vdAdvLow', { b:bar }) : v[0] === 'good' ? t('vdAdvGood') : v[0] === 'high' ? t('vdAdvHigh', { b:bar }) : v[0] === 'clip' ? t('vdAdvClip', { b:bar }) : ''; if(adv.textContent !== a) adv.textContent = a; adv.className = 'vd-adv vd-' + v[0]; }
+    const id = o.dataset.vdt, mm = o.dataset.mm, it = cur().items.find(x => x.id === id), adv = document.querySelector(`[data-vda="${id}"][data-mm="${mm}"]`);
+    if(!it || testMode(id) !== mm){ if(o.textContent) o.textContent = ''; o.className = 'mb-vd'; if(adv && adv.textContent) adv.textContent = ''; return; }
+    const v = vdOf(_vdPk['t' + id + mm] || 0, mm === 'stream' ? it.muted : it.lmuted), tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0];
+    if(adv){ const bar = t(mm === 'stream' ? 'streamBar' : 'localBar'), a = v[0] === 'low' ? t('vdAdvLow', { b:bar }) : v[0] === 'good' ? t('vdAdvGood') : v[0] === 'high' ? t('vdAdvHigh', { b:bar }) : v[0] === 'clip' ? t('vdAdvClip', { b:bar }) : ''; if(adv.textContent !== a) adv.textContent = a; adv.className = 'vd-adv vd-' + v[0]; }
   });
   document.querySelectorAll('[data-db]').forEach(o => { const p = _dbPk[o.dataset.db] || 0, d = p > 0.0005 ? Math.round(20 * Math.log10(p)) : null, txt = d == null ? '−∞ dB' : (d > 0 ? '+' : d === 0 ? '' : '−') + Math.abs(d) + ' dB'; if(o.textContent !== txt) o.textContent = txt; o.classList.toggle('clip', p >= 0.97); });
 }, 55);
@@ -1118,17 +1130,15 @@ function onVolInput(e){
   const it = cur().items.find(i => i.id === k); if(it) setVol(it, sk ? 's' : 'l', v);
 }
 let gearId = null;
+function gearSec(it, m){
+  const s = m === 'stream', dk = isDesk(it);
+  const title = s ? t('streamBarFull') : t(dk ? 'deskLocalFull' : 'localBarFull');
+  const note = s ? t('streamNote') : t(dk ? 'deskLocalNote' : it.type === 'mic' ? 'micLocalNote' : 'localNote');
+  const bar = s ? mxBar('s', it.id, it.vol, sMax, it.muted, 'mute') : hasLocal(it) ? mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), dk ? t('deskLocalFull') : '') : `<small class="warn">${t('deskNoSys')}</small>`;
+  return `<div class="g-sec ${s ? '' : 'loc'}"><b>${s ? '📡 ' : '🎧 '}${title}</b><small>${note}</small>${bar}${testCard(it, m)}</div>`;
+}
 function gearBody(it){
-  const dk = isDesk(it);
-  let h = `<div class="g-sec"><b>${t('streamBarFull')}</b><small>${t('streamNote')}</small>${mxBar('s', it.id, it.vol, sMax, it.muted, 'mute')}</div>`;
-  if(hasLocal(it)){
-    h += `<div class="g-sec loc"><b>${t(dk ? 'deskLocalFull' : 'localBarFull')}</b><small>${t(dk ? 'deskLocalNote' : it.type === 'mic' ? 'micLocalNote' : 'localNote')}</small>${mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), dk ? t('deskLocalFull') : '')}</div>`;
-  } else if(dk){
-    h += `<div class="g-sec loc"><b>${t('deskLocalFull')}</b><small class="warn">${t('deskNoSys')}</small></div>`;
-  }
-  h += testPanel(it);
-  h += `<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
-  return h;
+  return gearSec(it, 'stream') + gearSec(it, 'me') + `<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
 }
 function fillGear(it){ $('dlgB').innerHTML = gearBody(it); }
 function refreshGear(){ if(!gearId) return; const it = cur().items.find(x => x.id === gearId); if(it) fillGear(it); }
@@ -1607,7 +1617,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ================= Settings & language ================= */
-let settings = { kickUrl:'', kickKey:'', mic:false, bitrate:3500, res:720, fps:30, enc:'veryfast', rc:'cbr', kf:2, ll:1, abr:128, ach:2 };
+let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:3500, res:720, fps:30, enc:'veryfast', rc:'cbr', kf:2, ll:1, abr:128, ach:2 };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }
@@ -1704,7 +1714,7 @@ function fixIngestFields(){
   if(n.url !== $('kUrl').value.trim()) $('kUrl').value = n.url;
   if(n.key && n.key !== $('kKey').value.trim()) $('kKey').value = n.key;
 }
-const collectSettings = () => (fixIngestFields(), { kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 2, ll:$('llSel').value === '0' ? 0 : 1, abr:parseInt($('abrSel').value, 10) || 128, ach:$('achSel').value === '1' ? 1 : 2 });
+const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 2, ll:$('llSel').value === '0' ? 0 : 1, abr:parseInt($('abrSel').value, 10) || 128, ach:$('achSel').value === '1' ? 1 : 2 });
 $('kUrl').addEventListener('change', fixIngestFields);
 $('saveBtn').onclick = async () => {
   settings = collectSettings();
@@ -1994,6 +2004,6 @@ applyTheme(); applyGuides(); applyDock();
 applyLook(); applyI18n(); renderAll();
 S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));
 enterScene(cur()); setStatus('ready');
-api.loadSettings().then(s => { settings = s; renderChip(); });
+api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();
 refreshSysVol();

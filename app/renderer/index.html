@@ -423,8 +423,8 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           </section>
         </div>
 
-        <!-- ================= التشفير ================= -->
-        <div class="m-body" id="mEncoder">
+        <!-- ================= التشفير (مخفي) ================= -->
+        <div class="m-body" id="mEncoder" hidden>
           <section class="sp-card">
             <header><span class="sp-ic"><i data-ic="sliders"></i></span><span class="sp-t"><b data-i="spEncT"></b><small data-i="spEncS"></small></span></header>
             <div class="sq-row sq-sel">
@@ -439,21 +439,22 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <!-- ================= الصوت ================= -->
         <div class="m-body" id="mAudio">
           <section class="sp-card">
-            <header><span class="sp-ic"><i data-ic="music"></i></span><span class="sp-t"><b data-i="spAudT"></b><small data-i="spAudS"></small></span></header>
-            <div class="sq-row sq-sel">
-              <div class="sq-f"><label data-i="spAbr"></label><select id="abrSel"></select><small class="sp-h" data-i="spAbrH"></small></div>
-              <div class="sq-f"><label data-i="spAch"></label><select id="achSel"></select><small class="sp-h" data-i="spAchH"></small></div>
-            </div>
+            <header><span class="sp-ic"><i data-ic="music"></i></span><span class="sp-t"><b data-i="dvT"></b><small data-i="dvS"></small></span></header>
+            <div class="sq-f dv-f"><label><i data-ic="headphones"></i> <span data-i="dvOut"></span></label><select id="outDevSel"></select><small class="sp-h" data-i="dvOutH"></small></div>
+            <div class="sq-f dv-f"><label><i data-ic="mic"></i> <span data-i="dvMic"></span></label><select id="micDevSel"></select><small class="sp-h" data-i="dvMicH"></small></div>
+            <div class="nc-acts"><button class="sbtn" id="dvRefresh" type="button"><i data-ic="refresh"></i><span data-i="dvRefresh"></span></button></div>
           </section>
-          <section class="sp-card">
-            <header><span class="sp-ic"><i data-ic="volume"></i></span><span class="sp-t"><b data-i="audioSceneT"></b><small data-i="audioSceneNote"></small></span></header>
-          </section>
+          <div hidden>
+            <select id="abrSel"></select><select id="achSel"></select>
+          </div>
         </div>
 
         <!-- ================= فحص الإنترنت ================= -->
         <div class="m-body" id="mNetwork">
           <section class="sp-card">
             <header><span class="sp-ic"><i data-ic="activity"></i></span><span class="sp-t"><b data-i="ncT"></b><small data-i="ncNote"></small></span></header>
+            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="autoQ" checked><span class="k-sw"></span><b data-i="dvAuto"></b></label>
+            <small class="sp-h" data-i="dvAutoH"></small>
             <div class="nc" id="nc">
               <div class="nc-acts">
                 <button class="sbtn" id="ncRun" type="button"><i data-ic="zap"></i><span id="ncRunT"></span></button>
@@ -466,8 +467,8 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           </section>
         </div>
 
-        <!-- ================= مراجعة وقياس ================= -->
-        <div class="m-body" id="mReview">
+        <!-- ================= مراجعة وقياس (مخفي) ================= -->
+        <div class="m-body" id="mReview" hidden>
           <section class="sp-card sp-final">
             <header><span class="sp-ic"><i data-ic="check"></i></span><span class="sp-t"><b data-i="spFinT"></b><small data-i="spFinS"></small></span></header>
             <div class="sp-rows" id="spFinal"></div>
@@ -599,10 +600,8 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <button class="on" data-mtab="general" type="button"><i data-ic="palette"></i><span data-i="general"></span></button>
         <div class="st-grp" data-i="grpStream"></div>
         <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span></button>
-        <button data-mtab="encoder" type="button"><i data-ic="sliders"></i><span data-i="stEncoder"></span></button>
         <button data-mtab="audio" type="button"><i data-ic="music"></i><span data-i="audioTab"></span></button>
         <button data-mtab="network" type="button"><i data-ic="activity"></i><span data-i="stNetwork"></span></button>
-        <button data-mtab="review" type="button"><i data-ic="check"></i><span data-i="stReview"></span></button>
         <div class="st-grp" data-i="grpKick"></div>
         <button data-mtab="kick" type="button"><i data-ic="link"></i><span data-i="kickTab"></span></button>
         <div class="st-grp" data-i="grpControl"></div>
@@ -625,6 +624,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 <script src="netcheck.js"></script>
 <script src="streamq.js"></script>
 <script src="settings.js"></script>
+<script src="devices.js"></script>
 <script src="updater.js"></script>
 <script src="layout.js"></script>
 </body>

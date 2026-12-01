@@ -42,7 +42,7 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { kickUrl: '', kickKey: '', mic: false, bitrate: 3500, res: 720, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 128, ach: 2 };
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 3500, res: 720, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 128, ach: 2 };
 
 function loadSettings() {
   const r = loadPersist('settings.json');
@@ -681,7 +681,7 @@ function waitForCode(redirect, state) {
         const err = u.searchParams.get('error');
         const ok = !err && u.searchParams.get('state') === state && u.searchParams.get('code');
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        res.end('<!doctype html><meta charset="utf-8"><title>Stream Extra</title><body style="font-family:Segoe UI,Tahoma,sans-serif;background:#0a0a0b;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h1 style="color:' + (ok ? '#53fc18' : '#ff6b80') + '">' + (ok ? '✔ تم تسجيل الدخول' : '✖ فشل الربط') + '</h1><p>' + (ok ? 'تم تسجيل دخولك تلقائياً. ارجع لبرنامج Stream Extra وتقدر تسكّر هذه الصفحة.' : 'ارجع للبرنامج وجرّب مرة ثانية.') + '</p></div></body>');
+        res.end('<!doctype html><meta charset="utf-8"><title>Stream Extra</title><body style="font-family:Segoe UI,Tahoma,sans-serif;background:#0a0a0b;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h1 style="color:' + (ok ? '#53fc18' : '#ff6b6b') + '">' + (ok ? '✔ تم تسجيل الدخول' : '✖ فشل الربط') + '</h1><p>' + (ok ? 'تم تسجيل دخولك تلقائياً. ارجع لبرنامج Stream Extra وتقدر تسكّر هذه الصفحة.' : 'ارجع للبرنامج وجرّب مرة ثانية.') + '</p></div></body>');
         if (ok) finish(null, u.searchParams.get('code'));
         else if (err) finish(new Error(u.searchParams.get('error_description') || err));
       } catch (e) { try { res.writeHead(400); res.end(); } catch (x) {} }

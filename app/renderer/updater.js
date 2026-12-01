@@ -56,9 +56,9 @@
   #seUpd{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:var(--ovl,rgba(0,0,0,.6));backdrop-filter:blur(5px)}
   #seUpd .box{width:460px;max-width:92vw;max-height:92vh;overflow:auto;background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shm);padding:30px 28px 22px;text-align:center;position:relative}
   #seUpd .box:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,var(--ac-d,var(--ac)),var(--ac-h,var(--ac)))}
-  #seUpd .ic{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--on-ac,#fff);background:linear-gradient(135deg,var(--ac-h),var(--ac));box-shadow:0 8px 24px rgba(var(--ac-rgb,161,20,44),.35)}
+  #seUpd .ic{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--on-ac,#fff);background:linear-gradient(135deg,var(--ac-h),var(--ac));box-shadow:0 8px 24px rgba(var(--ac-rgb,143,0,0),.35)}
   #seUpd .ic.spin{animation:updpulse 1.4s ease-in-out infinite}
-  @keyframes updpulse{50%{transform:scale(1.07);box-shadow:0 8px 30px rgba(var(--ac-rgb,161,20,44),.55)}}
+  @keyframes updpulse{50%{transform:scale(1.07);box-shadow:0 8px 30px rgba(var(--ac-rgb,143,0,0),.55)}}
   #seUpd h2{margin:0 0 6px;font-size:20px}
   #seUpd p{margin:0 0 16px;opacity:.75;font-size:13.5px;line-height:1.6}
   #seUpd .vers{display:flex;gap:10px;align-items:stretch;justify-content:center;margin-bottom:16px}
@@ -84,11 +84,11 @@
   #mUpdates [hidden],.upd-dot[hidden]{display:none!important}
   #mUpdates .upd-hero{display:flex;align-items:center;gap:14px;padding:16px;margin:0 0 12px;border-radius:16px;border:1px solid var(--line);background:var(--well);position:relative;overflow:hidden}
   #mUpdates .upd-hero:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--mut)}
-  #mUpdates .upd-hero.ok:before{background:#3ddc84}#mUpdates .upd-hero.warn:before{background:#ffb020}#mUpdates .upd-hero.bad:before{background:#ff6b80}
+  #mUpdates .upd-hero.ok:before{background:#3ddc84}#mUpdates .upd-hero.warn:before{background:#ffb020}#mUpdates .upd-hero.bad:before{background:#ff6b6b}
   #mUpdates .upd-hero .hi{width:50px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:23px;font-weight:800;background:var(--panel3,var(--panel));color:var(--mut)}
   #mUpdates .upd-hero.ok .hi{background:rgba(61,220,132,.15);color:#3ddc84}
   #mUpdates .upd-hero.warn .hi{background:rgba(255,176,32,.16);color:#ffb020}
-  #mUpdates .upd-hero.bad .hi{background:rgba(255,107,128,.16);color:#ff6b80}
+  #mUpdates .upd-hero.bad .hi{background:rgba(255,107,107,.16);color:#ff6b6b}
   #mUpdates .upd-hero .ht{min-width:0;flex:1}
   #mUpdates .upd-hero .ht b{display:block;font-size:15.5px}
   #mUpdates .upd-hero .ht small{display:block;margin-top:3px;opacity:.72;line-height:1.55;font-size:12.5px}
@@ -162,7 +162,7 @@
     const x = L();
     updating = false;
     el.innerHTML = `<div class="box">
-      <div class="ic" style="background:linear-gradient(135deg,#ff6b80,#a1142c)">!</div>
+      <div class="ic" style="background:linear-gradient(135deg,#ff6b6b,#8f0000)">!</div>
       <h2>${x.pfail}</h2><p>${x.pfailSub}</p>
       <button class="go" id="seUpdRetry">${x.retry}</button>
       <button class="sec" id="seUpdClose">${x.close}</button></div>`;

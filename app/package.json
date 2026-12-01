@@ -5,28 +5,24 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "2.8",
+  "version": "2.9",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
-      "صفحة اختصارات جديدة احترافية: لكل إجراء اختصار خاص به، مجمّعة في أقسام (البث، المايك، سماعتي، سطح المكتب، كل الأصوات، المشاهد، العناصر، العرض) مع بحث وزر «مسح الكل»",
-      "اختصارات لكل شيء: فتح المايك، كتم المايك، وزر واحد للاثنين، وكذلك لسماعتي وصوت سطح المكتب وكل الأصوات، ورفع وخفض المستوى، والتنقل بين المشاهد، وإظهار وإخفاء أي عنصر",
-      "خلاط صوت احترافي: لكل مصدر شريطان واضحان «البث» و«أنا»، مؤشر مستوى ملوّن مع علامة الذروة، وقراءة فورية للمستوى (واطي / ممتاز / عالي / تشويش)",
-      "زر كتم مستقل بنص واضح لكل شريط: «يُبَثّ / مكتوم عن البث» و«أسمعه / مكتوم عندي»، وزر اختبار لكل شريط، مع نصيحة مباشرة لرفع الصوت أو خفضه",
-      "حُذف زر تبديل المشهد وزر كتم المايك من لوحة التحكم",
-      "الشريط العلوي: حالة البث (شغال / مطفي) مع المدة، وعدد المشاهدين والمتابعين بجانب اسم البرنامج، وحُذفت شارة Kick",
-      "لون اسم البرنامج أحمر أغمق وأكثر احترافية",
-      "رقم الإصدار 2.8"
+      "لون البرنامج الأحمر الجديد 8F0000",
+      "خلاط الصوت أبسط: لكل مصدر شريطان «البث» و«أنا»، وبجانب اسم المايك والصوت إيموجي 🔊/🔇 لكتم الصوت عن البث، وزر إعدادات",
+      "نافذة إعدادات الصوت: قسمان مستقلان (البث / أنا)، لكل قسم شريطه ونظام اختبار احترافي بمؤشر ديسيبل وحكم ونصيحة. مثال: اخفض صوت اللعبة عندك وابقه عالياً في البث",
+      "إعدادات البث مختصرة: جودة البث، الصوت (اختيار سماعتي والمايك)، وفحص الإنترنت",
+      "فحص الإنترنت والجهاز مع خيار «تعيين تلقائي» يضبط أفضل جودة وإطارات أو يكتفي بالتوصية",
+      "رقم الإصدار 2.9"
     ],
     "en": [
-      "New professional hotkeys page: every action has its own key, grouped into sections (Stream, Mic, My headphones, Desktop audio, All audio, Scenes, Items, View) with search and a “Clear all” button",
-      "A hotkey for everything: mic on, mic off and a single key for both, the same for your headphones, desktop audio and all audio, level up/down, scene switching, and show/hide any item",
-      "Professional audio mixer: every source has two clear bars, “Stream” and “Me”, a colored level meter with a peak marker, and a live verdict (Low / Great / High / Distorting)",
-      "A separate labeled mute button on each bar: “On air / Muted on stream” and “Hearing / Muted for me”, a test button per bar, and direct advice to raise or lower the level",
-      "Removed the scene-switch and mic-mute buttons from the control panel",
-      "Top bar: stream state (Live / Offline) with the timer, plus viewers and followers next to the app name; the Kick badge is gone",
-      "The app name is now a darker, more professional red",
-      "Version 2.8"
+      "New red color 8F0000",
+      "Simpler audio mixer: two bars per source (Stream / Me), a 🔊/🔇 emoji next to each mic/sound to mute it on stream, and a settings button",
+      "Audio settings window: two independent sections (Stream / Me), each with its own bar and a professional test (dB meter, verdict, advice). Example: lower the game for you while it stays loud on stream",
+      "Slimmer stream settings: stream quality, audio (pick your headphones and mic) and the internet check",
+      "Internet & device check with an “Auto-set” option that applies the best quality and FPS, or just shows the recommendation",
+      "Version 2.9"
     ]
   }
 }
