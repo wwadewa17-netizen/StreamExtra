@@ -1,21 +1,21 @@
 'use strict';
 /* ============================================================
-   v2.9 · صفحة الصوت في الإعدادات: اختيار سماعتي (مخرج الصوت) والمايك (مدخل الصوت) + «تعيين تلقائي» لفحص الإنترنت
-   - سماعتي: تُطبَّق على كل ما تسمعه أنت (الخلاط، التجارب، الأصوات) عبر AudioContext.setSinkId. البث لا يتأثر.
+   v3.0 · صفحة الصوت في الإعدادات: اختيار مخرج الصوت والمايك (مدخل الصوت) + «تعيين تلقائي» لفحص الإنترنت
+   - مخرج الصوت: تُسمع منه تجربة الصوت عبر AudioContext.setSinkId. البث لا يتأثر.
    - المايك: يُطبَّق على كل مصادر المايك الحالية، ويُستعمل لأي مايك جديد.
    ============================================================ */
 (() => {
   Object.assign(I18N.ar, {
-    dvT: 'الأجهزة الصوتية', dvS: 'اختر سماعتك والمايك. التغيير يُطبَّق فوراً ويُحفظ تلقائياً.',
-    dvOut: 'سماعتي (مخرج الصوت)', dvOutH: 'كل ما تسمعه أنت (الخلاط والتجارب) يخرج من هذا الجهاز. المشاهدون لا يتأثرون.',
+    dvT: 'الأجهزة الصوتية', dvS: 'اختر مخرج الصوت والمايك. التغيير يُطبَّق فوراً ويُحفظ تلقائياً.',
+    dvOut: 'مخرج الصوت (للتجربة)', dvOutH: 'تجربة الصوت تُسمع من هذا الجهاز. المشاهدون لا يتأثرون.',
     dvMic: 'المايك (مدخل الصوت)', dvMicH: 'يُطبَّق على كل مصادر المايك في المشاهد.',
     dvRefresh: 'تحديث قائمة الأجهزة', dvDefault: 'الجهاز الافتراضي لويندوز', dvDev: 'جهاز صوت',
     dvAuto: 'تعيين تلقائي بعد الفحص', dvAutoH: 'مفعّل: بعد فحص الإنترنت والجهاز يضبط البرنامج أفضل جودة وإطارات (FPS) مباشرة. مطفأ: تظهر التوصية فقط وتطبّقها أنت بزر «تطبيق التوصية».',
     dvOutFail: 'تعذر استخدام هذه السماعة، رجعنا للجهاز الافتراضي'
   });
   Object.assign(I18N.en, {
-    dvT: 'Audio devices', dvS: 'Pick your headphones and your microphone. Changes apply instantly and save automatically.',
-    dvOut: 'My headphones (audio output)', dvOutH: 'Everything you hear (mixer and tests) plays through this device. Viewers are not affected.',
+    dvT: 'Audio devices', dvS: 'Pick your audio output and your microphone. Changes apply instantly and save automatically.',
+    dvOut: 'Audio output (for tests)', dvOutH: 'Sound tests play through this device. Viewers are not affected.',
     dvMic: 'Microphone (audio input)', dvMicH: 'Applies to every microphone source in your scenes.',
     dvRefresh: 'Refresh device list', dvDefault: 'Windows default device', dvDev: 'Audio device',
     dvAuto: 'Auto-set after the check', dvAutoH: 'On: after the internet & device check the app sets the best quality and frame rate (FPS) right away. Off: only the recommendation is shown and you apply it with “Apply recommendation”.',

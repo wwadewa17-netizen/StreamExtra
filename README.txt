@@ -49,6 +49,14 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.0
+----
+- Version 3.0.
+- The "Me / headphones" audio system was REMOVED. Every source now has ONE volume bar (its level on stream) with an icon mute button and a gear. The Windows-volume control for desktop audio and the "headphones" hotkeys were removed too.
+- Audio test: one "Test sound" button per source (mixer gear / Properties): you hear the source at the level viewers get, with a dB meter, verdict and advice. Local only: nothing reaches the real stream.
+- New mixer design (cards, gradient-filled slider, level verdict chip) and the mute emoji were replaced by SVG icons.
+- New lighter red across the whole app (UI, installer and update screen): close to 780B0B but brighter, readable on white and on soft black.
+
 v2.9
 ----
 - Version 2.9.

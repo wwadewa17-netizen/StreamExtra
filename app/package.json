@@ -5,24 +5,24 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "2.9",
+  "version": "3.0",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
-      "لون البرنامج الأحمر الجديد 8F0000",
-      "خلاط الصوت أبسط: لكل مصدر شريطان «البث» و«أنا»، وبجانب اسم المايك والصوت إيموجي 🔊/🔇 لكتم الصوت عن البث، وزر إعدادات",
-      "نافذة إعدادات الصوت: قسمان مستقلان (البث / أنا)، لكل قسم شريطه ونظام اختبار احترافي بمؤشر ديسيبل وحكم ونصيحة. مثال: اخفض صوت اللعبة عندك وابقه عالياً في البث",
-      "إعدادات البث مختصرة: جودة البث، الصوت (اختيار سماعتي والمايك)، وفحص الإنترنت",
-      "فحص الإنترنت والجهاز مع خيار «تعيين تلقائي» يضبط أفضل جودة وإطارات أو يكتفي بالتوصية",
-      "رقم الإصدار 2.9"
+      "الإصدار 3.0",
+      "لون البرنامج الأحمر صار أخف وأنعم (قريب من 780B0B لكن أفتح) ومناسب للوضع الأبيض والأسود الفاتح",
+      "حذف نظام «أنا / سماعاتي» بالكامل: لكل مصدر صوت شريط واحد يتحكم بمستواه في البث، وزر «تجربة الصوت» لتسمعه كما هو",
+      "تصميم جديد لقائمة الأصوات (الخلاط): بطاقات احترافية، شريط صوت بتعبئة ملونة، مؤشر ديسيبل وحكم للمستوى",
+      "إيموجي الكتم 🔊/🔇 استُبدل بأيقونات احترافية",
+      "نافذة إعدادات الصوت أبسط: مستوى البث + بطاقة تجربة واحدة بمؤشر ونصيحة"
     ],
     "en": [
-      "New red color 8F0000",
-      "Simpler audio mixer: two bars per source (Stream / Me), a 🔊/🔇 emoji next to each mic/sound to mute it on stream, and a settings button",
-      "Audio settings window: two independent sections (Stream / Me), each with its own bar and a professional test (dB meter, verdict, advice). Example: lower the game for you while it stays loud on stream",
-      "Slimmer stream settings: stream quality, audio (pick your headphones and mic) and the internet check",
-      "Internet & device check with an “Auto-set” option that applies the best quality and FPS, or just shows the recommendation",
-      "Version 2.9"
+      "Version 3.0",
+      "Lighter, softer red across the whole app (close to 780B0B but brighter) that works with both the white and the soft-black themes",
+      "The “Me / headphones” audio system was removed completely: each source has one bar for its stream level, plus a “Test sound” button to hear it as it is",
+      "New look for the sounds list (mixer): professional cards, a gradient-filled volume bar, a dB meter and a level verdict",
+      "The 🔊/🔇 emoji mute buttons were replaced with proper icons",
+      "Simpler audio settings window: stream level + a single test card with meter and advice"
     ]
   }
 }

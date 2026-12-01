@@ -33,6 +33,8 @@ const IC = {
   x:'<path d="M18 6L6 18M6 6l12 12"/>', check:'<path d="M20 6L9 17l-5-5"/>',
   volume:'<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   volumeoff:'<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>',
+  pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>',
   film:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 8h5M2 16h5M17 8h5M17 16h5"/>',
   layers:'<path d="M12 2l10 6-10 6L2 8z"/><path d="M2 14l10 6 10-6"/>',
   sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
@@ -65,21 +67,21 @@ function paintIcons(root){ (root || document).querySelectorAll('i[data-ic]').for
 /* ================= i18n ================= */
 const I18N = {
   ar: {
-    testTitle:'تجربة الصوت', testMe:'تجربة في سماعتي', testStr:'تجربة في البث',
-    testHow:'«تجربة في سماعتي» تسمع المصدر بمستوى «أنا». «تجربة في البث» تسمع ما سيسمعه المشاهدون بمستوى «البث». التجربتان عندك فقط ولا يصل منهما شيء للبث الحقيقي.',
-    testMeNote:'تسمع المصدر في سماعتك بمستوى «أنا» فقط، ولا يصل شيء للمشاهدين. المؤشر يعرض مستوى «أنا».',
+    testTitle:'تجربة الصوت', testStr:'تجربة في البث',
+    
+    
     testStrNote:'تسمع ما سيسمعه المشاهدون بمستوى «البث» (بعد محدِّد الذروة الذي يمنع التشويش). هذه تجربة محلية: لا يُرسل شيء للبث الحقيقي. المؤشر يعرض مستوى «البث».',
-    testMeNoteMic:'تسمع صوتك في سماعتك بمستوى «أنا». لو كان «أنا» صفراً ارفعه لتسمع. الأفضل سماعات رأس لتفادي الصدى.',
+    
     testStrNoteMic:'تسمع صوتك كما سيسمعه المشاهدون بمستوى «البث». لا يُرسل شيء للبث الحقيقي. الأفضل سماعات رأس لتفادي الصدى.',
-    testDeskNoteMe:'مقطع تجريبي يُشغَّل في سماعتك بمستوى ويندوز (شريط «أنا»). لا يصل للبث الحقيقي، وغير متاح أثناء البث.',
+    
     testDeskNoteStr:'مقطع تجريبي بمستوى «البث»: تسمع كم سيكون عالياً عند المشاهدين. لا يصل للبث الحقيقي، وغير متاح أثناء البث.',
-    testingMe:'🎧 تجربة في سماعتك · المؤشر = مستوى «أنا»', testingStr:'📡 تجربة البث · تسمع ما يسمعه المشاهدون · المؤشر = مستوى «البث»',
-    testMutedStr:'المصدر مكتوم في البث', testMutedMe:'المصدر مكتوم عندك', testZeroMe:'«أنا» عند الصفر، ارفعه لتسمع', testHeard:'تم رصد صوت',
+    testingStr:'📡 تجربة البث · تسمع ما يسمعه المشاهدون · المؤشر = مستوى «البث»',
+    testMutedStr:'المصدر مكتوم في البث', testHeard:'تم رصد صوت',
     testNoSite:'فعّل «تمرير صوت التطبيقات عبر الخلاط» (الإعدادات ← الصوت) لتسمع التجربة، والمؤشر يعمل الآن',
     testLiveDesk:'أثناء البث مع تشغيل صوت سطح المكتب سيلتقط البث ما تسمعه في التجربة، أوقف البث أو أخفِ صوت سطح المكتب أولاً.',
     mediaErr:'تعذر تشغيل الملف «{n}»: الصيغة غير مدعومة أو الملف تالف، أعد إضافته.',
     eBadMedia:'تم تحميل الملف لكن البرنامج لم يستطع قراءة الصوت منه. جرّب رابطاً آخر.',
-    deskNoSys:'تعذر التحكم بمستوى ويندوز على هذا الجهاز، لذلك شريط «أنا» غير متاح لصوت سطح المكتب.',
+    
     settings:'الإعدادات', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
     addScene:'إنشاء مشهد', delScene:'حذف المشهد', dupScene:'تكرار المشهد', renameScene:'إعادة تسمية المشهد', moveUp:'أعلى', moveDown:'أسفل',
     addSource:'إضافة عنصر', delSource:'حذف العنصر', forward:'للأمام', back:'للخلف',
@@ -93,7 +95,7 @@ const I18N = {
     test:'تجربة', testStop:'إيقاف التجربة', testListening:'جاري الاستماع...', testOk:'✓ تم رصد صوت، المصدر يعمل', testNone:'لا يوجد صوت حتى الآن، شغّل شيئاً وراقب المؤشر',
     liveOpts:'إعدادات الصوت المباشر', liveFail:'تعذر التقاط الصوت', micDevice:'نوع المايك (الجهاز)', defaultMic:'الجهاز الافتراضي', micEcho:'إلغاء الصدى', micNoise:'تقليل الضوضاء', micAgc:'تحكم تلقائي بالمستوى',
     micNote:'التجربة تشغّل المايك على سماعاتك. استخدم سماعات الرأس لتفادي الصدى.',
-    deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين. شريط «البث» يتحكم بمستواه عند المشاهدين، وشريط «أنا» يتحكم بمستوى ويندوز عندك (الالتقاط يكون قبل مستوى ويندوز، فتخفض ما تسمعه فقط ويبقى البث عالياً). ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم شريط «أنا» لذلك الصوت أو أوقف صوت سطح المكتب.', deskLocalFull:'صوتي أنا (مستوى ويندوز)', deskLocalNote:'يغيّر مستوى صوت ويندوز عندك فقط. المشاهدون يسمعون المستوى حسب شريط «البث».', deskTestLive:'التجربة غير متاحة أثناء البث، أوقف البث أولاً حتى لا يسمعها المشاهدون.', attachSound:'إضافة صوت لهذا العنصر', attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه عندك («أنا») وعند المشاهدين («البث»).',
+    deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين. شريط «البث» يتحكم بمستواه عند المشاهدين، وشريط «أنا» يتحكم بمستوى ويندوز عندك (الالتقاط يكون قبل مستوى ويندوز، فتخفض ما تسمعه فقط ويبقى البث عالياً). ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم شريط «أنا» لذلك الصوت أو أوقف صوت سطح المكتب.', deskTestLive:'التجربة غير متاحة أثناء البث، أوقف البث أولاً حتى لا يسمعها المشاهدون.', attachSound:'إضافة صوت لهذا العنصر', attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه عندك («أنا») وعند المشاهدين («البث»).',
     siteNote:'يفتح الموقع في نافذة خاصة وصوتها يصل للبث. سجّل الدخول وشغّل المحتوى من تلك النافذة.',
     siteUrl:'رابط الموقع', addSiteTitle:'إضافة صوت موقع', siteHint:'مثال: https://www.youtube.com أو أي موقع فيه صوت', openSite:'فتح النافذة / إعادة الاتصال', siteClosed:'تم إغلاق نافذة الموقع',
     addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من الجهاز', fromLink:'من رابط', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
@@ -121,8 +123,8 @@ const I18N = {
     hotkeys:'مفاتيح 1-9 للتنقل بين المشاهد\nDelete حذف · الأسهم تحرك العنصر',
     rename:'إعادة تسمية', dupItem:'تكرار', transform:'التحويل', toFront:'إلى أعلى الكل', toBack:'إلى أسفل الكل', sourceName:'اسم العنصر', renameSource:'إعادة تسمية العنصر', confirmDelItem:'حذف العنصر "{n}"؟',
     appearance:'المظهر', themeLight:'نهاري', themeDark:'ليلي', guides:'خطوط الإرشاد',
-    streamBar:'البث', localBar:'أنا', streamBarFull:'صوت البث (ما يسمعه المشاهدون)', localBarFull:'صوتي أنا (سماعاتي فقط)', audioSettings:'إعدادات الصوت',
-    streamNote:'هذا المستوى هو الذي يصل للمشاهدين.', localNote:'يتحكم بما تسمعه أنت فقط، والبث يبقى كما هو.', micLocalNote:'لسماع صوتك في سماعتك. الأفضل سماعات رأس لتفادي الصدى.',
+    streamBar:'البث', streamBarFull:'صوت البث (ما يسمعه المشاهدون)', audioSettings:'إعدادات الصوت',
+    streamNote:'هذا المستوى هو الذي يصل للمشاهدين.', 
     tryStop:'إيقاف التجربة', tryNote:'تسمعها أنت فقط ولا تصل للبث.', tryBusy:'المصدر شغال حالياً في البث، أوقفه أولاً لتجربته.',
     resetVol:'إعادة الضبط',
     ctrlQuick:'تحكم سريع', ctrlScene:'تبديل المشهد', prevScene:'المشهد السابق', nextScene:'المشهد التالي', micLive:'المايك يعمل', micMuted:'المايك مكتوم', micAdd:'إضافة مايك',
@@ -149,21 +151,21 @@ const I18N = {
     mAlready:'البث شغال أصلاً', mNeedKey:'لازم تدخل رابط البث ومفتاح البث من الإعدادات', mNoFf:'ملف ffmpeg.exe غير موجود. أعد تشغيل Build_StreamExtra.cmd', mFfFail:'تعذر تشغيل ffmpeg', mFfErr:'خطأ ffmpeg', mDisc:'انقطع الاتصال مع Kick. تأكد من الرابط والمفتاح.'
   },
   en: {
-    testTitle:'Audio test', testMe:'Test in my headphones', testStr:'Test on stream',
-    testHow:'“Test in my headphones” lets you hear the source at the “Me” level. “Test on stream” lets you hear what viewers will hear at the “Stream” level. Both are local and never reach the real stream.',
-    testMeNote:'You hear the source in your headphones at the “Me” level only; nothing reaches viewers. The meter shows the “Me” level.',
+    testTitle:'Audio test', testStr:'Test on stream',
+    
+    
     testStrNote:'You hear what viewers will hear at the “Stream” level (after the peak limiter that prevents distortion). This is a local test: nothing is sent to the real stream. The meter shows the “Stream” level.',
-    testMeNoteMic:'You hear your voice in your headphones at the “Me” level. If “Me” is 0, raise it to hear yourself. Headphones recommended to avoid echo.',
+    
     testStrNoteMic:'You hear your voice as viewers will hear it at the “Stream” level. Nothing is sent to the real stream. Headphones recommended to avoid echo.',
-    testDeskNoteMe:'A sample clip plays in your headphones at your Windows volume (“Me” bar). It never reaches the real stream and is unavailable while live.',
+    
     testDeskNoteStr:'A sample clip at the “Stream” level: you hear how loud it will be for viewers. It never reaches the real stream and is unavailable while live.',
-    testingMe:'🎧 Testing in your headphones · meter = “Me” level', testingStr:'📡 Stream test · you hear what viewers hear · meter = “Stream” level',
-    testMutedStr:'Source is muted on stream', testMutedMe:'Source is muted for you', testZeroMe:'“Me” is at 0, raise it to hear', testHeard:'sound detected',
+    testingStr:'📡 Stream test · you hear what viewers hear · meter = “Stream” level',
+    testMutedStr:'Source is muted on stream', testHeard:'sound detected',
     testNoSite:'Turn on “Route app audio through the mixer” (Settings → Audio) to hear the test; the meter works now',
     testLiveDesk:'While live with desktop audio on, the stream would capture what you hear in the test. Stop the stream or hide desktop audio first.',
     mediaErr:'Could not play “{n}”: the format is unsupported or the file is damaged, add it again.',
     eBadMedia:'The file downloaded but the app could not read audio from it. Try another link.',
-    deskNoSys:'Windows volume control is unavailable on this PC, so the “Me” bar is not available for desktop audio.',
+    
     settings:'Settings', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
     addScene:'Create scene', delScene:'Delete scene', dupScene:'Duplicate scene', renameScene:'Rename scene', moveUp:'Up', moveDown:'Down',
     addSource:'Add source', delSource:'Remove source', forward:'Bring forward', back:'Send backward',
@@ -177,7 +179,7 @@ const I18N = {
     test:'Test', testStop:'Stop test', testListening:'Listening...', testOk:'✓ Sound detected, the source works', testNone:'No sound yet, play something and watch the meter',
     liveOpts:'Live audio settings', liveFail:'Could not capture the audio', micDevice:'Microphone (device)', defaultMic:'Default device', micEcho:'Echo cancellation', micNoise:'Noise suppression', micAgc:'Automatic gain control',
     micNote:'Testing plays the mic on your speakers. Use headphones to avoid echo.',
-    deskNote:'Captures all PC audio and sends it to viewers. The “Stream” bar sets its level for viewers; the “Me” bar sets your Windows volume (capture happens before Windows volume, so you lower only what you hear and the stream stays loud). Note: embedded sounds or videos you hear from the app can also be picked up by desktop audio; if viewers hear them twice, mute the “Me” bar of that sound or turn desktop audio off.', deskLocalFull:'My volume (Windows volume)', deskLocalNote:'Changes your Windows volume only. Viewers hear the level set by the “Stream” bar.', deskTestLive:'Test is unavailable while live, stop the stream first so viewers do not hear it.', attachSound:'Add sound to this item', attachSoundNote:'Pick an audio file: it is linked to this item and appears in the mixer. Press ▶ next to it to show the item with the sound, and set its level for you (“Me”) and for viewers (“Stream”).',
+    deskNote:'Captures all PC audio and sends it to viewers. The “Stream” bar sets its level for viewers; the “Me” bar sets your Windows volume (capture happens before Windows volume, so you lower only what you hear and the stream stays loud). Note: embedded sounds or videos you hear from the app can also be picked up by desktop audio; if viewers hear them twice, mute the “Me” bar of that sound or turn desktop audio off.', deskTestLive:'Test is unavailable while live, stop the stream first so viewers do not hear it.', attachSound:'Add sound to this item', attachSoundNote:'Pick an audio file: it is linked to this item and appears in the mixer. Press ▶ next to it to show the item with the sound, and set its level for you (“Me”) and for viewers (“Stream”).',
     siteNote:'Opens the site in its own window and sends that window\'s sound to the stream. Sign in and play from that window.',
     siteUrl:'Site link', addSiteTitle:'Add site audio', siteHint:'Example: https://www.youtube.com or any site with sound', openSite:'Open window / reconnect', siteClosed:'The site window was closed',
     addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device', fromLink:'From link', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
@@ -205,8 +207,8 @@ const I18N = {
     hotkeys:'Keys 1-9 switch scenes\nDelete removes · Arrows nudge',
     rename:'Rename', dupItem:'Duplicate', transform:'Transform', toFront:'Bring to front', toBack:'Send to back', sourceName:'Source name', renameSource:'Rename source', confirmDelItem:'Remove "{n}"?',
     appearance:'Appearance', themeLight:'Light', themeDark:'Dark', guides:'Guides',
-    streamBar:'Stream', localBar:'Me', streamBarFull:'Stream volume (what viewers hear)', localBarFull:'My volume (my headphones only)', audioSettings:'Audio settings',
-    streamNote:'This level is what reaches your viewers.', localNote:'Controls only what you hear. The stream stays unchanged.', micLocalNote:'Hear your own voice in your headphones. Use headphones to avoid echo.',
+    streamBar:'Stream', streamBarFull:'Stream volume (what viewers hear)', audioSettings:'Audio settings',
+    streamNote:'This level is what reaches your viewers.', 
     tryStop:'Stop trying', tryNote:'Only you hear it, it does not reach the stream.', tryBusy:'This source is playing on the stream right now, stop it first to try it.',
     resetVol:'Reset',
     ctrlQuick:'Quick controls', ctrlScene:'Switch scene', prevScene:'Previous scene', nextScene:'Next scene', micLive:'Mic is on', micMuted:'Mic is muted', micAdd:'Add microphone',
@@ -314,15 +316,15 @@ const RATIO = new Set(['image', 'video', 'screen', 'window', 'cam']);
 const CAPT = new Set(['screen', 'window', 'cam']);
 const keepR = it => RATIO.has(it.type) && !(it.type === 'cam' && it.keep === false);   // الكاميرا: قفل النسبة اختياري
 const TYPE_DEF = {
-  text:{ w:700, h:160, text:'Text', size:72, weight:700, family:'Segoe UI', color:'#ffffff', align:'center', glow:false, glowColor:'#ff2a3a', stroke:0, strokeColor:'#000000', dur:0 },
-  rect:{ w:360, h:220, fill:'#d41b2c', radius:18, dur:0 },
+  text:{ w:700, h:160, text:'Text', size:72, weight:700, family:'Segoe UI', color:'#ffffff', align:'center', glow:false, glowColor:'#ff6b6b', stroke:0, strokeColor:'#000000', dur:0 },
+  rect:{ w:360, h:220, fill:'#c93f3f', radius:18, dur:0 },
   image:{ w:640, h:360, assetId:'', fit:'contain', dur:0 },
-  video:{ w:640, h:360, assetId:'', fit:'contain', loop:false, hideEnd:false, vol:100, muted:false, lvol:100, lmuted:false, dur:0 },
-  audio:{ w:0, h:0, assetId:'', vol:100, loop:false, auto:false, muted:false, lvol:100, lmuted:false, link:null },
+  video:{ w:640, h:360, assetId:'', fit:'contain', loop:false, hideEnd:false, vol:100, muted:false, dur:0 },
+  audio:{ w:0, h:0, assetId:'', vol:100, loop:false, auto:false, muted:false, link:null },
   screen:{ w:1280, h:720, srcId:'', srcName:'', fit:'contain', dur:0 },
   window:{ w:960, h:540, srcId:'', srcName:'', fit:'contain', dur:0 },
   cam:{ w:640, h:360, mirror:false, fit:'cover', dur:0, deviceId:'', deviceName:'', shape:'rect', keep:true },
-  mic:{ w:0, h:0, vol:100, muted:false, lvol:0, lmuted:false, deviceId:'', deviceName:'', echo:true, noise:true, agc:false },
+  mic:{ w:0, h:0, vol:100, muted:false, deviceId:'', deviceName:'', echo:true, noise:true, agc:false },
   deskaudio:{ w:0, h:0, vol:100, muted:false }
 };
 function mkItem(type, o){
@@ -502,18 +504,18 @@ api.onDelay(setDelay);
 let mixer = null;
 const routeApps = false;   // v2.7: نظام «التطبيقات المفتوحة» حُذف نهائياً
 function rampG(p, v){ try{ p.cancelScheduledValues(0); p.setTargetAtTime(v, mixer ? mixer.ctx.currentTime : 0, 0.04); }catch(e){ try{ p.value = v; }catch(e2){} } }
-/* v2.6: «الصوت الرئيسي» حُذف نهائياً. لكل مصدر شريطان فقط: «البث» (للمشاهدين) و«أنا» (سماعاتك)، ولكل مشهد مستوياته.
+/* v3.0: نظام «أنا / سماعاتي» حُذف نهائياً. لكل مصدر شريط صوت واحد (مستواه في البث) وزر كتم، ولكل مشهد مستوياته.
    مسار البث:   المصادر ← bus ← محدِّد ذروة (limiter) ← dest ← البث
-   مسار سماعاتك: المصادر ← mon ← محدِّد ذروة ← مخرج الجهاز    (المساران منفصلان تماماً) */
+   مسار التجربة: مصدر التجربة ← mon ← محدِّد ذروة ← مخرج الجهاز    (محلي فقط، لا يصل للبث) */
 function mkLimiter(c){ const l = c.createDynamicsCompressor(); l.threshold.value = -2; l.knee.value = 0; l.ratio.value = 20; l.attack.value = 0.003; l.release.value = 0.15; return l; }
 function getMixer(){
   if(mixer) return mixer;
   const c = new AudioContext({ sampleRate:48000, latencyHint:'interactive' });
   const master = c.createGain(), live = c.createGain(), dest = c.createMediaStreamDestination(), lim = mkLimiter(c), mon = c.createGain(), mlim = mkLimiter(c);
   master.connect(lim); live.connect(lim); lim.connect(dest);   // مسار البث فقط
-  mon.connect(mlim); mlim.connect(c.destination);               // مسار سماعاتي فقط
+  mon.connect(mlim); mlim.connect(c.destination);               // مسار التجربة فقط (عندك)
   mixer = { ctx:c, master, live, lim, dest, mon, mlim };
-  try{ if(typeof settings !== 'undefined' && settings && settings.outDev && c.setSinkId) c.setSinkId(settings.outDev).catch(() => {}); }catch(e){}   // v2.9: سماعتي المختارة
+  try{ if(typeof settings !== 'undefined' && settings && settings.outDev && c.setSinkId) c.setSinkId(settings.outDev).catch(() => {}); }catch(e){}   // مخرج الصوت المختار (للتجربة)
   return mixer;
 }
 document.addEventListener('pointerdown', () => { if(mixer && mixer.ctx.state === 'suspended') mixer.ctx.resume(); }, true);
@@ -528,30 +530,24 @@ function wantPlay(it, sc, real){
   if(it.type === 'video') return true;
   const p = parentOf(it, sc); return p ? p.visible : !!playing[it.id];
 }
-/* مستوى ويندوز (لشريط «أنا» في صوت سطح المكتب): صوت سطح المكتب يلتقط قبل مستوى ويندوز، فخفضه يخفض ما تسمعه أنت فقط */
-let sysVol = null, sysOk = false, sysLast = 0;
-const lvolOf = it => it.type === 'deskaudio' ? (sysVol == null ? 100 : sysVol) : (it.lvol == null ? (it.type === 'mic' ? 0 : 100) : it.lvol);
 const isDesk = it => it.type === 'deskaudio';
 const sVol = it => clamp((it.vol == null ? 100 : it.vol) / 100, 0, 2);
 const streamGain = it => it.muted ? 0 : sVol(it);                                                    // كم يصل للمشاهدين من هذا المصدر
-const localGain = it => it.lmuted ? 0 : (isDesk(it) ? 1 : clamp(lvolOf(it) / 100, 0, 2));             // كم تسمعه أنت (سطح المكتب: مستوى ويندوز نفسه)
-const lMax = it => isDesk(it) ? 100 : 200, sMax = 200;
-const testMode = id => testing[id] || trial[id] || '';                                                // '' | 'me' | 'stream'
-const testGainOf = (it, mode) => mode === 'stream' ? streamGain(it) : localGain(it);                  // مستوى مسار التجربة
+const sMax = 200;
+const testMode = id => testing[id] || trial[id] || '';                                                // '' | 'stream'
+const testGainOf = it => streamGain(it);                                                              // مستوى مسار التجربة = مستواه في البث
 const canRouteTest = it => it.type === 'mic' || (it.type === 'siteaudio' && routeApps);
 function applyVol(it){
   const tm = trial[it.id] || '', tg = testing[it.id] || '';
   const m = mediaR[it.id]; if(m){
     rampG(m.g.gain, it.muted || tm ? 0 : sVol(it));                 // البث الحقيقي (صفر أثناء التجربة حتى لا يتسرب شيء للمشاهدين)
-    rampG(m.lg.gain, tm === 'stream' ? 0 : localGain(it));          // سماعتي («أنا»)
-    rampG(m.tg.gain, tm === 'stream' ? streamGain(it) : 0);         // تجربة البث: تسمع ما يسمعه المشاهدون فقط
+    rampG(m.tg.gain, tm ? streamGain(it) : 0);                      // التجربة: تسمع ما يسمعه المشاهدون فقط
   }
   const l = liveR[it.id]; if(l){
     rampG(l.g.gain, it.muted || (tg && !it.visible) ? 0 : sVol(it));
-    if(l.lg) rampG(l.lg.gain, tg ? 0 : localGain(it));
-    if(l.mg && tg) rampG(l.mg.gain, canRouteTest(it) ? testGainOf(it, tg) : 0);
+    if(l.mg && tg) rampG(l.mg.gain, canRouteTest(it) ? testGainOf(it) : 0);
   }
-  const dc = deskClip; if(dc && dc.id === it.id){ rampG(dc.vis.gain, dc.mode === 'stream' ? streamGain(it) : 1); rampG(dc.cs.gain, dc.mode === 'me' ? (sysVol == null ? 1 : sysVol / 100) : 1); }
+  const dc = deskClip; if(dc && dc.id === it.id){ rampG(dc.vis.gain, streamGain(it)); rampG(dc.cs.gain, 1); }
 }
 function ensureMedia(it){
   if(media[it.id]) return media[it.id];
@@ -559,14 +555,13 @@ function ensureMedia(it){
     const b = await idbGet(it.assetId); if(!b){ delete media[it.id]; return null; }
     const m = getMixer(), el = it.type === 'video' ? document.createElement('video') : new Audio();
     el.preload = 'auto'; el.src = URL.createObjectURL(b); el.loop = !!it.loop; if(it.type === 'video') el.playsInline = true;
-    const src = m.ctx.createMediaElementSource(el), g = m.ctx.createGain(), an = m.ctx.createAnalyser(), lg = m.ctx.createGain(), lan = m.ctx.createAnalyser(), tg = m.ctx.createGain(), tan = m.ctx.createAnalyser(); an.fftSize = 512; lan.fftSize = 512; tan.fftSize = 512;
+    const src = m.ctx.createMediaElementSource(el), g = m.ctx.createGain(), an = m.ctx.createAnalyser(), tg = m.ctx.createGain(), tan = m.ctx.createAnalyser(); an.fftSize = 512; tan.fftSize = 512;
     src.connect(g); g.connect(m.master); g.connect(an); // البث
-    src.connect(lg); lg.connect(m.mon); lg.connect(lan); // سماعاتي
-    src.connect(tg); tg.connect(tan); tg.connect(m.mon); // تجربة البث (تسمعها عندك فقط بمستوى «البث»)
+    src.connect(tg); tg.connect(tan); tg.connect(m.mon); // التجربة (تسمعها عندك فقط بمستواه في البث)
     ['play', 'pause'].forEach(ev => el.addEventListener(ev, () => renderMixerSoon()));
     el.addEventListener('ended', () => onEnded(it));
-    g.gain.value = 0; lg.gain.value = 0; tg.gain.value = 0; // يبدأ من الصفر ثم يرتفع بنعومة إلى مستوى هذا المشهد
-    const r = { el, g, an, lg, lan, tg, tan, src }; mediaR[it.id] = r;
+    g.gain.value = 0; tg.gain.value = 0; // يبدأ من الصفر ثم يرتفع بنعومة إلى مستوى هذا المشهد
+    const r = { el, g, an, tg, tan, src }; mediaR[it.id] = r;
     el.addEventListener('error', () => { if(r.errShown) return; r.errShown = true; toast('❌ ' + t('mediaErr', { n:it.name }), 6500); });
     applyVol(it); return r;
   })());
@@ -611,7 +606,7 @@ async function reconcileOnce(){
 function dropMedia(it){
   delete playing[it.id]; delete prevWant[it.id]; delete trial[it.id];
   const p = media[it.id]; delete media[it.id]; delete mediaR[it.id];
-  if(p) p.then(r => { if(!r) return; r.el.pause(); try{ r.src.disconnect(); r.g.disconnect(); r.an.disconnect(); r.lg.disconnect(); r.lan.disconnect(); r.tg.disconnect(); r.tan.disconnect(); }catch(e){} URL.revokeObjectURL(r.el.src); });
+  if(p) p.then(r => { if(!r) return; r.el.pause(); try{ r.src.disconnect(); r.g.disconnect(); r.an.disconnect(); r.tg.disconnect(); r.tan.disconnect(); }catch(e){} URL.revokeObjectURL(r.el.src); });
 }
 async function gcAssets(){
   try{
@@ -667,7 +662,7 @@ function ensureLiveCap(key, it){
 }
 function teardownLive(id){
   const r = liveR[id]; if(!r) return; delete liveR[id];
-  try{ r.g.disconnect(); r.an.disconnect(); r.mg.disconnect(); r.tan.disconnect(); if(r.lg){ r.lg.disconnect(); r.lan.disconnect(); } }catch(e){}
+  try{ r.g.disconnect(); r.an.disconnect(); r.mg.disconnect(); r.tan.disconnect(); }catch(e){}
 }
 async function loadMics(){
   try{ const d = await navigator.mediaDevices.enumerateDevices(); micDevices = d.filter(x => x.kind === 'audioinput' && x.deviceId !== 'default' && x.deviceId !== 'communications'); }catch(e){}
@@ -693,10 +688,8 @@ async function syncLiveOnce(){
       const still = cur().items.find(x => x.id === id); if(!still || !(still.visible || testing[id]) || liveKey(still) !== key) continue;
       const g = m.ctx.createGain(), an = m.ctx.createAnalyser(), mg = m.ctx.createGain(), tan = m.ctx.createAnalyser(); an.fftSize = 512; tan.fftSize = 512; mg.gain.value = 0; g.gain.value = 0;
       cap.src.connect(g); g.connect(m.live); g.connect(an);
-      cap.src.connect(mg); mg.connect(tan);   // مسار التجربة: صوت المايك الخام مباشرة (مستقل عن الكتم/المستوى) ولا يوصَّل بالسماعات إلا أثناء التجربة (applyTestRoute)
-      let lg = null, lan = null;
-      if(it.type === 'mic' || (it.type === 'siteaudio' && routeApps)){ lg = m.ctx.createGain(); lg.gain.value = 0; lan = m.ctx.createAnalyser(); lan.fftSize = 512; cap.src.connect(lg); lg.connect(m.mon); lg.connect(lan); } // سماع المايك / التطبيق في سماعتي
-      liveR[id] = { g, an, mg, tan, lg, lan, key, tMode:'' }; applyVol(it); applyTestRoute(id);
+      cap.src.connect(mg); mg.connect(tan);   // مسار التجربة: ولا يوصَّل بالسماعات إلا أثناء التجربة (applyTestRoute)
+      liveR[id] = { g, an, mg, tan, key, tMode:'' }; applyVol(it); applyTestRoute(id);
       if(it.type === 'siteaudio'){ try{ api.siteMute({ url:it.url, muted:routeApps }); }catch(e){} } // نكتم النافذة محلياً لأن صوتها يرجع من الخلاط
       if(it.type === 'mic') loadMics();
     }catch(err){
@@ -710,17 +703,16 @@ async function syncLiveOnce(){
   for(const id of Object.keys(liveR)){ const it = sc.items.find(x => x.id === id); applyTestRoute(id); if(it) applyVol(it); }
   renderMixerSoon();
 }
-/* ---- نظام التجربة (v2.6): زران لكل مصدر ----
-   🎧 «تجربة في سماعتي»: تسمع المصدر بمستوى «أنا» فقط (المؤشر = مستوى «أنا»).
-   📡 «تجربة في البث»:  تسمع ما سيسمعه المشاهدون بمستوى «البث» بعد محدِّد الذروة (المؤشر = مستوى «البث»).
-   التجربتان محليتان 100%: لا يصل منهما شيء للبث الحقيقي (مسار منفصل، ومسار البث الحقيقي يُصفَّر للمصادر الملفية أثناء التجربة).
-   القطع فوري ومتزامن، وتتوقف التجربة تلقائياً عند: إغلاق نافذة الصوت، تغيير المشهد، فتح الإعدادات، تجربة مصدر ثاني، أو بعد 60 ثانية. */
+/* ---- نظام التجربة (v3.0): زر واحد «تجربة الصوت» لكل مصدر ----
+   تسمع المصدر عندك بنفس المستوى الذي سيصل به للمشاهدين (بعد محدِّد الذروة). التجربة محلية 100%: لا يصل منها شيء للبث الحقيقي
+   (مسار منفصل، ومسار البث الحقيقي يُصفَّر للمصادر الملفية أثناء التجربة).
+   تتوقف التجربة تلقائياً عند: إغلاق نافذة الصوت، تغيير المشهد، فتح الإعدادات، تجربة مصدر ثاني، أو بعد 60 ثانية. */
 const testTimers = {};
 function applyTestRoute(id){
   const r = liveR[id]; if(!r || !mixer) return;
   const it = cur().items.find(x => x.id === id), mode = it && canRouteTest(it) ? (testing[id] || '') : '';
   if(mode === (r.tMode || '')) return; r.tMode = mode;
-  try{ r.mg.gain.cancelScheduledValues(0); r.mg.gain.value = mode && it ? testGainOf(it, mode) : 0; }catch(e){}
+  try{ r.mg.gain.cancelScheduledValues(0); r.mg.gain.value = mode && it ? testGainOf(it) : 0; }catch(e){}
   try{ if(mode) r.mg.connect(mixer.mon); else r.mg.disconnect(mixer.mon); }catch(e){}
 }
 function endTest(id){
@@ -757,7 +749,7 @@ function startDeskClip(it, mode){
   if(!clipBuf || clipBuf.ctx !== m.ctx) clipBuf = { ctx:m.ctx, buf:makeClipBuffer(m.ctx) };
   const src = m.ctx.createBufferSource(), pre = m.ctx.createGain(), vis = m.ctx.createGain(), cs = m.ctx.createGain(), an = m.ctx.createAnalyser(); an.fftSize = 512;
   src.buffer = clipBuf.buf; src.loop = true; pre.gain.value = 0.7; vis.gain.value = 0; cs.gain.value = 0;
-  src.connect(pre); pre.connect(vis); vis.connect(m.mon);   // تسمعه عندك: في «تجربة البث» بمستوى «البث»، وفي «تجربة سماعتي» بمستوى ويندوز
+  src.connect(pre); pre.connect(vis); vis.connect(m.mon);   // تسمعه عندك بنفس مستواه في البث
   vis.connect(cs); cs.connect(an);                          // المؤشر (مسار قياس فقط)
   src.start(); deskClip = { id:it.id, mode, src, pre, vis, cs, an }; applyVol(it);
 }
@@ -766,7 +758,7 @@ function stopDeskClip(){
   try{ c.src.stop(); }catch(e){} try{ c.src.disconnect(); c.pre.disconnect(); c.vis.disconnect(); c.cs.disconnect(); }catch(e){}
 }
 function toggleTest(it, mode){
-  mode = mode === 'stream' ? 'stream' : 'me';
+  mode = 'stream';
   const same = testMode(it.id) === mode, media = it.type === 'audio' || it.type === 'video';
   if(!same){
     if(media && wantPlay(it, cur(), true)){ toast(t('tryBusy'), 3500); return; }
@@ -784,24 +776,21 @@ function testText(id){
   const mode = testMode(id); if(!mode) return '';
   const it = cur().items.find(x => x.id === id); let w = '';
   if(it){
-    if(mode === 'stream' && it.muted) w = t('testMutedStr');
-    else if(mode === 'me' && it.lmuted) w = t('testMutedMe');
-    else if(mode === 'me' && !isDesk(it) && lvolOf(it) === 0) w = t('testZeroMe');
+    if(it.muted) w = t('testMutedStr');
     else if(it.type === 'siteaudio' && !routeApps) w = t('testNoSite');
   }
-  return t(mode === 'stream' ? 'testingStr' : 'testingMe') + (w ? ' · ' + w : '') + (testHit[id] && !w ? ' · ✓ ' + t('testHeard') : '');
+  return t('testingStr') + (w ? ' · ' + w : '') + (testHit[id] && !w ? ' · ✓ ' + t('testHeard') : '');
 }
-const noteKeyOf = (it, mode) => isDesk(it) ? (mode === 'stream' ? 'testDeskNoteStr' : 'testDeskNoteMe') : it.type === 'mic' ? (mode === 'stream' ? 'testStrNoteMic' : 'testMeNoteMic') : (mode === 'stream' ? 'testStrNote' : 'testMeNote');
-/* لوحة التجربة: زرّان (سماعتي / البث) + مؤشر كبير بالديسيبل + حالة. تُستعمل في الخصائص ونافذة إعدادات الصوت */
-function testCard(it, m){
-  const mode = testMode(it.id), on = mode === m, media = it.type === 'audio' || it.type === 'video', busyNow = media && !mode && wantPlay(it, cur(), true), s = m === 'stream';
-  const note = busyNow ? t('tryBusy') : (on ? t(noteKeyOf(it, m)) : t(s ? 'testHowStr' : 'testHowMe'));
-  return `<div class="tcard ${m} ${on ? 'on' : ''}" data-tp="${it.id}" data-mm="${m}"><div class="tc-row"><button class="sbtn tb ${m} ${on ? 'on' : ''}" data-a="test" data-act="test" data-tm="${m}" ${busyNow ? 'disabled' : ''}>${ic(on ? 'stop' : s ? 'radio' : 'headphones', 15)}<span>${t(on ? 'testStop' : s ? 'testStr' : 'testMe')}</span></button><span class="mb-vd" data-vdt="${it.id}" data-mm="${m}"></span><span class="sp"></span><output class="db" data-db="${it.id}${m}">−∞ dB</output></div><div class="meter big ${on ? m : 'idle'}"><i data-mt="${it.id}" data-mm="${m}"></i></div><div class="tst" data-tst="${it.id}" data-mm="${m}">${on ? esc(testText(it.id)) : ''}</div><div class="vd-adv" data-vda="${it.id}" data-mm="${m}"></div><small class="testnote">${esc(note)}</small></div>`;
+const noteKeyOf = it => isDesk(it) ? 'testDeskNoteStr' : it.type === 'mic' ? 'testStrNoteMic' : 'testStrNote';
+/* لوحة التجربة: زر «تجربة الصوت» + حكم المستوى + مؤشر كبير بالديسيبل + حالة ونصيحة. تُستعمل في الخصائص ونافذة إعدادات الصوت */
+function testCard(it){
+  const mode = testMode(it.id), on = !!mode, media = it.type === 'audio' || it.type === 'video', busyNow = media && !mode && wantPlay(it, cur(), true);
+  const note = busyNow ? t('tryBusy') : (on ? t(noteKeyOf(it)) : t('testHowStr'));
+  return `<div class="tcard ${on ? 'on' : ''}" data-tp="${it.id}" data-mm="stream"><div class="tc-row"><button class="sbtn tb stream ${on ? 'on' : ''}" data-a="test" data-act="test" data-tm="stream" ${busyNow ? 'disabled' : ''}>${ic(on ? 'stop' : 'play', 15)}<span>${t(on ? 'testStop' : 'testStr')}</span></button><span class="mb-vd" data-vdt="${it.id}" data-mm="stream"></span><span class="sp"></span><output class="db" data-db="${it.id}stream">−∞ dB</output></div><div class="meter big ${on ? 'stream' : 'idle'}"><i data-mt="${it.id}" data-mm="stream"></i></div><div class="tst" data-tst="${it.id}" data-mm="stream">${on ? esc(testText(it.id)) : ''}</div><div class="vd-adv" data-vda="${it.id}" data-mm="stream"></div><small class="testnote">${esc(note)}</small></div>`;
 }
-/* لوحة التجربة: نظامان مستقلان (البث / سماعتي): لكل واحد زر + مؤشر كبير بالديسيبل + حكم ونصيحة */
-function testPanel(it){ return `<div class="tpanel"><div class="sub tp-h">${t('testTitle')}</div>${testCard(it, 'stream')}${testCard(it, 'me')}</div>`; }
+function testPanel(it){ return `<div class="tpanel"><div class="sub tp-h">${t('testTitle')}</div>${testCard(it)}</div>`; }
 function refreshTestUI(){
-  document.querySelectorAll('.tcard[data-tp]').forEach(p => { const it = cur().items.find(x => x.id === p.dataset.tp); if(it) p.outerHTML = testCard(it, p.dataset.mm); });
+  document.querySelectorAll('.tcard[data-tp]').forEach(p => { const it = cur().items.find(x => x.id === p.dataset.tp); if(it) p.outerHTML = testCard(it); });
 }
 function pruneSites(){
   const urls = []; S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'siteaudio' && i.url) urls.push(i.url); }));
@@ -812,33 +801,6 @@ if(window.api && api.onSiteClosed) api.onSiteClosed(url => {
   S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'siteaudio' && i.url === url){ dropLiveCap('site:' + url); teardownLive(i.id); liveFail.add(i.id); } }));
   toast(t('siteClosed')); renderMixerSoon(); renderProps();
 });
-
-/* ---- مستوى ويندوز (شريط «أنا» في صوت سطح المكتب) ---- */
-const sysIsWin = /Windows/i.test(navigator.userAgent);
-let sysT = 0, sysPend = 0;
-function pushSysVol(){
-  sysT = 0; const x = sysPend;
-  Promise.resolve(window.api && api.sysVolSet ? api.sysVolSet(x) : null).then(r => { if(r && r.ok) sysLast = Date.now(); if(sysPend !== x && !sysT) sysT = setTimeout(pushSysVol, 30); }).catch(() => {});
-}
-function setSysVol(v){ sysVol = v; sysPend = v; sysLast = Date.now(); if(sysIsWin && !sysT) sysT = setTimeout(pushSysVol, 50); }
-function paintSysVol(){
-  document.querySelectorAll('[data-lv]').forEach(o => {
-    if(document.activeElement === o) return;
-    const it = cur().items.find(x => x.id === o.dataset.lv);
-    if(it && it.type === 'deskaudio'){ o.value = sysVol; const b = o.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = sysVol; }
-  });
-}
-async function refreshSysVol(){
-  if(!sysIsWin || !window.api || !api.sysVolGet || sysT || Date.now() - sysLast < 1500) return;
-  let r; try{ r = await api.sysVolGet(); }catch(e){ return; }
-  if(!r || !r.ok) return;
-  const first = !sysOk; sysOk = true;
-  if(first){ sysVol = r.vol; renderMixer(); renderProps(); refreshGear(); }
-  else if(r.vol !== sysVol){ sysVol = r.vol; paintSysVol(); if(deskClip){ const x = cur().items.find(i => i.id === deskClip.id); if(x) applyVol(x); } }
-}
-const hasDeskItem = () => S.scenes.some(sc => sc.items.some(i => i.type === 'desk' + 'audio'));
-setInterval(() => { if(hasDeskItem()) refreshSysVol(); }, 2500);
-window.addEventListener('focus', () => { if(hasDeskItem()) refreshSysVol(); });
 
 /* ================= Scene actions ================= */
 function clearHide(id){ if(hideTimers[id]){ clearTimeout(hideTimers[id]); delete hideTimers[id]; } }
@@ -972,7 +934,7 @@ const rng = (k, l, v, a, b) => `<label class="f full"><span>${t(l)}</span><div c
 const col = (k, l, v) => `<label class="f"><span>${t(l)}</span><input type="color" data-k="${k}" value="${esc(v)}"></label>`;
 const selOpt = (k, l, v, o, raw) => `<label class="f"><span>${t(l)}</span><select data-k="${k}">${o.map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${raw ? esc(b) : t(b)}</option>`).join('')}</select></label>`;
 const chk = (k, l, v) => `<label class="chk"><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}> <span>${t(l)}</span></label>`;
-const PRESETS = [['#0a0305','#4a0814'],['#12050a','#7a0f24'],['#1a0507','#a31224'],['#0b1020','#1b3a8a'],['#0d0a1f','#4b1d8f'],['#06140d','#0f5a30'],['#101114','#2a2d35'],['#ff512f','#dd2476']];
+const PRESETS = [['#0a0305','#4a0814'],['#1a0a0c','#b03a48'],['#1d0a0d','#c93f3f'],['#0b1020','#1b3a8a'],['#0d0a1f','#4b1d8f'],['#06140d','#0f5a30'],['#101114','#2a2d35'],['#ff512f','#dd2476']];
 const FONTS = ['Segoe UI', 'Arial', 'Tahoma', 'Verdana', 'Impact', 'Georgia', 'Times New Roman', 'Courier New', 'Consolas'];
 function renderProps(){
   const it = selItem(), sc = cur(), el = $('tabProps');
@@ -1001,7 +963,7 @@ function renderProps(){
   if(it.type === 'screen' || it.type === 'window') h += `<div class="btn-row" style="margin-top:10px"><button class="sbtn" data-act="changeSrc">${ic(ICON_OF[it.type])}${t('changeSource')}</button></div>`;
   if(!noVisual(it)) h += `<div class="btn-row" style="margin-top:10px"><button class="sbtn" data-act="attachSound">${ic('music')}${t('attachSound')}</button></div><div class="note">${t('attachSoundNote')}</div>`;
   if(it.type === 'video' || it.type === 'audio'){
-    h += `<div class="sub">${t('soundOpts')}</div><div class="grid2">${rng('vol', 'volume', it.vol, 0, sMax)}</div>${propLocal(it)}${chk('loop', 'loop', it.loop)}${testPanel(it)}`;
+    h += `<div class="sub">${t('soundOpts')}</div><div class="grid2">${rng('vol', 'volume', it.vol, 0, sMax)}</div>${chk('loop', 'loop', it.loop)}${testPanel(it)}`;
     if(it.type === 'video') h += chk('hideEnd', 'hideEnd', it.hideEnd);
   }
   if(it.type === 'audio'){
@@ -1020,7 +982,7 @@ function renderProps(){
     } else {
       h += `<label class="f full"><span>${t('siteUrl')}</span><input type="url" class="ltr" data-k="url" value="${esc(it.url)}" placeholder="https://..." spellcheck="false"></label><div class="btn-row" style="margin-top:8px"><button class="sbtn" data-act="openSite">${ic('globe')}${t('openSite')}</button></div><div class="note">${t('siteNote')}</div>`;
     }
-    h += `<div class="grid2" style="margin-top:10px">${rng('vol', 'volume', it.vol, 0, sMax)}</div>${propLocal(it)}${isDesk(it) && !sysOk ? `<div class="note warn">${t('deskNoSys')}</div>` : ''}${testPanel(it)}`;
+    h += `<div class="grid2" style="margin-top:10px">${rng('vol', 'volume', it.vol, 0, sMax)}</div>${testPanel(it)}`;
   }
   if(!noVisual(it)){
     h += `<div class="sub">${t('layout')}</div><div class="grid2">${num('x', 'posX', it.x)}${num('y', 'posY', it.y)}${num('w', 'w', it.w)}${num('h', 'h', it.h)}${rng('opacity', 'opacity', it.opacity, 0, 100)}</div>
@@ -1033,40 +995,45 @@ function renderProps(){
 }
 function syncGeom(){ const it = selItem(); if(!it) return; ['x', 'y', 'w', 'h'].forEach(k => { const e = $('tabProps').querySelector(`[data-k="${k}"]`); if(e && document.activeElement !== e) e.value = Math.round(it[k]); }); }
 
-/* ---- mixer: كل مصدر له شريطان: البث (للمشاهدين) + أنا (سماعاتي فقط) ---- */
+/* ---- mixer (v3.0): لكل مصدر شريط صوت واحد + زر كتم عن البث + مؤشر + حكم المستوى + زر إعدادات ---- */
 let _rm; const renderMixerSoon = () => { clearTimeout(_rm); _rm = setTimeout(renderMixer, 40); };
-Object.assign(I18N.ar, { muteStr:'كتم عن البث', unmuteStr:'إلغاء الكتم عن البث', testHowStr:'اضغط «تجربة في البث» لتسمع المصدر كما سيسمعه المشاهدون بمستوى «البث». لا يصل شيء للبث الحقيقي.', testHowMe:'اضغط «تجربة في سماعتي» لتسمع المصدر بمستوى «أنا» فقط. المشاهدون لا يسمعون شيئاً.', stateLive:'البث شغال', stateOff:'البث مطفي', mbSLive:'يُبَثّ', mbSMuted:'مكتوم عن البث', mbMHear:'أسمعه', mbMMuted:'مكتوم عندي', mbTest:'اختبار',
+Object.assign(I18N.ar, { muteStr:'كتم الصوت عن البث', unmuteStr:'تشغيل الصوت في البث', stateLive:'البث شغال', stateOff:'البث مطفي',
+  streamBar:'الصوت', streamBarFull:'مستوى الصوت في البث', testStr:'تجربة الصوت', testTitle:'تجربة الصوت',
+  testHowStr:'اضغط «تجربة الصوت» لتسمع المصدر كما سيسمعه المشاهدون. التجربة عندك فقط ولا يصل شيء للبث الحقيقي.',
+  testStrNote:'تسمع المصدر بنفس مستواه في البث (بعد محدِّد الذروة الذي يمنع التشويش). التجربة محلية: لا يُرسل شيء للبث الحقيقي.',
+  testStrNoteMic:'تسمع صوتك كما سيسمعه المشاهدون. لا يُرسل شيء للبث الحقيقي. الأفضل سماعات رأس لتفادي الصدى.',
+  testDeskNoteStr:'مقطع تجريبي بنفس مستوى البث: تسمع كم سيكون عالياً عند المشاهدين. لا يصل للبث الحقيقي، وغير متاح أثناء البث.',
+  testingStr:'التجربة شغالة · المؤشر = مستوى الصوت في البث', streamNote:'هذا المستوى هو الذي يصل للمشاهدين.',
+  deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين، ومستواه يتحكم به شريط «الصوت». ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم صوت سطح المكتب أو أوقفه.',
+  attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه من الخلاط.',
   vdMuted:'مكتوم', vdNone:'لا صوت', vdLow:'واطي', vdGood:'ممتاز', vdHigh:'عالي', vdClip:'تشويش',
   vdAdvLow:'الصوت واطي: ارفع شريط «{b}» حتى تصل الذروة للمنطقة الخضراء.', vdAdvGood:'مستوى ممتاز: الذروة داخل المنطقة الخضراء.', vdAdvHigh:'الصوت عالي: خفّض شريط «{b}» قليلاً.', vdAdvClip:'الصوت يتشوّش: خفّض شريط «{b}» حتى لا يصل المؤشر للأحمر.' });
-Object.assign(I18N.en, { muteStr:'Mute on stream', unmuteStr:'Unmute on stream', testHowStr:'Press “Test on stream” to hear the source as viewers will, at the “Stream” level. Nothing reaches the real stream.', testHowMe:'Press “Test in my headphones” to hear the source at the “Me” level only. Viewers hear nothing.', stateLive:'Live', stateOff:'Offline', mbSLive:'On air', mbSMuted:'Muted on stream', mbMHear:'Hearing', mbMMuted:'Muted for me', mbTest:'Test',
+Object.assign(I18N.en, { muteStr:'Mute on stream', unmuteStr:'Unmute on stream', stateLive:'Live', stateOff:'Offline',
+  streamBar:'Volume', streamBarFull:'Stream volume', testStr:'Test sound', testTitle:'Sound test',
+  testHowStr:'Press “Test sound” to hear the source as viewers will. It plays only for you and nothing reaches the real stream.',
+  testStrNote:'You hear the source at the same level viewers get (after the peak limiter that prevents distortion). Local test: nothing is sent to the real stream.',
+  testStrNoteMic:'You hear your voice as viewers will. Nothing is sent to the real stream. Headphones recommended to avoid echo.',
+  testDeskNoteStr:'A sample clip at the stream level: hear how loud it will be for viewers. It never reaches the real stream and is unavailable while live.',
+  testingStr:'Testing · meter = stream volume', streamNote:'This level is what reaches your viewers.',
+  deskNote:'Captures all PC audio and sends it to viewers; the “Volume” bar sets its level. Note: built-in audio or video you hear from the app may also be captured by desktop audio; if viewers hear it twice, mute or stop desktop audio.',
+  attachSoundNote:'Pick a sound file: it is linked to the item and shows in the mixer. Press ▶ next to it to show the item and play the sound; control its level from the mixer.',
   vdMuted:'Muted', vdNone:'No sound', vdLow:'Low', vdGood:'Great', vdHigh:'High', vdClip:'Distorting',
   vdAdvLow:'Too quiet: raise the “{b}” bar until the peaks reach the green zone.', vdAdvGood:'Great level: peaks stay in the green zone.', vdAdvHigh:'A bit loud: lower the “{b}” bar slightly.', vdAdvClip:'Distorting: lower the “{b}” bar so the meter never hits red.' });
-function mxBar(kind, id, v, max, muted, act, tip, tst){
-  const s = kind === 's', m = s ? 'stream' : 'me', on = !!tst && testMode(id) === m;
-  const mb = act ? `<button class="mb-mute ${muted ? 'on' : ''}" data-a="${act}" type="button" title="${esc(t(muted ? 'unmute' : 'mute'))}">${ic(muted ? 'volumeoff' : 'volume', 13)}<span>${esc(t(s ? (muted ? 'mbSMuted' : 'mbSLive') : (muted ? 'mbMMuted' : 'mbMHear')))}</span></button>` : '';
-  const tb = tst ? `<button class="mb-test ${m} ${on ? 'on' : ''}" data-a="test" data-tm="${m}" type="button" title="${esc(t(on ? 'testStop' : s ? 'testStr' : 'testMe'))}">${ic(on ? 'stop' : 'play', 12)}<span>${esc(t(on ? 'testStop' : 'mbTest'))}</span></button>` : '';
-  return `<div class="mbar ${s ? '' : 'loc'} ${muted ? 'muted' : ''}"><div class="mb-h"><span class="mb-l" title="${esc(tip || t(s ? 'streamBarFull' : 'localBarFull'))}">${ic(s ? 'radio' : 'headphones', 13)}<span>${t(s ? 'streamBar' : 'localBar')}</span></span>${s ? `<span class="mb-vd" data-vd="${id}"></span>` : ''}<span class="sp"></span>${tb}${mb}</div><div class="mb-b"><div class="mb-c"><div class="meter"><i ${s ? 'data-m' : 'data-ml'}="${id}"></i></div><input type="range" ${s ? 'data-mv' : 'data-lv'}="${id}" min="0" max="${max}" value="${Math.round(v)}"></div><output>${Math.round(v)}</output></div></div>`;
+function mxBar(id, v, muted, full){
+  const tip = esc(t(muted ? 'unmuteStr' : 'muteStr'));
+  return `<div class="mbar ${full ? 'full' : 'mini'} ${muted ? 'muted' : ''}"><button class="vbtn ${muted ? 'on' : ''}" data-a="mute" type="button" title="${tip}" aria-label="${tip}">${ic(muted ? 'volumeoff' : 'volume', 16)}</button><div class="mb-c"><div class="meter"><i data-m="${id}"></i></div><input type="range" data-mv="${id}" min="0" max="${sMax}" value="${Math.round(v)}" style="--p:${(Math.round(v) / sMax * 100).toFixed(1)}%"></div><output>${Math.round(v)}</output></div>`;
 }
-function mxMini(kind, id, v, max, muted, tip){
-  const s = kind === 's';
-  return `<div class="mbar mini ${s ? '' : 'loc'} ${muted ? 'muted' : ''}"><span class="mb-l" title="${esc(tip || t(s ? 'streamBarFull' : 'localBarFull'))}">${ic(s ? 'radio' : 'headphones', 13)}<span>${t(s ? 'streamBar' : 'localBar')}</span></span><div class="mb-b"><div class="mb-c"><div class="meter"><i ${s ? 'data-m' : 'data-ml'}="${id}"></i></div><input type="range" ${s ? 'data-mv' : 'data-lv'}="${id}" min="0" max="${max}" value="${Math.round(v)}"></div><output>${Math.round(v)}</output></div></div>`;
-}
-function propLocal(it){ return hasLocal(it) ? `<div class="g-sec loc" style="margin-top:8px"><small>${t(it.type === 'deskaudio' ? 'deskLocalFull' : 'localBarFull')}</small>${mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, null, it.type === 'deskaudio' ? t('deskLocalFull') : '')}</div>` : ''; }
-const hasLocal = it => it.type === 'audio' || it.type === 'video' || it.type === 'mic' || (it.type === 'siteaudio' && routeApps) || (it.type === 'deskaudio' && sysOk);
-const localAct = it => it.type === 'deskaudio' ? null : 'lmute';
-const tstBtns = it => ['me', 'stream'].map(m => { const on = testMode(it.id) === m; return `<button class="icon-btn tsb ${m} ${on ? 'on' : ''}" data-a="test" data-tm="${m}" title="${t(on ? 'testStop' : m === 'me' ? 'testMe' : 'testStr')}">${ic(on ? 'stop' : m === 'me' ? 'headphones' : 'radio', 13)}</button>`; }).join('');
 function renderMixer(){
   const sc = cur(), list = sc.items.filter(i => i.type === 'audio' || i.type === 'video' || LIVE.has(i.type));
   let h = list.map(it => {
     const lv = LIVE.has(it.type), on = lv ? !!liveR[it.id] : wantPlay(it, sc), p = parentOf(it, sc), standalone = it.type === 'audio' && !p;
     const btn = lv ? '' : standalone ? `<button class="icon-btn" data-a="play" title="${t(on ? 'pause' : 'play')}">${ic(on ? 'pause' : 'play', 14)}</button>`
       : `<button class="icon-btn trig" data-a="trig" title="${t((p || it).visible ? 'hideAndStop' : 'showWithSound')}">${ic((p || it).visible ? 'stop' : 'play', 14)}</button>`;
-    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}${btn}<button class="emo-mute ${it.muted ? 'on' : ''}" data-a="mute" type="button" title="${esc(t(it.muted ? 'unmuteStr' : 'muteStr'))}">${it.muted ? '🔇' : '🔊'}</button><button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>
-      ${mxMini('s', it.id, it.vol, sMax, it.muted)}${hasLocal(it) ? mxMini('l', it.id, lvolOf(it), lMax(it), it.lmuted, it.type === 'deskaudio' ? t('deskLocalFull') : '') : ''}</div>`;
+    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span>${btn}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
-  const chip = $('mxScene'); if(chip) chip.textContent = '🎬 ' + sc.name;
+  const chip = $('mxScene'); if(chip) chip.innerHTML = ic('film', 12) + '<span>' + esc(sc.name) + '</span>';
   renderMicBtn();
 }
 const _mbuf = new Float32Array(512), _dbPk = {}, _vdPk = {};
@@ -1077,20 +1044,18 @@ function vdOf(pk, muted){
   const d = 20 * Math.log10(pk);
   return d < -20 ? ['low', 'vdLow'] : d < -3 ? ['good', 'vdGood'] : d < -0.5 ? ['high', 'vdHigh'] : ['clip', 'vdClip'];
 }
-/* أي محلّل يغذّي أي مؤشر: s = شريط «البث»، l = شريط «أنا»، t = مؤشر لوحة التجربة الكبير */
-function meterAn(id, which, mm){
+/* أي محلّل يغذّي أي مؤشر: s = شريط الصوت في الخلاط، t = مؤشر لوحة التجربة الكبير */
+function meterAn(id, which){
   const mode = testMode(id), m = mediaR[id], l = liveR[id], dk = deskClip && deskClip.id === id;
-  const tAn = dk ? deskClip.an : m ? (mode === 'stream' ? m.tan : m.lan) : (l && mode ? l.tan : null);
-  if(which === 't' && mm) return (mode === mm || (dk && deskClip.mode === mm)) ? tAn : null;   // v2.9: لكل بطاقة تجربة مؤشرها الخاص
-  if(which === 't') return mode || dk ? tAn : (m ? m.an : l ? l.an : null);
-  if((mode || dk) && ((which === 's' && (mode || deskClip.mode) === 'stream') || (which === 'l' && (mode || deskClip.mode) === 'me'))) return tAn;
-  if(which === 's') return m ? m.an : l ? l.an : null;
-  return m ? m.lan : l ? l.lan : null;
+  const tAn = dk ? deskClip.an : m ? m.tan : (l && mode ? l.tan : null);
+  if(which === 't') return (mode || dk) ? tAn : null;
+  if(mode || dk) return tAn;
+  return m ? m.an : l ? l.an : null;
 }
 setInterval(() => {
-  document.querySelectorAll('[data-m],[data-ml],[data-mt]').forEach(el => {
-    const which = el.dataset.mt !== undefined ? 't' : el.dataset.ml !== undefined ? 'l' : 's', id = which === 't' ? el.dataset.mt : which === 'l' ? el.dataset.ml : el.dataset.m;
-    const mm = el.dataset.mm || '', an = meterAn(id, which, mm); let v = 0, pk = 0;
+  document.querySelectorAll('[data-m],[data-mt]').forEach(el => {
+    const which = el.dataset.mt !== undefined ? 't' : 's', id = which === 't' ? el.dataset.mt : el.dataset.m;
+    const mm = el.dataset.mm || '', an = meterAn(id, which); let v = 0, pk = 0;
     if(an){
       an.getFloatTimeDomainData(_mbuf); let q = 0;
       for(let i = 0; i < _mbuf.length; i++){ const x = _mbuf[i]; q += x * x; const a = x < 0 ? -x : x; if(a > pk) pk = a; }
@@ -1105,40 +1070,32 @@ setInterval(() => {
       if(testMode(id) && !testHit[id] && v > 0.25){ testHit[id] = true; document.querySelectorAll(`[data-tst="${id}"][data-mm="${testMode(id)}"]`).forEach(x => x.textContent = testText(id)); }
     }
   });
-  document.querySelectorAll('[data-vd]').forEach(o => { const id = o.dataset.vd, bar = o.closest('.mbar'), v = vdOf(_vdPk['s' + id] || 0, bar && bar.classList.contains('muted')); const tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0]; });
+  document.querySelectorAll('[data-vd]').forEach(o => { const id = o.dataset.vd, itx = cur().items.find(x => x.id === id), v = vdOf(_vdPk['s' + id] || 0, !!(itx && itx.muted)); const tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0]; });
   document.querySelectorAll('[data-vdt]').forEach(o => {
     const id = o.dataset.vdt, mm = o.dataset.mm, it = cur().items.find(x => x.id === id), adv = document.querySelector(`[data-vda="${id}"][data-mm="${mm}"]`);
     if(!it || testMode(id) !== mm){ if(o.textContent) o.textContent = ''; o.className = 'mb-vd'; if(adv && adv.textContent) adv.textContent = ''; return; }
-    const v = vdOf(_vdPk['t' + id + mm] || 0, mm === 'stream' ? it.muted : it.lmuted), tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0];
-    if(adv){ const bar = t(mm === 'stream' ? 'streamBar' : 'localBar'), a = v[0] === 'low' ? t('vdAdvLow', { b:bar }) : v[0] === 'good' ? t('vdAdvGood') : v[0] === 'high' ? t('vdAdvHigh', { b:bar }) : v[0] === 'clip' ? t('vdAdvClip', { b:bar }) : ''; if(adv.textContent !== a) adv.textContent = a; adv.className = 'vd-adv vd-' + v[0]; }
+    const v = vdOf(_vdPk['t' + id + mm] || 0, it.muted), tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0];
+    if(adv){ const bar = t('streamBar'), a = v[0] === 'low' ? t('vdAdvLow', { b:bar }) : v[0] === 'good' ? t('vdAdvGood') : v[0] === 'high' ? t('vdAdvHigh', { b:bar }) : v[0] === 'clip' ? t('vdAdvClip', { b:bar }) : ''; if(adv.textContent !== a) adv.textContent = a; adv.className = 'vd-adv vd-' + v[0]; }
   });
   document.querySelectorAll('[data-db]').forEach(o => { const p = _dbPk[o.dataset.db] || 0, d = p > 0.0005 ? Math.round(20 * Math.log10(p)) : null, txt = d == null ? '−∞ dB' : (d > 0 ? '+' : d === 0 ? '' : '−') + Math.abs(d) + ' dB'; if(o.textContent !== txt) o.textContent = txt; o.classList.toggle('clip', p >= 0.97); });
 }, 55);
 
 /* ---- volume helpers + audio settings dialog (gear) ---- */
-function setVol(it, kind, v){
-  v = Math.round(v);
-  if(kind === 'l' && it.type === 'deskaudio') setSysVol(v); else if(kind === 's') it.vol = v; else it.lvol = v;
+function setVol(it, v){
+  v = Math.round(v); it.vol = v;
   applyVol(it);
-  document.querySelectorAll(`[${kind === 's' ? 'data-mv' : 'data-lv'}="${it.id}"]`).forEach(o => { if(+o.value !== v) o.value = v; const b = o.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = v; });
-  if(kind === 's' && sel === it.id){ const o = $('tabProps').querySelector('[data-k="vol"]'); if(o && document.activeElement !== o){ o.value = v; if(o.nextElementSibling) o.nextElementSibling.textContent = v; } }
+  document.querySelectorAll(`[data-mv="${it.id}"]`).forEach(o => { if(+o.value !== v) o.value = v; o.style.setProperty('--p', (v / sMax * 100).toFixed(1) + '%'); const b = o.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = v; });
+  if(sel === it.id){ const o = $('tabProps').querySelector('[data-k="vol"]'); if(o && document.activeElement !== o){ o.value = v; if(o.nextElementSibling) o.nextElementSibling.textContent = v; } }
   persist();
 }
 function onVolInput(e){
-  const el = e.target, sk = el.dataset.mv, lk = el.dataset.lv, k = sk || lk; if(!k) return; const v = Math.round(+el.value);
+  const el = e.target, k = el.dataset.mv; if(!k) return; const v = Math.round(+el.value); el.style.setProperty('--p', (v / sMax * 100).toFixed(1) + '%');
   const b = el.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = v;
-  const it = cur().items.find(i => i.id === k); if(it) setVol(it, sk ? 's' : 'l', v);
+  const it = cur().items.find(i => i.id === k); if(it) setVol(it, v);
 }
 let gearId = null;
-function gearSec(it, m){
-  const s = m === 'stream', dk = isDesk(it);
-  const title = s ? t('streamBarFull') : t(dk ? 'deskLocalFull' : 'localBarFull');
-  const note = s ? t('streamNote') : t(dk ? 'deskLocalNote' : it.type === 'mic' ? 'micLocalNote' : 'localNote');
-  const bar = s ? mxBar('s', it.id, it.vol, sMax, it.muted, 'mute') : hasLocal(it) ? mxBar('l', it.id, lvolOf(it), lMax(it), it.lmuted, localAct(it), dk ? t('deskLocalFull') : '') : `<small class="warn">${t('deskNoSys')}</small>`;
-  return `<div class="g-sec ${s ? '' : 'loc'}"><b>${s ? '📡 ' : '🎧 '}${title}</b><small>${note}</small>${bar}${testCard(it, m)}</div>`;
-}
 function gearBody(it){
-  return gearSec(it, 'stream') + gearSec(it, 'me') + `<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
+  return `<div class="g-sec"><b>${ic('volume', 15)}<span>${t('streamBarFull')}</span></b><small>${t('streamNote')}</small>${mxBar(it.id, it.vol, it.muted, true)}</div>${testCard(it)}<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
 }
 function fillGear(it){ $('dlgB').innerHTML = gearBody(it); }
 function refreshGear(){ if(!gearId) return; const it = cur().items.find(x => x.id === gearId); if(it) fillGear(it); }
@@ -1150,9 +1107,9 @@ function gearDialog(id){
 $('dlgB').addEventListener('click', e => {
   if(!gearId) return; const b = e.target.closest('[data-a]'); if(!b || b.disabled) return;
   const it = cur().items.find(x => x.id === gearId); if(!it) return; const a = b.dataset.a;
-  if(a === 'mute') it.muted = !it.muted; else if(a === 'lmute') it.lmuted = !it.lmuted;
+  if(a === 'mute') it.muted = !it.muted;
   else if(a === 'test'){ toggleTest(it, b.dataset.tm); return; }
-  else if(a === 'reset'){ it.vol = 100; if(it.type !== 'deskaudio') it.lvol = it.type === 'mic' ? 0 : 100; it.muted = false; it.lmuted = false; }
+  else if(a === 'reset'){ it.vol = 100; it.muted = false; }
   else return;
   applyVol(it); renderMixer(); fillGear(it); persist();
 });
@@ -1510,7 +1467,7 @@ $('tabProps').addEventListener('input', e => {
   if(k === 'dur') v = Math.max(0, v);
   it[k] = v; if(el.type === 'range' && el.nextElementSibling) el.nextElementSibling.textContent = Math.round(v);
   if(k === 'name'){ $('drawerTitle').textContent = v || t(it.type); renderSources(); renderMixerSoon(); }
-  if(k === 'vol'){ setVol(it, 's', v); }
+  if(k === 'vol'){ setVol(it, v); }
   if(k === 'loop'){ const m = mediaR[it.id]; if(m) m.el.loop = !!v; }
   if(k === 'deviceId'){ it.deviceName = el.selectedOptions[0] ? el.selectedOptions[0].textContent : ''; }
   if(it.type === 'cam' && k === 'deviceId'){ stopCap(it.id); capFailed.delete(it.id); it.ratioSet = false; syncCaps(); }
@@ -1534,7 +1491,6 @@ $('dkMixer').addEventListener('click', e => {
   const a = e.target.closest('[data-a]'); if(!a) return; const act = a.dataset.a;
   const row = a.closest('[data-id]'), it = row && cur().items.find(i => i.id === row.dataset.id); if(!it) return;
   if(act === 'mute'){ it.muted = !it.muted; applyVol(it); renderMixer(); persist(); }
-  else if(act === 'lmute'){ it.lmuted = !it.lmuted; applyVol(it); renderMixer(); persist(); }
   else if(act === 'gear') gearDialog(it.id);
   else if(act === 'play'){ playing[it.id] = !wantPlay(it, cur()); reconcile(); }
   else if(act === 'trig'){ const p = parentOf(it) || it; setVisible(p, !p.visible); }
@@ -1824,7 +1780,7 @@ function renderMicBtn(){
 
 /* ================= Hotkeys (اختصارات: تبديل مشهد / بدء وإيقاف البث / المايك) ================= */
 let hotkeys = []; try{ hotkeys = JSON.parse(LS.get('se_hotkeys', '[]')) || []; }catch(e){ hotkeys = []; }
-hotkeys = hotkeys.filter(h => h && typeof h.id === 'string' && typeof h.action === 'string');
+hotkeys = hotkeys.filter(h => h && typeof h.id === 'string' && typeof h.action === 'string' && !/^me(On|Off|Toggle|Up|Down)$/.test(h.action));   // v3.0: اختصارات «سماعتي» حُذفت
 let hkGlobal = LS.get('se_hkglobal', '1') === '1', hkRec = null, lastFire = { id:'', ts:0 };
 const saveHk = () => LS.set('se_hotkeys', JSON.stringify(hotkeys));
 function keyName(c){
@@ -1861,20 +1817,14 @@ const HK_ACTS = [
     ['micOn', 'mic', 'فتح المايك للبث', 'المشاهدون يسمعونك', 'Unmute mic on stream', 'Viewers hear you'],
     ['micOff', 'micoff', 'كتم المايك عن البث', 'المشاهدون لا يسمعونك', 'Mute mic on stream', 'Viewers can’t hear you'],
     ['micToggle', 'mic', 'فتح / كتم المايك (زر واحد)', 'نفس الزر للاثنين', 'Mic on / off (one key)', 'One key for both'],
-    ['micUp', 'up', 'رفع صوت المايك في البث', '+5 في شريط «البث»', 'Mic louder on stream', '+5 on the Stream bar'],
-    ['micDown', 'down', 'خفض صوت المايك في البث', '−5 في شريط «البث»', 'Mic quieter on stream', '−5 on the Stream bar']]],
-  ['hgMe', 'headphones', [
-    ['meOn', 'headphones', 'أسمع مايكي في سماعتي', 'تسمع نفسك، المشاهدون لا يتأثرون', 'Hear my mic in my headphones', 'Only you hear it'],
-    ['meOff', 'volumeoff', 'لا أسمع مايكي عندي', 'تكتم مايكك من سماعتك فقط', 'Stop hearing my mic', 'Mutes it for you only'],
-    ['meToggle', 'headphones', 'سماع / عدم سماع مايكي (زر واحد)', 'نفس الزر للاثنين', 'Hear / don’t hear mic (one key)', 'One key for both'],
-    ['meUp', 'up', 'رفع صوتي في سماعتي', '+5 في شريط «أنا»', 'My headphones louder', '+5 on the Me bar'],
-    ['meDown', 'down', 'خفض صوتي في سماعتي', '−5 في شريط «أنا»', 'My headphones quieter', '−5 on the Me bar']]],
+    ['micUp', 'up', 'رفع صوت المايك في البث', '+5 على مستوى الصوت', 'Mic louder on stream', '+5 on the volume'],
+    ['micDown', 'down', 'خفض صوت المايك في البث', '−5 على مستوى الصوت', 'Mic quieter on stream', '−5 on the volume']]],
   ['hgDesk', 'desk', [
     ['deskOn', 'desk', 'فتح صوت سطح المكتب للبث', 'المشاهدون يسمعون صوت جهازك', 'Unmute desktop audio on stream', 'Viewers hear your PC'],
     ['deskOff', 'volumeoff', 'كتم صوت سطح المكتب عن البث', 'المشاهدون لا يسمعون جهازك', 'Mute desktop audio on stream', 'Viewers can’t hear your PC'],
     ['deskToggle', 'desk', 'فتح / كتم سطح المكتب (زر واحد)', 'نفس الزر للاثنين', 'Desktop audio on / off (one key)', 'One key for both'],
-    ['deskUp', 'up', 'رفع صوت سطح المكتب في البث', '+5 في شريط «البث»', 'Desktop louder on stream', '+5 on the Stream bar'],
-    ['deskDown', 'down', 'خفض صوت سطح المكتب في البث', '−5 في شريط «البث»', 'Desktop quieter on stream', '−5 on the Stream bar']]],
+    ['deskUp', 'up', 'رفع صوت سطح المكتب في البث', '+5 على مستوى الصوت', 'Desktop louder on stream', '+5 on the volume'],
+    ['deskDown', 'down', 'خفض صوت سطح المكتب في البث', '−5 على مستوى الصوت', 'Desktop quieter on stream', '−5 on the volume']]],
   ['hgAll', 'volume', [
     ['allOff', 'volumeoff', 'كتم كل الأصوات عن البث', 'زر طوارئ: كل المصادر تنكتم', 'Mute everything on stream', 'Panic button'],
     ['allOn', 'volume', 'فتح كل الأصوات للبث', 'يرجع كل المصادر', 'Unmute everything on stream', 'Restores all sources'],
@@ -1886,12 +1836,12 @@ const HK_ACTS = [
     ['guides', 'grid', 'إظهار / إخفاء خطوط المساعدة', 'خطوط التنسيق في المعاينة', 'Show / hide guides', 'Alignment guides in the preview'],
     ['lockLayout', 'lock', 'قفل / فتح تخطيط الصناديق', 'يمنع تحريك الصناديق بالغلط', 'Lock / unlock box layout', 'Prevents accidental moves']]]
 ];
-Object.assign(I18N.ar, { hgStream:'البث', hgMic:'المايك — صوتك في البث', hgMe:'سماعتي — ما أسمعه أنا', hgDesk:'صوت سطح المكتب', hgAll:'كل الأصوات', hgScene:'المشاهد', hgSrc:'إظهار وإخفاء العناصر', hgView:'العرض', hgSceneGo:'الانتقال إلى المشهد: ', hgSrcTog:'إظهار / إخفاء: ', hkClearAll:'مسح كل الاختصارات', hkSearch:'ابحث عن إجراء...', hkNone:'لا توجد نتائج', hkCleared:'تم مسح كل الاختصارات', hkAny:'مستخدم في: ',
+Object.assign(I18N.ar, { hgStream:'البث', hgMic:'المايك — صوتك في البث', hgDesk:'صوت سطح المكتب', hgAll:'كل الأصوات', hgScene:'المشاهد', hgSrc:'إظهار وإخفاء العناصر', hgView:'العرض', hgSceneGo:'الانتقال إلى المشهد: ', hgSrcTog:'إظهار / إخفاء: ', hkClearAll:'مسح كل الاختصارات', hkSearch:'ابحث عن إجراء...', hkNone:'لا توجد نتائج', hkCleared:'تم مسح كل الاختصارات', hkAny:'مستخدم في: ',
   hkHint:'لكل إجراء اختصار خاص به. اضغط على الخانة ثم اضغط الأزرار التي تريدها (Esc إلغاء · Backspace مسح).', hkNoKey:'بدون اختصار', hkPress:'اضغط الأزرار...',
-  toMicOn:'🎤 المايك مفتوح في البث', toMicOff:'🔇 المايك مكتوم عن البث', toMeOn:'🎧 تسمع مايكك في سماعتك', toMeOff:'🎧 لا تسمع مايكك عندك', toDeskOn:'🖥 صوت سطح المكتب مفتوح في البث', toDeskOff:'🖥 صوت سطح المكتب مكتوم عن البث', toAllOn:'🔊 كل الأصوات مفتوحة في البث', toAllOff:'🔇 كل الأصوات مكتومة عن البث', toVol:'مستوى', noDesk:'أضف مصدر «صوت سطح المكتب» أولاً', toGuides:'خطوط المساعدة', toLock:'تخطيط الصناديق' });
-Object.assign(I18N.en, { hgStream:'Stream', hgMic:'Microphone — your voice on stream', hgMe:'My headphones — what I hear', hgDesk:'Desktop audio', hgAll:'All audio', hgScene:'Scenes', hgSrc:'Show / hide items', hgView:'View', hgSceneGo:'Go to scene: ', hgSrcTog:'Show / hide: ', hkClearAll:'Clear all hotkeys', hkSearch:'Search an action...', hkNone:'No results', hkCleared:'All hotkeys cleared', hkAny:'Used by: ',
+  toMicOn:'🎤 المايك مفتوح في البث', toMicOff:'🔇 المايك مكتوم عن البث', toDeskOn:'🖥 صوت سطح المكتب مفتوح في البث', toDeskOff:'🖥 صوت سطح المكتب مكتوم عن البث', toAllOn:'🔊 كل الأصوات مفتوحة في البث', toAllOff:'🔇 كل الأصوات مكتومة عن البث', toVol:'مستوى', noDesk:'أضف مصدر «صوت سطح المكتب» أولاً', toGuides:'خطوط المساعدة', toLock:'تخطيط الصناديق' });
+Object.assign(I18N.en, { hgStream:'Stream', hgMic:'Microphone — your voice on stream', hgDesk:'Desktop audio', hgAll:'All audio', hgScene:'Scenes', hgSrc:'Show / hide items', hgView:'View', hgSceneGo:'Go to scene: ', hgSrcTog:'Show / hide: ', hkClearAll:'Clear all hotkeys', hkSearch:'Search an action...', hkNone:'No results', hkCleared:'All hotkeys cleared', hkAny:'Used by: ',
   hkHint:'Every action has its own key. Click the box, then press the keys you want (Esc cancels · Backspace clears).', hkNoKey:'No hotkey', hkPress:'Press the keys...',
-  toMicOn:'🎤 Mic is live on stream', toMicOff:'🔇 Mic is muted on stream', toMeOn:'🎧 You hear your mic in your headphones', toMeOff:'🎧 You no longer hear your mic', toDeskOn:'🖥 Desktop audio is live on stream', toDeskOff:'🖥 Desktop audio is muted on stream', toAllOn:'🔊 All audio is live on stream', toAllOff:'🔇 All audio is muted on stream', toVol:'Level', noDesk:'Add a “Desktop audio” source first', toGuides:'Guides', toLock:'Box layout' });
+  toMicOn:'🎤 Mic is live on stream', toMicOff:'🔇 Mic is muted on stream', toDeskOn:'🖥 Desktop audio is live on stream', toDeskOff:'🖥 Desktop audio is muted on stream', toAllOn:'🔊 All audio is live on stream', toAllOff:'🔇 All audio is muted on stream', toVol:'Level', noDesk:'Add a “Desktop audio” source first', toGuides:'Guides', toLock:'Box layout' });
 const HK_BYID = {}; HK_ACTS.forEach(g => g[2].forEach(x => { HK_BYID[x[0]] = x; }));
 const hkTx = (x, i) => lang === 'en' ? x[i + 2] : x[i];   // i: 2=label ar, 3=desc ar (en = +2)
 const hkAllItems = () => S.scenes.flatMap(sc => sc.items.filter(i => i.type !== 'mic' && i.type !== 'deskaudio' && i.type !== 'audio').map(i => ({ it:i, sc })));
@@ -1952,15 +1902,10 @@ window.addEventListener('keydown', e => { // تنفيذ الاختصار وال�
 const avItems = () => S.scenes.flatMap(sc => sc.items.filter(i => i.type === 'audio' || i.type === 'video' || i.type === 'mic' || i.type === 'deskaudio'));
 const itemsOf = ty => S.scenes.flatMap(sc => sc.items.filter(i => i.type === ty));
 function hkSetMuted(list, muted){ list.forEach(i => { i.muted = muted; applyVol(i); }); renderMixer(); persist(); }
-function hkStep(ty, kind, d){
+function hkStep(ty, d){
   const l = itemsOf(ty); if(!l.length){ toast(t(ty === 'mic' ? 'noMic' : 'noDesk')); return; }
-  l.forEach(i => { const v = clamp(Math.round((kind === 's' ? i.vol : lvolOf(i)) + d), 0, kind === 's' ? sMax : lMax(i)); setVol(i, kind, v); });
-  const i0 = l[0]; toast((ty === 'mic' ? '🎤 ' : '🖥 ') + t('toVol') + ' ' + (kind === 's' ? t('streamBar') : t('localBar')) + ': ' + Math.round(kind === 's' ? i0.vol : lvolOf(i0)), 1300);
-}
-function hkMe(on){
-  const l = itemsOf('mic'); if(!l.length){ toast(t('noMic')); return; }
-  l.forEach(i => { i.lmuted = !on; if(on && !(i.lvol > 0)) i.lvol = 60; applyVol(i); });
-  renderMixer(); persist(); toast(t(on ? 'toMeOn' : 'toMeOff'), 1800);
+  l.forEach(i => setVol(i, clamp(Math.round(i.vol + d), 0, sMax)));
+  toast((ty === 'mic' ? '🎤 ' : '🖥 ') + t('toVol') + ': ' + Math.round(l[0].vol), 1300);
 }
 function runAction(a){
   if(a.startsWith('scene:')){ const id = a.slice(6); if(S.scenes.some(s => s.id === id)) switchScene(id); return; }
@@ -1973,14 +1918,12 @@ function runAction(a){
   else if(a === 'stop'){ if(live) stopStream(); else toast(t('notLive')); }
   else if(a === 'toggle'){ if(busy && !live) return; live ? stopStream() : startStream(); }
   else if(a === 'micOn') setMic(true); else if(a === 'micOff') setMic(false); else if(a === 'micToggle') setMic(micMuted());
-  else if(a === 'micUp') hkStep('mic', 's', 5); else if(a === 'micDown') hkStep('mic', 's', -5);
-  else if(a === 'meOn') hkMe(true); else if(a === 'meOff') hkMe(false); else if(a === 'meToggle') hkMe(mics.length > 0 && mics.every(i => i.lmuted || !(i.lvol > 0)));
-  else if(a === 'meUp') hkStep('mic', 'l', 5); else if(a === 'meDown') hkStep('mic', 'l', -5);
+  else if(a === 'micUp') hkStep('mic', 5); else if(a === 'micDown') hkStep('mic', -5);
   else if(a === 'deskOn' || a === 'deskOff' || a === 'deskToggle'){
     if(!desks.length){ toast(t('noDesk')); return; }
     const on = a === 'deskToggle' ? desks.every(i => i.muted) : a === 'deskOn'; hkSetMuted(desks, !on); toast(t(on ? 'toDeskOn' : 'toDeskOff'), 1800);
   }
-  else if(a === 'deskUp') hkStep('deskaudio', 's', 5); else if(a === 'deskDown') hkStep('deskaudio', 's', -5);
+  else if(a === 'deskUp') hkStep('deskaudio', 5); else if(a === 'deskDown') hkStep('deskaudio', -5);
   else if(a === 'allOn' || a === 'allOff' || a === 'allToggle'){
     const l = avItems(); if(!l.length) return;
     const on = a === 'allToggle' ? l.every(i => i.muted) : a === 'allOn'; hkSetMuted(l, !on); toast(t(on ? 'toAllOn' : 'toAllOff'), 1800);
@@ -2006,4 +1949,3 @@ S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.
 enterScene(cur()); setStatus('ready');
 api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();
-refreshSysVol();
