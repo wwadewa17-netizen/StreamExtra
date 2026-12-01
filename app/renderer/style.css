@@ -2472,7 +2472,7 @@ html[data-theme=light] .db-live[data-z=g]{color:#138a4e}html[data-theme=light] .
 /* حجم المربعات: الأربعة بنفس الحجم */
 @media (min-aspect-ratio:1/1) and (min-width:1101px){
 .docks{display:flex!important;gap:10px}
-.docks > .dock,#dkScenes,#dkSources,#dkMixer,#dkSession{flex:1 1 0!important;min-width:0!important;--w:1;width:auto}
+.docks > .dock,#dkScenes,#dkSources,#dkMixer,#dkSession{flex:var(--w,1) 1 0!important;min-width:0!important;width:auto}
 }
 #kkLinkCard .kk-login{width:100%;min-height:52px;margin-top:10px}
 #kkLinkCard .lk-url{display:flex;gap:8px;margin-top:10px}
@@ -2481,3 +2481,37 @@ html[data-theme=light] .db-live[data-z=g]{color:#138a4e}html[data-theme=light] .
 #dkSession .dock-head{gap:6px;overflow:hidden}
 #dkSession .ks-barline{min-width:0;flex-wrap:nowrap;gap:6px}
 #dkSession .ks-clock{white-space:nowrap}
+
+/* ===== v3.6: مقابض التحجيم + شكل احترافي للمربعات ===== */
+.dresz{display:block}
+.docks > .dock:last-child > .dresz{display:none}
+.dock:hover > .dresz::after,.dresz::after{opacity:.35}
+.dresz{inset-inline-end:-8px;width:14px}
+.side-resz{width:12px}
+.side-resz::after{opacity:.4;height:64px}
+.side-resz:hover::after,.dresz:hover::after{background:var(--ac);opacity:1}
+body.dock-sizing,body.dock-sizing *{cursor:ew-resize!important;user-select:none!important}
+.split{height:12px}
+
+.dock{border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.dock-head{height:42px;padding:0 14px;background:linear-gradient(180deg,var(--head),transparent 160%);border-bottom:1px solid var(--line)}
+.dock-head .p-title{font-size:14px;font-weight:800;gap:9px}
+.dock-head .p-title svg{width:18px;height:18px;color:var(--ac-t)}
+.dock .list{padding:8px;gap:6px;background:transparent}
+.scene{padding:9px 12px;border-radius:10px;background:var(--inp);border:1px solid var(--line);border-inline-start:3px solid transparent;transition:background .12s,border-color .12s,transform .12s}
+.scene:hover,.src:hover{background:var(--hov);transform:translateY(-1px)}
+.scene.on,.src.on{background:var(--sel);border-color:var(--ac)}
+.scene .thumb{width:52px;height:30px;border-radius:5px}
+.scene .nm{font-size:14px;font-weight:700}
+.src{padding:8px 10px;border-radius:10px;background:var(--inp);border:1px solid var(--line);border-inline-start:3px solid transparent;gap:9px;font-size:13.5px}
+.dock-foot{height:46px;padding:0 10px;gap:4px}
+.dock-foot .icon-btn{width:34px;height:34px;border-radius:9px}
+.dock-foot .icon-btn svg{width:18px;height:18px}
+#dkSession .kx-cell b{font-size:28px}
+#dkMixer .list{padding:10px}
+.dresz{inset-inline-end:0;width:10px}
+.dresz::after{left:50%}
+.docks > .dock{container-type:inline-size}
+.dock-head .p-title{white-space:nowrap;min-width:0}
+@container (max-width:250px){ .dock-head .tr-quick,.dock-head .scn-chip,.dock-head .ks-clock,.dock-head .kx-test,.dock-head #ksDemo{display:none!important} }
+@container (max-width:170px){ .dock-head .p-title span{display:none} .dock-head .kx-pill{display:none} }

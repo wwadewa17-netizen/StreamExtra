@@ -5,10 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.5",
+  "version": "3.6",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
+      "الإصدار 3.6",
+      "تكبير وتصغير كل شيء بالسحب: عرض شات Kick، عرض لوحة التحكم، ارتفاع المربعات السفلية (المعاينة تتكيّف)، وعرض كل مربع من المشاهد والعناصر والخلاط والجلسة. دبل-كليك على الفاصل = الحجم الافتراضي، والأحجام محفوظة",
+      "المربعات السفلية أكبر وأجمل: عناوين أوضح، بطاقات للمشاهد والعناصر، أزرار أكبر",
+      "الإصدار 3.5 (السابق):",
       "الإصدار 3.5",
       "تبديل أماكن المربعات (المشاهد · العناصر · الخلاط · الجلسة) بالسحب من العنوان فقط: يتبدّل مكانا مربعين بدون تغيير الأحجام، والترتيب يبقى محفوظاً",
       "لوحة التحكم صارت طويلة وواضحة (مؤقت كبير + زر بث كبير + بطاقة حساب Kick + الإعدادات)",
@@ -19,6 +23,10 @@
       "معالج ربط Kick الجديد: لازم تفتح رابط الربط وتوافق على حسابك في Kick (مع زر نسخ الرابط)، ثم تدخل رابط ومفتاح البث. المفتاح يُستخدم لفتح البث فقط ولا يبدأ أي بث قبل إكمال الخطوتين"
     ],
     "en": [
+      "Version 3.6",
+      "Resize everything by dragging: Kick chat width, Controls panel width, bottom panels height (preview adapts), and the width of each of Scenes, Sources, Mixer and Session. Double-click a divider = default size; sizes are remembered",
+      "Bigger, nicer bottom panels: clearer headers, card-style scenes and sources, larger buttons",
+      "Version 3.5 (previous):",
       "Version 3.5",
       "Swap panel positions (Scenes · Sources · Mixer · Session) by dragging a title bar: two panels simply trade places, sizes never change, and the order is remembered",
       "The Controls panel is now tall and clear (big timer + big stream button + Kick account card + Settings)",

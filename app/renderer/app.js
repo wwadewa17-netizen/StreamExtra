@@ -1608,16 +1608,16 @@ let guides = LS.get('se_guides', '0') === '1';
 function applyGuides(){ document.body.classList.toggle('guides', guides); $('guidesBtn').classList.toggle('on', guides); }
 $('guidesBtn').onclick = () => { guides = !guides; LS.set('se_guides', guides ? '1' : '0'); applyGuides(); };
 
-const DOCK_DEF = clamp(Math.round(innerHeight * 0.34), 230, 330); let dockH = parseInt(LS.get('se_dockh2', String(DOCK_DEF)), 10); if(!(dockH >= 140 && dockH <= 700)) dockH = DOCK_DEF;
+const DOCK_DEF = clamp(Math.round(innerHeight * 0.4), 270, 440); let dockH = parseInt(LS.get('se_dockh3', String(DOCK_DEF)), 10); if(!(dockH >= 140 && dockH <= 700)) dockH = DOCK_DEF;
 function applyDock(){ document.documentElement.style.setProperty('--dock-h', dockH + 'px'); }
 (() => {
   const sp = $('split');
   sp.addEventListener('pointerdown', e => {
     e.preventDefault(); const y0 = e.clientY, h0 = dockH; sp.setPointerCapture(e.pointerId); sp.classList.add('drag');
-    sp.onpointermove = ev => { dockH = clamp(h0 - (ev.clientY - y0), 140, Math.max(160, Math.round(innerHeight * 0.6))); applyDock(); };
-    sp.onpointerup = () => { sp.onpointermove = null; sp.onpointerup = null; sp.classList.remove('drag'); LS.set('se_dockh2', String(Math.round(dockH))); };
+    sp.onpointermove = ev => { dockH = clamp(h0 - (ev.clientY - y0), 140, Math.max(160, Math.round(innerHeight * 0.75))); applyDock(); };
+    sp.onpointerup = () => { sp.onpointermove = null; sp.onpointerup = null; sp.classList.remove('drag'); LS.set('se_dockh3', String(Math.round(dockH))); };
   });
-  sp.addEventListener('dblclick', () => { dockH = DOCK_DEF; applyDock(); LS.set('se_dockh2', String(DOCK_DEF)); });
+  sp.addEventListener('dblclick', () => { dockH = DOCK_DEF; applyDock(); LS.set('se_dockh3', String(DOCK_DEF)); });
 })();
 
 /* ===== v3.5: تبديل أماكن المربعات (المشاهد · الجلسة · العناصر · الخلاط) =====
@@ -1653,6 +1653,54 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
         if(tgt){ tgt.classList.remove('swap-target'); const i = order.indexOf(d.id), j = order.indexOf(tgt.id); [order[i], order[j]] = [order[j], order[i]]; LS.set('se_dock_order3', JSON.stringify(order)); apply(); }
       };
       addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+  });
+})();
+
+/* ===== v3.6: تكبير وتصغير كل شيء بالسحب =====
+   - الفاصل بين شات Kick والمعاينة، والفاصل بين المعاينة ولوحة التحكم (عرض الأعمدة)
+   - الفاصل الأفقي بين المعاينة والمربعات السفلية (ارتفاع)
+   - حافة كل مربع من (المشاهد · العناصر · الخلاط · الجلسة) تغيّر عرضه على حساب جاره
+   دبل-كليك على أي فاصل = الحجم الافتراضي. كل شيء محفوظ. */
+(() => {
+  const root = document.documentElement, st = document.querySelector('.studio');
+  const num = (k, d, lo, hi) => { const v = parseFloat(LS.get(k, '')); return v >= lo && v <= hi ? v : d; };
+  const RZ = [
+    { el: 'kickResz', v: '--kick-w', key: 'se_w_kick', def: null, lo: 240, hi: 760, sign: 1 },
+    { el: 'sideResz', v: '--side-w', key: 'se_w_side', def: null, lo: 220, hi: 620, sign: -1 }
+  ];
+  RZ.forEach(r => {
+    const h = document.getElementById(r.el); if(!h) return;
+    const cur = () => parseFloat(getComputedStyle(root).getPropertyValue(r.v)) || 320;
+    const saved = num(r.key, 0, r.lo, r.hi); if(saved) root.style.setProperty(r.v, saved + 'px');
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('drag'); document.body.classList.add('dock-sizing');
+      const x0 = e.clientX, w0 = cur();
+      h.onpointermove = ev => { root.style.setProperty(r.v, clamp(w0 + (ev.clientX - x0) * r.sign, r.lo, Math.min(r.hi, innerWidth * 0.45)) + 'px'); };
+      h.onpointerup = () => { h.onpointermove = h.onpointerup = null; h.classList.remove('drag'); document.body.classList.remove('dock-sizing'); LS.set(r.key, String(Math.round(cur()))); };
+    });
+    h.addEventListener('dblclick', () => { root.style.removeProperty(r.v); LS.set(r.key, ''); });
+  });
+
+  const box = document.querySelector('.docks'); if(!box) return;
+  const IDS = ['dkScenes', 'dkSources', 'dkMixer', 'dkSession'], el = id => document.getElementById(id);
+  let W = {}; try { W = JSON.parse(LS.get('se_dock_w3', '{}')) || {}; } catch(e) {}
+  const wt = id => (W[id] >= .3 && W[id] <= 6) ? W[id] : 1;
+  const paint = () => IDS.forEach(id => el(id).style.setProperty('--w', wt(id)));
+  paint();
+  IDS.forEach(id => {
+    const d = el(id), g = document.createElement('i'); g.className = 'dresz'; d.appendChild(g);
+    g.addEventListener('dblclick', () => { W = {}; LS.set('se_dock_w3', '{}'); paint(); });
+    g.addEventListener('pointerdown', e => {
+      const nx = d.nextElementSibling; if(!nx || !IDS.includes(nx.id)) return;
+      e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); document.body.classList.add('dock-sizing');
+      const sign = getComputedStyle(box).direction === 'rtl' ? -1 : 1, x0 = e.clientX;
+      const wa = d.getBoundingClientRect().width, wb = nx.getBoundingClientRect().width, a0 = wt(d.id), b0 = wt(nx.id), k = (a0 + b0) / (wa + wb), MIN = 110;
+      g.onpointermove = ev => {
+        const dx = clamp((ev.clientX - x0) * sign, MIN - wa, wb - MIN);
+        W[d.id] = +((wa + dx) * k).toFixed(3); W[nx.id] = +((wb - dx) * k).toFixed(3); paint();
+      };
+      g.onpointerup = () => { g.onpointermove = g.onpointerup = null; g.classList.remove('drag'); document.body.classList.remove('dock-sizing'); LS.set('se_dock_w3', JSON.stringify(W)); };
     });
   });
 })();

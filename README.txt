@@ -49,6 +49,12 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.6
+----
+- Version 3.6.
+- Everything is resizable by dragging dividers (Kick chat width, Controls width, bottom panels height, each bottom panel's width). Double-click a divider = default. Saved: se_w_kick, se_w_side, se_dockh3, se_dock_w3.
+- Bigger, more polished Scenes / Sources / Mixer / Session panels.
+
 v3.5
 ----
 - Version 3.5.
