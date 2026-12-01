@@ -66,7 +66,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <button data-kt="chat" type="button" class="on" data-tt="kTabChat"><i data-ic="chat"></i><span data-i="kTabChat"></span></button>
         <button data-kt="activity" type="button" data-tt="kTabActivity"><i data-ic="heart"></i><span data-i="kTabActivity"></span></button>
         <button data-kt="mod" type="button" data-tt="kTabMod"><i data-ic="shield"></i><span data-i="kTabMod"></span></button>
-        <button data-kt="channel" type="button" data-tt="kTabChannel"><i data-ic="sliders"></i><span data-i="kTabChannel"></span></button>
         <button data-kt="info" type="button" data-tt="kTabInfo"><i data-ic="info"></i><span data-i="kTabInfoS"></span></button>
       </nav>
 
@@ -262,21 +261,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
       </div>
     </section>
 
-    <section class="dock" id="dkSession">
-      <div class="dock-head">
-        <span class="p-title"><i data-ic="activity"></i><span data-i="kTabSession"></span></span>
-        <span class="ks-barline"><b class="kx-pill" id="kxStatus">–</b><span class="kx-test" id="ksTestTag" hidden></span><span class="ks-clock"><i data-ic="clock"></i><span class="ks-time" id="kxTime" dir="ltr">–</span></span></span>
-        <button class="icon-btn" id="ksDemo" type="button" data-tt="kdmStart"><i data-ic="play"></i><span id="ksDemoT" hidden></span></button>
-      </div>
-      <div class="k-pane" id="kpSession">
-        <div class="ks-simple">
-          <div class="kx-cell" data-c="view"><div class="kx-ch"><i data-ic="eye"></i><small data-i="kxViewers"></small></div><b id="kxViewers">–</b><em id="ksViewersD"></em></div>
-          <div class="kx-cell" data-c="fol"><div class="kx-ch"><i data-ic="users"></i><small data-i="kxFollowers"></small></div><b id="kxFollowers">–</b><em id="ksFolD"></em></div>
-          <div class="kx-cell" data-c="sub"><div class="kx-ch"><i data-ic="star"></i><small data-i="kxSubs"></small></div><b id="kxSubs">–</b><em id="ksSubsD"></em></div>
-          <div class="kx-cell" data-c="peak"><div class="kx-ch"><i data-ic="activity"></i><small data-i="ksPeak"></small></div><b id="ksPeak">–</b></div>
-        </div>
-      </div>
-    </section>
+    
 
     <section class="dock" id="dkSources">
       <div class="dock-head"><span class="p-title"><i data-ic="layers"></i><span data-i="sources"></span></span></div>
@@ -310,11 +295,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <div class="cp-timer"><b id="cpTimer">00:00:00</b><small id="cpStatus"></small></div>
           <button id="go"></button>
         </div>
-        <div class="cp-sec2" data-i="kTabSession"></div>
-        <div class="cp-stats">
-          <div class="cp-stat"><i data-ic="eye"></i><b id="cpViews">–</b><small data-i="kxViewers"></small></div>
-          <div class="cp-stat"><i data-ic="users"></i><b id="cpFol">–</b><small data-i="kxFollowers"></small></div>
-        </div>
         <div class="cp-sec2" data-i="cpKickSec"></div>
         <div class="cp-list">
           <div class="cp-row" id="cpRowLink"><span class="cp-rd"></span><span class="cp-rl" data-i="cpRowLink"></span><b id="cpRowLinkV">–</b></div>
@@ -325,6 +305,22 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <button class="cbtn" id="openSettings"><i data-ic="settings"></i><span data-i="settings"></span></button>
       </div>
     </aside>
+    <div class="side-split" id="sideSplit" role="separator" aria-orientation="horizontal"></div>
+    <section class="dock" id="dkSession">
+      <div class="dock-head">
+        <span class="p-title"><i data-ic="activity"></i><span data-i="kTabSession"></span></span>
+        <span class="ks-barline"><b class="kx-pill" id="kxStatus">–</b><span class="kx-test" id="ksTestTag" hidden></span><span class="ks-clock"><i data-ic="clock"></i><span class="ks-time" id="kxTime" dir="ltr">–</span></span></span>
+        <button class="icon-btn" id="ksDemo" type="button" data-tt="kdmStart"><i data-ic="play"></i><span id="ksDemoT" hidden></span></button>
+      </div>
+      <div class="k-pane" id="kpSession">
+        <div class="ks-simple">
+          <div class="kx-cell" data-c="view"><div class="kx-ch"><i data-ic="eye"></i><small data-i="kxViewers"></small></div><b id="kxViewers">–</b><em id="ksViewersD"></em></div>
+          <div class="kx-cell" data-c="fol"><div class="kx-ch"><i data-ic="users"></i><small data-i="kxFollowers"></small></div><b id="kxFollowers">–</b><em id="ksFolD"></em></div>
+          <div class="kx-cell" data-c="sub"><div class="kx-ch"><i data-ic="star"></i><small data-i="kxSubs"></small></div><b id="kxSubs">–</b><em id="ksSubsD"></em></div>
+          <div class="kx-cell" data-c="peak"><div class="kx-ch"><i data-ic="activity"></i><small data-i="ksPeak"></small></div><b id="ksPeak">–</b></div>
+        </div>
+      </div>
+    </section>
   </aside>
 </main>
 

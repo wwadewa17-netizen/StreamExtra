@@ -1047,7 +1047,17 @@ body{color:${txt}!important}
   $('kSecEye').onclick = () => { const k = $('kClientSecret'); k.type = k.type === 'password' ? 'text' : 'password'; };
   $('kOpenDev').onclick = () => api.kickOpenDev();
   /* v3.4: معالج الربط (linkgate.js) ينادي هذي بعد نجاح الربط لتحديث الشات والإحصائيات */
-  window.KLinked = async () => { try{ K.cfg = await api.kickConfig(); fillKick(); paintInfo(); startAll(); }catch(e){} };
+  window.KLinked = async () => {
+    try{
+      /* v3.7: تغيير الحساب = تفريغ كل شيء قديم (شات، سجل، إحصائيات، نشاط، جلسة) ثم تحميل الحساب الجديد */
+      stopAll(); K.log = []; K.logSlug = ''; try{ LS.set(LOG_KEY, ''); }catch(e){}
+      K.seen.clear(); K.stats = null; K.room = 0; K.chan = 0; K.wl = false; K.wu = null; K.pending = []; K.newCount = 0;
+      chatEl().innerHTML = '';
+      K.cfg = await api.kickConfig();
+      if(window.KX) KX.reset();
+      fillKick(); paintInfo(); paintStats(); renderEnabled(); startAll();
+    }catch(e){}
+  };
   /* v2.5: خانة اسم القناة حُذفت — القناة تُؤخذ تلقائياً من حساب Kick المسجَّل دخوله */
   $('kConnectBtn').onclick = async () => {
     if(K.busy) return;

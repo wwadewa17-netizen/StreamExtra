@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.6",
+  "version": "3.7",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
+      "الإصدار 3.7",
+      "قائمة الجلسة صارت تحت لوحة التحكم في العمود الأيمن (نص للتحكم ونص للجلسة) مع فاصل لتغيير النسبة",
+      "حُذفت صفحة «القناة» من لوحة Kick",
+      "عند تغيير حساب Kick: يُفرَّغ الشات والنشاط والجلسة والإحصائيات القديمة ويُحمَّل حساب Kick الجديد وقناته مباشرة",
+      "الإصدار 3.6 (السابق):",
       "الإصدار 3.6",
       "تكبير وتصغير كل شيء بالسحب: عرض شات Kick، عرض لوحة التحكم، ارتفاع المربعات السفلية (المعاينة تتكيّف)، وعرض كل مربع من المشاهد والعناصر والخلاط والجلسة. دبل-كليك على الفاصل = الحجم الافتراضي، والأحجام محفوظة",
       "المربعات السفلية أكبر وأجمل: عناوين أوضح، بطاقات للمشاهد والعناصر، أزرار أكبر",
@@ -23,6 +28,11 @@
       "معالج ربط Kick الجديد: لازم تفتح رابط الربط وتوافق على حسابك في Kick (مع زر نسخ الرابط)، ثم تدخل رابط ومفتاح البث. المفتاح يُستخدم لفتح البث فقط ولا يبدأ أي بث قبل إكمال الخطوتين"
     ],
     "en": [
+      "Version 3.7",
+      "The Session panel now sits under the Controls panel in the right column (half controls, half session) with a divider to change the ratio",
+      "The “Channel” page was removed from the Kick panel",
+      "Switching Kick account now clears the old chat, activity, session and stats and loads the new account and its channel right away",
+      "Version 3.6 (previous):",
       "Version 3.6",
       "Resize everything by dragging: Kick chat width, Controls panel width, bottom panels height (preview adapts), and the width of each of Scenes, Sources, Mixer and Session. Double-click a divider = default size; sizes are remembered",
       "Bigger, nicer bottom panels: clearer headers, card-style scenes and sources, larger buttons",

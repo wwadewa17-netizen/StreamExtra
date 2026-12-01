@@ -670,7 +670,13 @@ async function kickConnect() {
     const c = ch && ch.data && ch.data[0];
     kick.user = { id: (u && u.user_id) || (c && c.broadcaster_user_id) || null, name: (u && u.name) || '', slug: (c && c.slug) || '' };
     kick.web = {};
-    if (!parseSlug(kick.channel) && kick.user.slug) kick.channel = kick.user.slug;      // قناتك تنحط تلقائياً بعد الربط
+    /* v3.7: عند تغيير الحساب تصير القناة = قناة الحساب الجديد، ويُمسح كل ما يخص الحساب القديم */
+    if (kick.user.slug) kick.channel = kick.user.slug;
+    kick.chatroomManual = '';
+    offCache = { slug: '', data: null }; offBackoff = 0; statsFlight = null;
+    try { avatarCache.clear(); } catch (e) {}
+    try { bridgeStop(); } catch (e) {}
+    try { dashCloseAll(); dash.slug = ''; dash.tab = ''; } catch (e) {}
     saveKick();
     webMe = null; webMeAt = 0;
     return { ok: true, config: kickPublic() };

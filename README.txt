@@ -49,6 +49,12 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.7
+----
+- Version 3.7.
+- Session panel moved under the Controls panel (right column, half/half, resizable divider). Channel page removed from the Kick panel.
+- Switching Kick account fully refreshes the Kick panel (chat, log, activity, session, stats, channel).
+
 v3.6
 ----
 - Version 3.6.

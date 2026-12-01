@@ -2515,3 +2515,23 @@ body.dock-sizing,body.dock-sizing *{cursor:ew-resize!important;user-select:none!
 .dock-head .p-title{white-space:nowrap;min-width:0}
 @container (max-width:250px){ .dock-head .tr-quick,.dock-head .scn-chip,.dock-head .ks-clock,.dock-head .kx-test,.dock-head #ksDemo{display:none!important} }
 @container (max-width:170px){ .dock-head .p-title span{display:none} .dock-head .kx-pill{display:none} }
+
+/* ===== v3.7 ===== */
+#kpChannel{display:none!important}
+#dkKick .k-tabs.k-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.work-side{gap:0!important}
+.work-side .ctrl-panel{flex:.5 1 0;min-height:140px}
+.work-side #dkSession{flex:.5 1 0!important;min-height:140px;min-width:0!important;width:auto}
+.work-side #dkSession .dock-head{cursor:default}
+.side-split{flex:none;height:12px;position:relative;cursor:ns-resize;touch-action:none;z-index:5}
+.side-split::after{content:"";position:absolute;left:50%;top:50%;width:64px;height:4px;margin:-2px 0 0 -32px;border-radius:4px;background:var(--line2);opacity:.45;transition:.15s}
+.side-split:hover::after,.side-split.drag::after{opacity:1;background:var(--ac)}
+body.dock-sizing-v,body.dock-sizing-v *{cursor:ns-resize!important;user-select:none!important}
+.work-side .ctrl-panel .cp-body{padding:12px;gap:10px}
+.ctrl-panel .cp-top .cp-timer{padding:10px}
+.ctrl-panel .cp-top .cp-timer b{font-size:34px}
+.ctrl-panel .cp-top #go{min-height:64px;font-size:19px}
+.ctrl-panel .cbtn{min-height:46px}
+#dkSession #kpSession{padding:8px}
+#dkSession .ks-simple{height:100%;gap:8px}
+@media (max-aspect-ratio:1/1),(max-width:1100px){ .side-split{display:none} }

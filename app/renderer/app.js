@@ -1623,10 +1623,10 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
 /* ===== v3.5: تبديل أماكن المربعات (المشاهد · الجلسة · العناصر · الخلاط) =====
    اسحب عنوان أي مربع وأفلته على مربع ثاني: يتبدّل مكانهما فقط (لا تغيير في الأحجام). الترتيب محفوظ. */
 (() => {
-  const DEF = ['dkScenes', 'dkSession', 'dkSources', 'dkMixer'], box = document.querySelector('.docks'); if(!box) return;
+  const DEF = ['dkScenes', 'dkSources', 'dkMixer'], box = document.querySelector('.docks'); if(!box) return;
   const el = id => document.getElementById(id);
   let order = DEF.slice();
-  try { const s = JSON.parse(LS.get('se_dock_order3', 'null')); if(Array.isArray(s) && s.length === 4 && DEF.every(x => s.includes(x))) order = s; } catch(e) {}
+  try { const s = JSON.parse(LS.get('se_dock_order4', 'null')); if(Array.isArray(s) && s.length === DEF.length && DEF.every(x => s.includes(x))) order = s; } catch(e) {}
   function apply(){
     DEF.forEach(id => { el(id).style.gridArea = ''; });
     const grid = getComputedStyle(box).display === 'grid';
@@ -1650,7 +1650,7 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
         removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         if(!on) return;
         d.classList.remove('dragging'); d.style.transform = ''; d.style.pointerEvents = ''; document.body.classList.remove('dock-moving');
-        if(tgt){ tgt.classList.remove('swap-target'); const i = order.indexOf(d.id), j = order.indexOf(tgt.id); [order[i], order[j]] = [order[j], order[i]]; LS.set('se_dock_order3', JSON.stringify(order)); apply(); }
+        if(tgt){ tgt.classList.remove('swap-target'); const i = order.indexOf(d.id), j = order.indexOf(tgt.id); [order[i], order[j]] = [order[j], order[i]]; LS.set('se_dock_order4', JSON.stringify(order)); apply(); }
       };
       addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
@@ -1682,15 +1682,29 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
     h.addEventListener('dblclick', () => { root.style.removeProperty(r.v); LS.set(r.key, ''); });
   });
 
+  /* v3.7: لوحة التحكم (فوق) + الجلسة (تحت): فاصل أفقي لتغيير نسبة الارتفاع */
+  { const sp = document.getElementById('sideSplit'), cp = document.getElementById('ctrlPanel'), ss = document.getElementById('dkSession'), side = document.getElementById('workSide');
+    if(sp && cp && ss && side){
+      let r = parseFloat(LS.get('se_side_split', '0.5')); if(!(r >= .2 && r <= .8)) r = .5;
+      const paint = () => { cp.style.flex = r + ' 1 0'; ss.style.flex = (1 - r) + ' 1 0'; };
+      paint();
+      sp.addEventListener('pointerdown', e => {
+        e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('dock-sizing-v');
+        const y0 = e.clientY, r0 = r, tot = cp.getBoundingClientRect().height + ss.getBoundingClientRect().height;
+        sp.onpointermove = ev => { r = clamp(r0 + (ev.clientY - y0) / tot, .2, .8); paint(); };
+        sp.onpointerup = () => { sp.onpointermove = sp.onpointerup = null; sp.classList.remove('drag'); document.body.classList.remove('dock-sizing-v'); LS.set('se_side_split', String(r.toFixed(3))); };
+      });
+      sp.addEventListener('dblclick', () => { r = .5; paint(); LS.set('se_side_split', '0.5'); });
+    } }
   const box = document.querySelector('.docks'); if(!box) return;
-  const IDS = ['dkScenes', 'dkSources', 'dkMixer', 'dkSession'], el = id => document.getElementById(id);
-  let W = {}; try { W = JSON.parse(LS.get('se_dock_w3', '{}')) || {}; } catch(e) {}
+  const IDS = ['dkScenes', 'dkSources', 'dkMixer'], el = id => document.getElementById(id);
+  let W = {}; try { W = JSON.parse(LS.get('se_dock_w4', '{}')) || {}; } catch(e) {}
   const wt = id => (W[id] >= .3 && W[id] <= 6) ? W[id] : 1;
   const paint = () => IDS.forEach(id => el(id).style.setProperty('--w', wt(id)));
   paint();
   IDS.forEach(id => {
     const d = el(id), g = document.createElement('i'); g.className = 'dresz'; d.appendChild(g);
-    g.addEventListener('dblclick', () => { W = {}; LS.set('se_dock_w3', '{}'); paint(); });
+    g.addEventListener('dblclick', () => { W = {}; LS.set('se_dock_w4', '{}'); paint(); });
     g.addEventListener('pointerdown', e => {
       const nx = d.nextElementSibling; if(!nx || !IDS.includes(nx.id)) return;
       e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); document.body.classList.add('dock-sizing');
@@ -1700,7 +1714,7 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
         const dx = clamp((ev.clientX - x0) * sign, MIN - wa, wb - MIN);
         W[d.id] = +((wa + dx) * k).toFixed(3); W[nx.id] = +((wb - dx) * k).toFixed(3); paint();
       };
-      g.onpointerup = () => { g.onpointermove = g.onpointerup = null; g.classList.remove('drag'); document.body.classList.remove('dock-sizing'); LS.set('se_dock_w3', JSON.stringify(W)); };
+      g.onpointerup = () => { g.onpointermove = g.onpointerup = null; g.classList.remove('drag'); document.body.classList.remove('dock-sizing'); LS.set('se_dock_w4', JSON.stringify(W)); };
     });
   });
 })();
