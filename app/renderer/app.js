@@ -1720,6 +1720,8 @@ function cleanup(){
 }
 
 async function startStream(){
+  /* v3.4: لازم يكون حساب Kick مربوط + مفتاح البث موجود قبل أي بث — وإلا ينفتح معالج الربط */
+  if(window.LinkGate && !(await LinkGate.ready())){ LinkGate.open(); return; }
   if(!settings.kickUrl || !settings.kickKey){
     toast(t('setKickFirst')); openSettings('streaming'); return;
   }
@@ -1837,8 +1839,7 @@ const HK_ACTS = [
     ['next', 'down', 'المشهد التالي', 'ينتقل للمشهد بعده', 'Next scene', 'Goes to the following scene'],
     ['prev', 'up', 'المشهد السابق', 'يرجع للمشهد قبله', 'Previous scene', 'Goes to the previous scene']]],
   ['hgView', 'grid', [
-    ['guides', 'grid', 'إظهار / إخفاء خطوط المساعدة', 'خطوط التنسيق في المعاينة', 'Show / hide guides', 'Alignment guides in the preview'],
-    ['lockLayout', 'lock', 'قفل / فتح تخطيط الصناديق', 'يمنع تحريك الصناديق بالغلط', 'Lock / unlock box layout', 'Prevents accidental moves']]]
+    ['guides', 'grid', 'إظهار / إخفاء خطوط المساعدة', 'خطوط التنسيق في المعاينة', 'Show / hide guides', 'Alignment guides in the preview']]]
 ];
 Object.assign(I18N.ar, { hkBasic:'الأساسية', hkBasicS:'الاختصارات اللي بتحتاجها أثناء البث', hkMore:'إجراءات إضافية', hkMoreS:'تشغيل وإيقاف منفصل، مستويات الصوت، المشاهد المباشرة، إظهار العناصر', hgStream:'البث', hgMic:'المايك — صوتك في البث', hgDesk:'صوت سطح المكتب', hgAll:'كل الأصوات', hgScene:'المشاهد', hgSrc:'إظهار وإخفاء العناصر', hgView:'العرض', hgSceneGo:'الانتقال إلى المشهد: ', hgSrcTog:'إظهار / إخفاء: ', hkClearAll:'مسح كل الاختصارات', hkSearch:'ابحث عن إجراء...', hkNone:'لا توجد نتائج', hkCleared:'تم مسح كل الاختصارات', hkAny:'مستخدم في: ',
   hkHint:'لكل إجراء اختصار خاص به. اضغط على الخانة ثم اضغط الأزرار التي تريدها (Esc إلغاء · Backspace مسح).', hkNoKey:'بدون اختصار', hkPress:'اضغط الأزرار...',
@@ -1943,7 +1944,6 @@ function runAction(a){
   }
   else if(a === 'next' || a === 'prev'){ const n = S.scenes.length, i = S.scenes.indexOf(cur()); switchScene(S.scenes[(i + (a === 'next' ? 1 : -1) + n) % n].id); }
   else if(a === 'guides'){ guides = !guides; LS.set('se_guides', guides ? '1' : '0'); applyGuides(); toast('📐 ' + t('toGuides') + ': ' + (guides ? 'ON' : 'OFF'), 1300); }
-  else if(a === 'lockLayout'){ const b = $('layoutLock'); if(b){ b.click(); toast('🔒 ' + t('toLock') + ': ' + (document.body.classList.contains('dock-locked') ? 'ON' : 'OFF'), 1300); } }
 }
 function fireHotkey(id){
   const now = Date.now(); if(lastFire.id === id && now - lastFire.ts < 250) return; lastFire = { id, ts:now };

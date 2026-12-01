@@ -1046,6 +1046,8 @@ body{color:${txt}!important}
   ['kClientId', 'kClientSecret'].forEach(id => $(id).addEventListener('input', () => { try{ setConn(); }catch(e){} }));
   $('kSecEye').onclick = () => { const k = $('kClientSecret'); k.type = k.type === 'password' ? 'text' : 'password'; };
   $('kOpenDev').onclick = () => api.kickOpenDev();
+  /* v3.4: معالج الربط (linkgate.js) ينادي هذي بعد نجاح الربط لتحديث الشات والإحصائيات */
+  window.KLinked = async () => { try{ K.cfg = await api.kickConfig(); fillKick(); paintInfo(); startAll(); }catch(e){} };
   /* v2.5: خانة اسم القناة حُذفت — القناة تُؤخذ تلقائياً من حساب Kick المسجَّل دخوله */
   $('kConnectBtn').onclick = async () => {
     if(K.busy) return;

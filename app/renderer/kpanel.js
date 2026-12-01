@@ -689,6 +689,7 @@
     if (code === 'webLogin') chatNote(t('kcErrLogin'), 'dashboard');
     else if (code === 'webForbidden') chatNote(t('kcErrForbidden'), 'dashboard');
     else if (code === 'webRejected') chatNote(t('kcErrRejected', { s: r.status || '?' }), 'dashboard');
+    else if (code === 'notApplied') chatNote(t('kcNotApplied'), 'dashboard');
     else if (code === 'noOwn') chatNote(t('kcNeedLink'), '');
     else chatNote(t('kcErrWeb'), '');
   }
@@ -702,7 +703,7 @@
     const full = effective();
     chain = chain.then(async () => {
       let r; try { r = await api.kickSetChat({ patch: full }); } catch (e) { r = { ok: false, code: 'fail' }; }
-      if (r && r.ok) { chatNote(''); [1500, 5000].forEach(ms => setTimeout(() => { try { if (X.ctx && X.ctx.refresh) X.ctx.refresh(true); } catch (e) {} }, ms)); return; }
+      if (r && r.ok) { chatNote(''); Object.keys(patch).forEach(k => { if (CS.pend[k]) CS.pend[k].until = Date.now() + 25000; }); [1500, 5000, 12000].forEach(ms => setTimeout(() => { try { if (X.ctx && X.ctx.refresh) X.ctx.refresh(true); } catch (e) {} }, ms)); return; }
       Object.keys(patch).forEach(k => { delete CS.pend[k]; });
       CS.warned = true; paintChannel(); chatErr(r);
     });

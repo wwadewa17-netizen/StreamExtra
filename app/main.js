@@ -573,7 +573,7 @@ async function kickApi(method, pathAndQuery, body, retried) {
 }
 
 /* ---- تسجيل الدخول: متصفح النظام + سيرفر محلي يستقبل الكود ---- */
-let authBusy = false;
+let authBusy = false, linkCancel = null;
 function waitForCode(redirect, state) {
   let cancelFn = null;
   const pr = new Promise((resolve, reject) => {
@@ -620,6 +620,8 @@ async function kickAuthFlow(redirect, scope) {
   }).toString();
   const codeP = waitForCode(redirect, state);
   codeP.catch(() => {});
+  linkCancel = codeP.cancel;
+  try { send('kick:linkUrl', authUrl); } catch (e) {}
   /* v1.3.0: الربط يفتح في متصفح النظام (حيث دخولك العادي بـ Google أو Kick يشتغل صح)، والكود يرجع لسيرفر محلي مؤقت.
      ما عاد في أي نافذة تسجيل دخول داخل البرنامج. */
   await openInChrome(authUrl);
@@ -664,7 +666,7 @@ async function kickConnect() {
     return { ok: true, config: kickPublic() };
   } catch (e) {
     return { ok: false, error: e.message || 'FAIL' };
-  } finally { authBusy = false; }
+  } finally { authBusy = false; linkCancel = null; }
 }
 
 /* ---- بيانات الموقع (المتابعين + رقم غرفة الشات): net.fetch أولاً، ولو كلاودفلير منعتنا ننتقل لنافذة مخفية ---- */
@@ -881,7 +883,7 @@ async function kickStats(force) {
   }
   // الموقع: المتابعين + إعدادات الشات + رقم الغرفة. ثقيلة كل ~45 ثانية، وخفيفة كل ~2 ثانية
   const cached = kick.web && kick.web[slug];
-  if (cached) { out.chatroomId = cached.chatroomId; out.channelId = cached.channelId; out.followers = cached.followers; out.userId = out.userId || cached.userId; out.chat = cached.chat || null; if (!out.language) out.language = cached.language || ''; }
+  if (cached) { out.chatroomId = cached.chatroomId; out.channelId = cached.channelId; out.followers = cached.followers; out.userId = out.userId || cached.userId; out.chat = applyChatOverride(slug, cached.chat || null); if (!out.language) out.language = cached.language || ''; }
   const heavy = force || !cached || lastWeb.slug !== slug || Date.now() - lastWeb.at > 45000;
   let w = null;
   if (heavy) {
@@ -895,6 +897,7 @@ async function kickStats(force) {
     out.web = true;
     const cr = w.chatroom || {};
     const nc = normChat(cr); if (nc) out.chat = nc;
+    out.chat = applyChatOverride(slug, out.chat);
     if (w.livestream && typeof w.livestream === 'object' && !out.language) out.language = w.livestream.language || '';
     const fc = parseInt(w.followers_count != null ? w.followers_count : (w.followersCount != null ? w.followersCount : ''), 10);
     out.chatroomId = (w.chatroom && w.chatroom.id) || out.chatroomId;
@@ -931,6 +934,9 @@ ipcMain.handle('kick:save', (_e, c) => {
   return kickPublic();
 });
 ipcMain.handle('kick:connect', () => kickConnect());
+/* v3.4: معالج الربط — إلغاء الانتظار + حالة الربط (الرابط نفسه يُرسل للواجهة عبر kick:linkUrl عشان زر «نسخ الرابط») */
+ipcMain.handle('kick:linkCancel', () => { try { if (linkCancel) linkCancel(); } catch (e) {} return { ok: true }; });
+ipcMain.handle('kick:linkState', () => { const c = kickPublic(); return { hasApp: c.hasApp, connected: c.connected, user: c.user, busy: authBusy }; });
 ipcMain.handle('kick:disconnect', async () => {
   try {
     if (kick.tokens && kick.tokens.access_token) {
@@ -1128,10 +1134,40 @@ async function webCalls(tag, slug, calls) {
 const ownSlugNow = () => ((kick.user && kick.user.slug) || '').toLowerCase();
 /* قناتك أنت (التوقعات لقناتك فقط): الربط الرسمي ← حساب موقع Kick المسجّل ← اسم القناة */
 const myChannelSlug = () => ownSlugNow() || String((webMe && webMe.slug) || '').toLowerCase() || parseSlug(kick.channel) || '';
+/* v3.4: قراءة طازجة لإعدادات الشات (بدون كاش) + تثبيت مؤقت للقيم المطلوبة حتى لا ترجع القراءات القديمة الخيار لوضعه السابق */
+const chatOv = {};
+const CHAT_KEYS = ['slow', 'followers', 'subs', 'emotes', 'account', 'bot'];
+async function freshChat(slug) {
+  try {
+    const v2 = 'https://kick.com/api/v2/channels/' + slug, ts = Date.now();
+    const r = await webCalls('chatread', slug, [
+      { m: 'GET', u: v2 + '/chatroom?_=' + ts },
+      { m: 'GET', u: v2 + '?_=' + ts }
+    ]);
+    if (!r.ok || !r.data) return null;
+    const d = r.data; return normChat(d.chatroom || d.data || d);
+  } catch (e) { return null; }
+}
+function chatDiff(s, cur) {
+  if (!cur) return CHAT_KEYS.filter((k) => s[k]).concat([]);
+  const ks = [];
+  CHAT_KEYS.forEach((k) => { if (!!s[k] !== !!cur[k]) ks.push(k); });
+  if (s.slow && s.interval !== cur.interval) ks.push('interval');
+  if (s.followers && s.followMin !== cur.followMin) ks.push('followMin');
+  if (s.account && s.accountMin !== cur.accountMin) ks.push('accountMin');
+  return ks;
+}
+function applyChatOverride(slug, chat) {
+  const o = chatOv[slug]; if (!o || !chat) return chat;
+  if (Date.now() > o.until) { delete chatOv[slug]; return chat; }
+  if (o.keys.every((k) => chat[k] === o.s[k])) { delete chatOv[slug]; return chat; }
+  const out = Object.assign({}, chat); o.keys.forEach((k) => { out[k] = o.s[k]; }); return out;
+}
 ipcMain.handle('kick:setChat', async (_e, req) => {
   try {
     const slug = ownSlugNow() || parseSlug(kick.channel); if (!slug) return { ok: false, code: 'noOwn' };
-    const cur = (kick.web && kick.web[slug] && kick.web[slug].chat) || {};
+    const fresh = await freshChat(slug);
+    const cur = fresh || (kick.web && kick.web[slug] && kick.web[slug].chat) || {};
     const s = Object.assign({ slow: false, interval: 5, followers: false, followMin: 0, subs: false, emotes: false, account: false, accountMin: 0, bot: false }, cur, (req && req.patch) || {});
     const I = (v, a, b, d) => { const n = parseInt(v, 10); return isNaN(n) ? d : Math.max(a, Math.min(b, n)); };
     s.interval = I(s.interval, 1, 300, 5); s.followMin = I(s.followMin, 0, 43200, 0); s.accountMin = I(s.accountMin, 0, 43200, 0);
@@ -1157,7 +1193,15 @@ ipcMain.handle('kick:setChat', async (_e, req) => {
     if (chg('followers') || (s.followers && s.followMin !== cur.followMin)) cmds.push(['followonly', s.followers ? 'on' + (s.followMin ? ' ' + s.followMin : '') : 'off']);
     if (chg('subs')) cmds.push(['subonly', s.subs ? 'on' : 'off']);
     if (chg('emotes')) cmds.push(['emoteonly', s.emotes ? 'on' : 'off']);
+    const changed = chatDiff(s, cur);
+    if (!changed.length) return { ok: true, state: s, same: true };
     const onlyCmdKeys = !(chg('account') || chg('bot') || (s.account && s.accountMin !== cur.accountMin));
+    const verify = async () => {
+      await new Promise((res) => setTimeout(res, 700));
+      const f = await freshChat(slug);
+      if (!f) return null;                       // ما قدرنا نتحقق: نثق بردّ Kick
+      return changed.every((k) => f[k] === s[k]);
+    };
     let r = null;
     if (cmds.length && onlyCmdKeys) {
       let allOk = true;
@@ -1169,10 +1213,16 @@ ipcMain.handle('kick:setChat', async (_e, req) => {
         ]);
         if (!rc.ok) { allOk = false; break; }
       }
-      if (allOk) r = { ok: true };
+      if (allOk) { const v = await verify(); if (v !== false) r = { ok: true }; }
     }
-    if (!r) r = await webCalls('chat', slug, calls);
-    if (r.ok) { kick.web = kick.web || {}; kick.web[slug] = Object.assign({}, kick.web[slug] || {}, { chat: s }); }
+    if (!r) {
+      r = await webCalls('chat', slug, calls);
+      if (r.ok) { const v = await verify(); if (v === false) r = { ok: false, code: 'notApplied' }; }
+    }
+    if (r.ok) {
+      kick.web = kick.web || {}; kick.web[slug] = Object.assign({}, kick.web[slug] || {}, { chat: s });
+      chatOv[slug] = { s, keys: changed, until: Date.now() + 25000 };
+    }
     return Object.assign({ state: s }, r);
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
 });

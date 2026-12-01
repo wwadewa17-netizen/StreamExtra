@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.4
+----
+- Version 3.4.
+- Free layout system removed completely (no drag/resize of panels, no reset/lock buttons). layout.js deleted; the fixed v3.2 layout is back.
+- Channel actions fix: options like "Followers only" no longer flip back to off. After each change the app re-reads Kick with a no-cache request, verifies it, and holds the requested state for 25s so stale reads can't undo it. If Kick really refuses, a clear message is shown.
+- Kick link wizard (app\renderer\linkgate.js): going live now requires (1) opening the link and approving your Kick account (official OAuth, link can be copied) and (2) entering the stream URL + key (used only to start the stream, stored on this device). Needs Client ID / Secret in app\kick-app.json.
+
 v3.3
 ----
 - Version 3.3.

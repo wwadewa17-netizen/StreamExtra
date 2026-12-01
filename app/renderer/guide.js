@@ -158,8 +158,7 @@
         { t:L('أنشئ مشاهد', 'Create scenes'), d:L('اضغط «+» تحت «المشاهد». مثال: «لعب»، «دردشة»، «سأعود قريباً».', 'Press “+” under “Scenes”. Example: “Gameplay”, “Just chat”, “Be right back”.') },
         { t:L('أضف العناصر', 'Add sources'), d:L('«+» تحت «العناصر» ثم اختر النوع. المايك وصوت الجهاز ينتقلوا تلقائياً للمشاهد الجديدة.', '“+” under “Sources”, then pick the type. Your mic and desktop audio carry over to new scenes automatically.') },
         { t:L('رتّب الطبقات', 'Order the layers'), d:L('الأسهم تحت قائمة العناصر ترفع العنصر لقدّام أو ترجعه لورا. العين تخفي وتظهر العنصر.', 'The arrows under the Sources list move an item forward or back. The eye shows or hides it.') },
-        { t:L('اضبط الخصائص', 'Tune properties'), d:L('زر «الخصائص» يفتح لوحة جانبية للحجم والموضع والفلاتر وربط صوت بالعنصر.', 'The “Properties” button opens a side panel for size, position, filters and linking a sound to the item.') },
-        { t:L('اقفل التخطيط', 'Lock the layout'), d:L('زر القفل فوق المعاينة يمنع تحريك الصناديق بالغلط أثناء البث.', 'The lock button above the preview stops you moving boxes by accident while live.') }
+        { t:L('اضبط الخصائص', 'Tune properties'), d:L('زر «الخصائص» يفتح لوحة جانبية للحجم والموضع والفلاتر وربط صوت بالعنصر.', 'The “Properties” button opens a side panel for size, position, filters and linking a sound to the item.') }
       ] },
     { id:'audio', icon:'volume', img:imgAudio,
       title:L('نظام الصوت', 'Audio system'),
