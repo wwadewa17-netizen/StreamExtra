@@ -56,9 +56,9 @@
   #seUpd{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:var(--ovl,rgba(0,0,0,.6));backdrop-filter:blur(5px)}
   #seUpd .box{width:460px;max-width:92vw;max-height:92vh;overflow:auto;background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shm);padding:30px 28px 22px;text-align:center;position:relative}
   #seUpd .box:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,var(--ac-d,var(--ac)),var(--ac-h,var(--ac)))}
-  #seUpd .ic{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--on-ac,#fff);background:linear-gradient(135deg,var(--ac-h),var(--ac));box-shadow:0 8px 24px rgba(var(--ac-rgb,201,63,63),.35)}
+  #seUpd .ic{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--on-ac,#fff);background:linear-gradient(135deg,var(--ac-h),var(--ac));box-shadow:0 8px 24px rgba(var(--ac-rgb,179,36,47),.35)}
   #seUpd .ic.spin{animation:updpulse 1.4s ease-in-out infinite}
-  @keyframes updpulse{50%{transform:scale(1.07);box-shadow:0 8px 30px rgba(var(--ac-rgb,201,63,63),.55)}}
+  @keyframes updpulse{50%{transform:scale(1.07);box-shadow:0 8px 30px rgba(var(--ac-rgb,179,36,47),.55)}}
   #seUpd h2{margin:0 0 6px;font-size:20px}
   #seUpd p{margin:0 0 16px;opacity:.75;font-size:13.5px;line-height:1.6}
   #seUpd .vers{display:flex;gap:10px;align-items:stretch;justify-content:center;margin-bottom:16px}
@@ -162,7 +162,7 @@
     const x = L();
     updating = false;
     el.innerHTML = `<div class="box">
-      <div class="ic" style="background:linear-gradient(135deg,#ff8f8f,#c93f3f)">!</div>
+      <div class="ic" style="background:linear-gradient(135deg,#f27c86,#b3242f)">!</div>
       <h2>${x.pfail}</h2><p>${x.pfailSub}</p>
       <button class="go" id="seUpdRetry">${x.retry}</button>
       <button class="sec" id="seUpdClose">${x.close}</button></div>`;

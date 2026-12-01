@@ -1677,6 +1677,7 @@ ipcMain.handle('kick:chatRestart', () => {
   return { ok: true, slug: sl };
 });
 ipcMain.handle('kick:openUser', (_e, name) => { const s = String(name || '').trim().toLowerCase().replace(/_/g, '-'); if (!/^[a-z0-9][a-z0-9\-]{0,40}$/.test(s)) return { ok: false }; shell.openExternal('https://kick.com/' + s); return { ok: true }; });
+ipcMain.handle('app:openKick', (_e, path) => { const p = String(path || '').replace(/[^a-zA-Z0-9\/_\-.]/g, ''); shell.openExternal('https://kick.com/' + p.replace(/^\/+/, '')); return { ok: true }; });
 ipcMain.handle('kick:openDev', () => { shell.openExternal('https://kick.com/settings/developer'); return { ok: true }; });
 
 

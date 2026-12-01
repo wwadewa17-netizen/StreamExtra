@@ -33,6 +33,12 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
     <span class="hd-stat" id="kHdrFol" hidden data-tt="kFollowers"><i data-ic="users"></i><b>–</b><small data-i="kxFollowers"></small></span>
   </div>
   <div class="sp"></div>
+  <nav class="top-nav" id="topNav">
+    <button type="button" class="tn" data-guide="start" data-tt="gdBtnApp"><i data-ic="book"></i><span data-i="gdBtnApp"></span></button>
+    <button type="button" class="tn" data-guide="live" data-tt="gdBtnLive"><i data-ic="rocket"></i><span data-i="gdBtnLive"></span></button>
+    <button type="button" class="tn" data-guide="kick" data-tt="gdBtnKick"><i data-ic="link"></i><span data-i="gdBtnKick"></span></button>
+    <button type="button" class="tn" data-guide="fix" data-tt="gdBtnHelp"><i data-ic="lifebuoy"></i><span data-i="gdBtnHelp"></span></button>
+  </nav>
 </header>
 
 <main class="studio">
@@ -614,6 +620,8 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
   </div>
 </div>
 
+<div class="overlay" id="gdOv"><div class="gd" id="gdBox" role="dialog" aria-modal="true"></div></div>
+
 <div id="toast"></div>
 
 <script src="app.js"></script>
@@ -627,5 +635,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 <script src="devices.js"></script>
 <script src="updater.js"></script>
 <script src="layout.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>

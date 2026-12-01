@@ -528,10 +528,10 @@ class Pal
     public Color Line2 { get { return Light ? C(203, 203, 212) : C(56, 56, 64); } }
     public Color Txt   { get { return Light ? C(20, 20, 24) : C(244, 244, 245); } }
     public Color Mut   { get { return Light ? C(93, 93, 105) : C(157, 157, 168); } }
-    public Color Ac    { get { return C(201, 63, 63); } }
-    public Color AcH   { get { return Light ? C(185, 52, 52) : C(217, 82, 82); } }
+    public Color Ac    { get { return C(179, 36, 47); } }
+    public Color AcH   { get { return Light ? C(163, 32, 43) : C(217, 82, 82); } }
     public Color AcD   { get { return C(143, 42, 42); } }
-    public Color Err   { get { return Light ? C(185, 52, 52) : C(255, 143, 143); } }
+    public Color Err   { get { return Light ? C(163, 32, 43) : C(242, 124, 134); } }
 }
 
 static class Gfx

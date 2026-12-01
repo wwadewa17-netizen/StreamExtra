@@ -5,24 +5,22 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.0",
+  "version": "3.1",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
-      "الإصدار 3.0",
-      "لون البرنامج الأحمر صار أخف وأنعم (قريب من 780B0B لكن أفتح) ومناسب للوضع الأبيض والأسود الفاتح",
-      "حذف نظام «أنا / سماعاتي» بالكامل: لكل مصدر صوت شريط واحد يتحكم بمستواه في البث، وزر «تجربة الصوت» لتسمعه كما هو",
-      "تصميم جديد لقائمة الأصوات (الخلاط): بطاقات احترافية، شريط صوت بتعبئة ملونة، مؤشر ديسيبل وحكم للمستوى",
-      "إيموجي الكتم 🔊/🔇 استُبدل بأيقونات احترافية",
-      "نافذة إعدادات الصوت أبسط: مستوى البث + بطاقة تجربة واحدة بمؤشر ونصيحة"
+      "الإصدار 3.1",
+      "لون البرنامج صار أحمر غامق واحترافي (قريب من العنابي) ويعمل بشكل متناسق في الوضع النهاري والليلي",
+      "أزرار جديدة في البار العلوي: «تعرّف على البرنامج»، «كيف أبدأ البث؟»، «ربط Kick»، «مساعدة» — تفتح لوحة دليل كاملة بشرح خطوة بخطوة وصور توضيحية",
+      "نظام الصوت صار على طريقة OBS: مؤشر بتدريج ديسيبل (أخضر/أصفر/أحمر) وعلامة ذروة، شريط تحكم (Fader) عليه علامة 0 dB، قراءة ديسيبل حيّة وزر كتم",
+      "صفحة الاختصارات أبسط: الاختصارات الأساسية فوق، والباقي مطوي تحت «إجراءات إضافية»"
     ],
     "en": [
-      "Version 3.0",
-      "Lighter, softer red across the whole app (close to 780B0B but brighter) that works with both the white and the soft-black themes",
-      "The “Me / headphones” audio system was removed completely: each source has one bar for its stream level, plus a “Test sound” button to hear it as it is",
-      "New look for the sounds list (mixer): professional cards, a gradient-filled volume bar, a dB meter and a level verdict",
-      "The 🔊/🔇 emoji mute buttons were replaced with proper icons",
-      "Simpler audio settings window: stream level + a single test card with meter and advice"
+      "Version 3.1",
+      "Deeper, professional dark red across the app, consistent in both the day and night themes",
+      "New top-bar buttons: “Get to know the app”, “How to go live”, “Link Kick”, “Help” — they open a full guide panel with step-by-step instructions and illustrations",
+      "OBS-style audio mixer: dB-scale meter (green/yellow/red) with a peak marker, a fader with a 0 dB notch, live dB readout and a mute button",
+      "Simpler hotkeys page: the essentials on top, everything else folded under “More actions”"
     ]
   }
 }

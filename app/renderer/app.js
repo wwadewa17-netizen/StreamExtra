@@ -317,7 +317,7 @@ const CAPT = new Set(['screen', 'window', 'cam']);
 const keepR = it => RATIO.has(it.type) && !(it.type === 'cam' && it.keep === false);   // الكاميرا: قفل النسبة اختياري
 const TYPE_DEF = {
   text:{ w:700, h:160, text:'Text', size:72, weight:700, family:'Segoe UI', color:'#ffffff', align:'center', glow:false, glowColor:'#ff6b6b', stroke:0, strokeColor:'#000000', dur:0 },
-  rect:{ w:360, h:220, fill:'#c93f3f', radius:18, dur:0 },
+  rect:{ w:360, h:220, fill:'#b3242f', radius:18, dur:0 },
   image:{ w:640, h:360, assetId:'', fit:'contain', dur:0 },
   video:{ w:640, h:360, assetId:'', fit:'contain', loop:false, hideEnd:false, vol:100, muted:false, dur:0 },
   audio:{ w:0, h:0, assetId:'', vol:100, loop:false, auto:false, muted:false, link:null },
@@ -786,7 +786,7 @@ const noteKeyOf = it => isDesk(it) ? 'testDeskNoteStr' : it.type === 'mic' ? 'te
 function testCard(it){
   const mode = testMode(it.id), on = !!mode, media = it.type === 'audio' || it.type === 'video', busyNow = media && !mode && wantPlay(it, cur(), true);
   const note = busyNow ? t('tryBusy') : (on ? t(noteKeyOf(it)) : t('testHowStr'));
-  return `<div class="tcard ${on ? 'on' : ''}" data-tp="${it.id}" data-mm="stream"><div class="tc-row"><button class="sbtn tb stream ${on ? 'on' : ''}" data-a="test" data-act="test" data-tm="stream" ${busyNow ? 'disabled' : ''}>${ic(on ? 'stop' : 'play', 15)}<span>${t(on ? 'testStop' : 'testStr')}</span></button><span class="mb-vd" data-vdt="${it.id}" data-mm="stream"></span><span class="sp"></span><output class="db" data-db="${it.id}stream">−∞ dB</output></div><div class="meter big ${on ? 'stream' : 'idle'}"><i data-mt="${it.id}" data-mm="stream"></i></div><div class="tst" data-tst="${it.id}" data-mm="stream">${on ? esc(testText(it.id)) : ''}</div><div class="vd-adv" data-vda="${it.id}" data-mm="stream"></div><small class="testnote">${esc(note)}</small></div>`;
+  return `<div class="tcard ${on ? 'on' : ''}" data-tp="${it.id}" data-mm="stream"><div class="tc-row"><button class="sbtn tb stream ${on ? 'on' : ''}" data-a="test" data-act="test" data-tm="stream" ${busyNow ? 'disabled' : ''}>${ic(on ? 'stop' : 'play', 15)}<span>${t(on ? 'testStop' : 'testStr')}</span></button><span class="mb-vd" data-vdt="${it.id}" data-mm="stream"></span><span class="sp"></span><output class="db" data-db="${it.id}stream">−∞ dB</output></div><div class="meter big ${on ? 'stream' : 'idle'}"><i data-mt="${it.id}" data-mm="stream"></i></div>${obsTicks()}<div class="tst" data-tst="${it.id}" data-mm="stream">${on ? esc(testText(it.id)) : ''}</div><div class="vd-adv" data-vda="${it.id}" data-mm="stream"></div><small class="testnote">${esc(note)}</small></div>`;
 }
 function testPanel(it){ return `<div class="tpanel"><div class="sub tp-h">${t('testTitle')}</div>${testCard(it)}</div>`; }
 function refreshTestUI(){
@@ -934,7 +934,7 @@ const rng = (k, l, v, a, b) => `<label class="f full"><span>${t(l)}</span><div c
 const col = (k, l, v) => `<label class="f"><span>${t(l)}</span><input type="color" data-k="${k}" value="${esc(v)}"></label>`;
 const selOpt = (k, l, v, o, raw) => `<label class="f"><span>${t(l)}</span><select data-k="${k}">${o.map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${raw ? esc(b) : t(b)}</option>`).join('')}</select></label>`;
 const chk = (k, l, v) => `<label class="chk"><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}> <span>${t(l)}</span></label>`;
-const PRESETS = [['#0a0305','#4a0814'],['#1a0a0c','#b03a48'],['#1d0a0d','#c93f3f'],['#0b1020','#1b3a8a'],['#0d0a1f','#4b1d8f'],['#06140d','#0f5a30'],['#101114','#2a2d35'],['#ff512f','#dd2476']];
+const PRESETS = [['#0a0305','#4a0814'],['#1a0a0c','#b03a48'],['#1d0a0d','#b3242f'],['#0b1020','#1b3a8a'],['#0d0a1f','#4b1d8f'],['#06140d','#0f5a30'],['#101114','#2a2d35'],['#ff512f','#dd2476']];
 const FONTS = ['Segoe UI', 'Arial', 'Tahoma', 'Verdana', 'Impact', 'Georgia', 'Times New Roman', 'Courier New', 'Consolas'];
 function renderProps(){
   const it = selItem(), sc = cur(), el = $('tabProps');
@@ -1019,9 +1019,12 @@ Object.assign(I18N.en, { muteStr:'Mute on stream', unmuteStr:'Unmute on stream',
   attachSoundNote:'Pick a sound file: it is linked to the item and shows in the mixer. Press ▶ next to it to show the item and play the sound; control its level from the mixer.',
   vdMuted:'Muted', vdNone:'No sound', vdLow:'Low', vdGood:'Great', vdHigh:'High', vdClip:'Distorting',
   vdAdvLow:'Too quiet: raise the “{b}” bar until the peaks reach the green zone.', vdAdvGood:'Great level: peaks stay in the green zone.', vdAdvHigh:'A bit loud: lower the “{b}” bar slightly.', vdAdvClip:'Distorting: lower the “{b}” bar so the meter never hits red.' });
+/* v3.1: خلاط على طريقة OBS: مؤشر بتدريج ديسيبل (−60…0) بألوان أخضر/أصفر/أحمر، شريط تحكم (Fader) عليه علامة 0 dB، قراءة ديسيبل، وزر كتم */
+const volDb = v => { const g = clamp(+v, 0, sMax) / 100; if(g <= 0) return '−∞ dB'; const d = 20 * Math.log10(g), r = Math.round(d * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1) + ' dB'; };
+const obsTicks = () => `<div class="obs-ticks" aria-hidden="true">${[-60, -50, -40, -30, -20, -10, 0].map(d => `<span style="--x:${((d + 60) / 60 * 100).toFixed(2)}%">${d}</span>`).join('')}</div>`;
 function mxBar(id, v, muted, full){
   const tip = esc(t(muted ? 'unmuteStr' : 'muteStr'));
-  return `<div class="mbar ${full ? 'full' : 'mini'} ${muted ? 'muted' : ''}"><button class="vbtn ${muted ? 'on' : ''}" data-a="mute" type="button" title="${tip}" aria-label="${tip}">${ic(muted ? 'volumeoff' : 'volume', 16)}</button><div class="mb-c"><div class="meter"><i data-m="${id}"></i></div><input type="range" data-mv="${id}" min="0" max="${sMax}" value="${Math.round(v)}" style="--p:${(Math.round(v) / sMax * 100).toFixed(1)}%"></div><output>${Math.round(v)}</output></div>`;
+  return `<div class="mbar obs ${full ? 'full' : 'mini'} ${muted ? 'muted' : ''}"><div class="mb-c"><div class="meter"><i data-m="${id}"></i></div>${obsTicks()}</div><div class="obs-fader"><div class="fd"><input type="range" data-mv="${id}" min="0" max="${sMax}" value="${Math.round(v)}" style="--p:${(Math.round(v) / sMax * 100).toFixed(1)}%"><i class="fz" title="0 dB"></i></div><output>${volDb(v)}</output><button class="vbtn ${muted ? 'on' : ''}" data-a="mute" type="button" title="${tip}" aria-label="${tip}">${ic(muted ? 'volumeoff' : 'volume', 16)}</button></div></div>`;
 }
 function renderMixer(){
   const sc = cur(), list = sc.items.filter(i => i.type === 'audio' || i.type === 'video' || LIVE.has(i.type));
@@ -1029,7 +1032,7 @@ function renderMixer(){
     const lv = LIVE.has(it.type), on = lv ? !!liveR[it.id] : wantPlay(it, sc), p = parentOf(it, sc), standalone = it.type === 'audio' && !p;
     const btn = lv ? '' : standalone ? `<button class="icon-btn" data-a="play" title="${t(on ? 'pause' : 'play')}">${ic(on ? 'pause' : 'play', 14)}</button>`
       : `<button class="icon-btn trig" data-a="trig" title="${t((p || it).visible ? 'hideAndStop' : 'showWithSound')}">${ic((p || it).visible ? 'stop' : 'play', 14)}</button>`;
-    return `<div class="mx ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span>${btn}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}</div>`;
+    return `<div class="mx obs ${on ? 'playing' : ''} ${it.visible ? '' : 'off'}" data-id="${it.id}"><div class="mx-top"><span class="ico">${ic(ICON_OF[it.type], 15)}</span><span class="nm">${esc(it.name)}</span>${p ? `<span class="lnk" title="${esc(p.name)}">${ic('link', 13)}</span>` : ''}<span class="mb-vd" data-vd="${it.id}"></span><output class="db-live" data-dbs="${it.id}">−∞ dB</output>${btn}<button class="icon-btn gear" data-a="gear" title="${t('audioSettings')}">${ic('sliders', 15)}</button></div>${mxBar(it.id, it.vol, it.muted)}</div>`;
   }).join('');
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
@@ -1071,6 +1074,7 @@ setInterval(() => {
     }
   });
   document.querySelectorAll('[data-vd]').forEach(o => { const id = o.dataset.vd, itx = cur().items.find(x => x.id === id), v = vdOf(_vdPk['s' + id] || 0, !!(itx && itx.muted)); const tx = t(v[1]); if(o.textContent !== tx) o.textContent = tx; o.className = 'mb-vd vd-' + v[0]; });
+  document.querySelectorAll('[data-dbs]').forEach(o => { const id = o.dataset.dbs, p = _vdPk['s' + id] || 0, d = p > 0.0005 ? 20 * Math.log10(p) : null, txt = d == null ? '−∞ dB' : (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB', z = d == null ? '' : d >= -0.5 ? 'r' : d >= -9 ? 'r' : d >= -20 ? 'y' : 'g'; if(o.textContent !== txt) o.textContent = txt; if(o.dataset.z !== z) o.dataset.z = z; });
   document.querySelectorAll('[data-vdt]').forEach(o => {
     const id = o.dataset.vdt, mm = o.dataset.mm, it = cur().items.find(x => x.id === id), adv = document.querySelector(`[data-vda="${id}"][data-mm="${mm}"]`);
     if(!it || testMode(id) !== mm){ if(o.textContent) o.textContent = ''; o.className = 'mb-vd'; if(adv && adv.textContent) adv.textContent = ''; return; }
@@ -1084,13 +1088,13 @@ setInterval(() => {
 function setVol(it, v){
   v = Math.round(v); it.vol = v;
   applyVol(it);
-  document.querySelectorAll(`[data-mv="${it.id}"]`).forEach(o => { if(+o.value !== v) o.value = v; o.style.setProperty('--p', (v / sMax * 100).toFixed(1) + '%'); const b = o.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = v; });
+  document.querySelectorAll(`[data-mv="${it.id}"]`).forEach(o => { if(+o.value !== v) o.value = v; o.style.setProperty('--p', (v / sMax * 100).toFixed(1) + '%'); const b = o.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = volDb(v); });
   if(sel === it.id){ const o = $('tabProps').querySelector('[data-k="vol"]'); if(o && document.activeElement !== o){ o.value = v; if(o.nextElementSibling) o.nextElementSibling.textContent = v; } }
   persist();
 }
 function onVolInput(e){
   const el = e.target, k = el.dataset.mv; if(!k) return; const v = Math.round(+el.value); el.style.setProperty('--p', (v / sMax * 100).toFixed(1) + '%');
-  const b = el.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = v;
+  const b = el.closest('.mbar'), out = b && b.querySelector('output'); if(out) out.textContent = volDb(v);
   const it = cur().items.find(i => i.id === k); if(it) setVol(it, v);
 }
 let gearId = null;
@@ -1812,23 +1816,23 @@ const HK_ACTS = [
   ['hgStream', 'radio', [
     ['start', 'play', 'بدء البث', 'يبدأ البث فوراً', 'Start streaming', 'Goes live right away'],
     ['stop', 'stop', 'إيقاف البث', 'ينهي البث', 'Stop streaming', 'Ends the stream'],
-    ['toggle', 'radio', 'بدء / إيقاف البث (زر واحد)', 'نفس الزر للتشغيل والإيقاف', 'Start / stop (one key)', 'One key for both']]],
+    ['toggle', 'radio', 'بدء / إيقاف البث', 'زر واحد للتشغيل والإيقاف', 'Start / stop stream', 'One key for both']]],
   ['hgMic', 'mic', [
     ['micOn', 'mic', 'فتح المايك للبث', 'المشاهدون يسمعونك', 'Unmute mic on stream', 'Viewers hear you'],
     ['micOff', 'micoff', 'كتم المايك عن البث', 'المشاهدون لا يسمعونك', 'Mute mic on stream', 'Viewers can’t hear you'],
-    ['micToggle', 'mic', 'فتح / كتم المايك (زر واحد)', 'نفس الزر للاثنين', 'Mic on / off (one key)', 'One key for both'],
+    ['micToggle', 'mic', 'فتح / كتم المايك', 'زر واحد للاثنين', 'Mic on / off', 'One key for both'],
     ['micUp', 'up', 'رفع صوت المايك في البث', '+5 على مستوى الصوت', 'Mic louder on stream', '+5 on the volume'],
     ['micDown', 'down', 'خفض صوت المايك في البث', '−5 على مستوى الصوت', 'Mic quieter on stream', '−5 on the volume']]],
   ['hgDesk', 'desk', [
     ['deskOn', 'desk', 'فتح صوت سطح المكتب للبث', 'المشاهدون يسمعون صوت جهازك', 'Unmute desktop audio on stream', 'Viewers hear your PC'],
     ['deskOff', 'volumeoff', 'كتم صوت سطح المكتب عن البث', 'المشاهدون لا يسمعون جهازك', 'Mute desktop audio on stream', 'Viewers can’t hear your PC'],
-    ['deskToggle', 'desk', 'فتح / كتم سطح المكتب (زر واحد)', 'نفس الزر للاثنين', 'Desktop audio on / off (one key)', 'One key for both'],
+    ['deskToggle', 'desk', 'فتح / كتم صوت الجهاز', 'زر واحد للاثنين', 'Desktop audio on / off', 'One key for both'],
     ['deskUp', 'up', 'رفع صوت سطح المكتب في البث', '+5 على مستوى الصوت', 'Desktop louder on stream', '+5 on the volume'],
     ['deskDown', 'down', 'خفض صوت سطح المكتب في البث', '−5 على مستوى الصوت', 'Desktop quieter on stream', '−5 on the volume']]],
   ['hgAll', 'volume', [
     ['allOff', 'volumeoff', 'كتم كل الأصوات عن البث', 'زر طوارئ: كل المصادر تنكتم', 'Mute everything on stream', 'Panic button'],
     ['allOn', 'volume', 'فتح كل الأصوات للبث', 'يرجع كل المصادر', 'Unmute everything on stream', 'Restores all sources'],
-    ['allToggle', 'volume', 'كتم / فتح كل الأصوات (زر واحد)', 'نفس الزر للاثنين', 'Mute / unmute all (one key)', 'One key for both']]],
+    ['allToggle', 'volume', 'كتم / فتح كل الأصوات', 'زر طوارئ بزر واحد', 'Mute / unmute all', 'Panic button, one key']]],
   ['hgScene', 'film', [
     ['next', 'down', 'المشهد التالي', 'ينتقل للمشهد بعده', 'Next scene', 'Goes to the following scene'],
     ['prev', 'up', 'المشهد السابق', 'يرجع للمشهد قبله', 'Previous scene', 'Goes to the previous scene']]],
@@ -1836,39 +1840,48 @@ const HK_ACTS = [
     ['guides', 'grid', 'إظهار / إخفاء خطوط المساعدة', 'خطوط التنسيق في المعاينة', 'Show / hide guides', 'Alignment guides in the preview'],
     ['lockLayout', 'lock', 'قفل / فتح تخطيط الصناديق', 'يمنع تحريك الصناديق بالغلط', 'Lock / unlock box layout', 'Prevents accidental moves']]]
 ];
-Object.assign(I18N.ar, { hgStream:'البث', hgMic:'المايك — صوتك في البث', hgDesk:'صوت سطح المكتب', hgAll:'كل الأصوات', hgScene:'المشاهد', hgSrc:'إظهار وإخفاء العناصر', hgView:'العرض', hgSceneGo:'الانتقال إلى المشهد: ', hgSrcTog:'إظهار / إخفاء: ', hkClearAll:'مسح كل الاختصارات', hkSearch:'ابحث عن إجراء...', hkNone:'لا توجد نتائج', hkCleared:'تم مسح كل الاختصارات', hkAny:'مستخدم في: ',
+Object.assign(I18N.ar, { hkBasic:'الأساسية', hkBasicS:'الاختصارات اللي بتحتاجها أثناء البث', hkMore:'إجراءات إضافية', hkMoreS:'تشغيل وإيقاف منفصل، مستويات الصوت، المشاهد المباشرة، إظهار العناصر', hgStream:'البث', hgMic:'المايك — صوتك في البث', hgDesk:'صوت سطح المكتب', hgAll:'كل الأصوات', hgScene:'المشاهد', hgSrc:'إظهار وإخفاء العناصر', hgView:'العرض', hgSceneGo:'الانتقال إلى المشهد: ', hgSrcTog:'إظهار / إخفاء: ', hkClearAll:'مسح كل الاختصارات', hkSearch:'ابحث عن إجراء...', hkNone:'لا توجد نتائج', hkCleared:'تم مسح كل الاختصارات', hkAny:'مستخدم في: ',
   hkHint:'لكل إجراء اختصار خاص به. اضغط على الخانة ثم اضغط الأزرار التي تريدها (Esc إلغاء · Backspace مسح).', hkNoKey:'بدون اختصار', hkPress:'اضغط الأزرار...',
   toMicOn:'🎤 المايك مفتوح في البث', toMicOff:'🔇 المايك مكتوم عن البث', toDeskOn:'🖥 صوت سطح المكتب مفتوح في البث', toDeskOff:'🖥 صوت سطح المكتب مكتوم عن البث', toAllOn:'🔊 كل الأصوات مفتوحة في البث', toAllOff:'🔇 كل الأصوات مكتومة عن البث', toVol:'مستوى', noDesk:'أضف مصدر «صوت سطح المكتب» أولاً', toGuides:'خطوط المساعدة', toLock:'تخطيط الصناديق' });
-Object.assign(I18N.en, { hgStream:'Stream', hgMic:'Microphone — your voice on stream', hgDesk:'Desktop audio', hgAll:'All audio', hgScene:'Scenes', hgSrc:'Show / hide items', hgView:'View', hgSceneGo:'Go to scene: ', hgSrcTog:'Show / hide: ', hkClearAll:'Clear all hotkeys', hkSearch:'Search an action...', hkNone:'No results', hkCleared:'All hotkeys cleared', hkAny:'Used by: ',
+Object.assign(I18N.en, { hkBasic:'Essentials', hkBasicS:'The keys you need while live', hkMore:'More actions', hkMoreS:'Separate on/off, volume steps, direct scenes, show / hide items', hgStream:'Stream', hgMic:'Microphone — your voice on stream', hgDesk:'Desktop audio', hgAll:'All audio', hgScene:'Scenes', hgSrc:'Show / hide items', hgView:'View', hgSceneGo:'Go to scene: ', hgSrcTog:'Show / hide: ', hkClearAll:'Clear all hotkeys', hkSearch:'Search an action...', hkNone:'No results', hkCleared:'All hotkeys cleared', hkAny:'Used by: ',
   hkHint:'Every action has its own key. Click the box, then press the keys you want (Esc cancels · Backspace clears).', hkNoKey:'No hotkey', hkPress:'Press the keys...',
   toMicOn:'🎤 Mic is live on stream', toMicOff:'🔇 Mic is muted on stream', toDeskOn:'🖥 Desktop audio is live on stream', toDeskOff:'🖥 Desktop audio is muted on stream', toAllOn:'🔊 All audio is live on stream', toAllOff:'🔇 All audio is muted on stream', toVol:'Level', noDesk:'Add a “Desktop audio” source first', toGuides:'Guides', toLock:'Box layout' });
 const HK_BYID = {}; HK_ACTS.forEach(g => g[2].forEach(x => { HK_BYID[x[0]] = x; }));
 const hkTx = (x, i) => lang === 'en' ? x[i + 2] : x[i];   // i: 2=label ar, 3=desc ar (en = +2)
 const hkAllItems = () => S.scenes.flatMap(sc => sc.items.filter(i => i.type !== 'mic' && i.type !== 'deskaudio' && i.type !== 'audio').map(i => ({ it:i, sc })));
+/* v3.1: صفحة اختصارات مبسّطة: «الأساسية» فوق (6 إجراءات فقط) والباقي مطوي تحت «إجراءات إضافية» */
+const HK_BASIC = ['toggle', 'micToggle', 'deskToggle', 'allToggle', 'next', 'prev'];
 function hkGroups(){
   const g = HK_ACTS.map(([k, icon, items]) => ({ k, icon, rows: items.map(x => ({ a:x[0], icon:x[1], n:lang === 'en' ? x[4] : x[2], d:lang === 'en' ? x[5] : x[3] })) }));
   const si = g.findIndex(x => x.k === 'hgScene');
   g[si].rows = S.scenes.map((sc, i) => ({ a:'scene:' + sc.id, icon:'film', n:t('hgSceneGo') + sc.name, d:lang === 'en' ? 'Direct jump' : 'انتقال مباشر' })).concat(g[si].rows);
   const srcs = hkAllItems();
-  if(srcs.length) g.splice(si + 1, 0, { k:'hgSrc', icon:'layers', rows: srcs.map(({ it, sc }) => ({ a:'src:' + it.id, icon:ICON_OF[it.type] || 'layers', n:t('hgSrcTog') + (it.name || t(it.type)), d:(S.scenes.length > 1 ? '🎬 ' + sc.name : '') })) });
-  return g;
+  if(srcs.length) g.splice(si + 1, 0, { k:'hgSrc', icon:'layers', rows: srcs.map(({ it, sc }) => ({ a:'src:' + it.id, icon:ICON_OF[it.type] || 'layers', n:t('hgSrcTog') + (it.name || t(it.type)), d:(S.scenes.length > 1 ? sc.name : '') })) });
+  const all = g.flatMap(x => x.rows), basic = HK_BASIC.map(a => all.find(r => r.a === a)).filter(Boolean);
+  const rest = g.map(x => ({ k:x.k, icon:x.icon, rows:x.rows.filter(r => !HK_BASIC.includes(r.a)) })).filter(x => x.rows.length);
+  return { basic, rest };
 }
 function actionLabel(a){
   if(a.startsWith('scene:')){ const sc = S.scenes.find(x => x.id === a.slice(6)); return t('hgSceneGo') + (sc ? sc.name : t('hkDeleted')); }
   if(a.startsWith('src:')){ const f = hkAllItems().find(x => x.it.id === a.slice(4)); return t('hgSrcTog') + (f ? (f.it.name || t(f.it.type)) : t('hkDeleted')); }
   const b = HK_BYID[a]; return b ? (lang === 'en' ? b[4] : b[2]) : a;
 }
+function hkRow(r, q){
+  const h = hotkeys.find(x => x.action === r.a), rec = hkRec === r.a;
+  return `<div class="hk-r ${h ? 'set' : ''} ${rec ? 'recing' : ''}" data-a="${esc(r.a)}"><span class="hk-ic">${ic(r.icon, 16)}</span><span class="hk-n"><b>${esc(r.n)}</b>${r.d ? `<small>${esc(r.d)}</small>` : ''}</span><button class="hk-key ${rec ? 'rec' : ''} ${h ? '' : 'empty'}" data-hk="rec" type="button">${rec ? esc(t('hkPress')) : (h ? keysHtml(h.combo) : esc(t('hkNoKey')))}</button><button class="icon-btn" data-hk="del" type="button" ${h ? '' : 'disabled'} title="${esc(t('hkClear'))}">${ic('x', 14)}</button></div>`;
+}
+let hkMoreOpen = false;
 function renderHk(){
   const el = $('hkList'); if(!el) return;
   const q = (($('hkSearch') || {}).value || '').trim().toLowerCase(); if($('hkSearch')) $('hkSearch').placeholder = t('hkSearch');
-  const out = hkGroups().map(g => {
-    const rows = g.rows.filter(r => !q || (r.n + ' ' + r.d).toLowerCase().includes(q)).map(r => {
-      const h = hotkeys.find(x => x.action === r.a), rec = hkRec === r.a;
-      return `<div class="hk-r ${h ? 'set' : ''} ${rec ? 'recing' : ''}" data-a="${esc(r.a)}"><span class="hk-ic">${ic(r.icon, 16)}</span><span class="hk-n"><b>${esc(r.n)}</b>${r.d ? `<small>${esc(r.d)}</small>` : ''}</span><button class="hk-key ${rec ? 'rec' : ''} ${h ? '' : 'empty'}" data-hk="rec" type="button">${rec ? esc(t('hkPress')) : (h ? keysHtml(h.combo) : esc(t('hkNoKey')))}</button><button class="icon-btn" data-hk="del" type="button" ${h ? '' : 'disabled'} title="${esc(t('hkClear'))}">${ic('x', 14)}</button></div>`;
-    }).join('');
-    return rows ? `<section class="sp-card hk-grp"><header><span class="sp-ic">${ic(g.icon)}</span><span class="sp-t"><b>${esc(t(g.k))}</b></span><span class="sp-pill">${g.rows.filter(r => hotkeys.some(x => x.action === r.a)).length}/${g.rows.length}</span></header><div class="hk-rows">${rows}</div></section>` : '';
-  }).join('');
+  const { basic, rest } = hkGroups(), match = r => !q || (r.n + ' ' + r.d).toLowerCase().includes(q);
+  const b = basic.filter(match);
+  let out = b.length ? `<section class="sp-card hk-grp hk-basic"><header><span class="sp-ic">${ic('zap')}</span><span class="sp-t"><b>${esc(t('hkBasic'))}</b><small>${esc(t('hkBasicS'))}</small></span><span class="sp-pill">${basic.filter(r => hotkeys.some(x => x.action === r.a)).length}/${basic.length}</span></header><div class="hk-rows">${b.map(r => hkRow(r)).join('')}</div></section>` : '';
+  const more = rest.map(g => { const rows = g.rows.filter(match); return rows.length ? `<div class="hk-sub"><span>${ic(g.icon, 14)}${esc(t(g.k))}</span></div>${rows.map(r => hkRow(r)).join('')}` : ''; }).join('');
+  const cnt = rest.reduce((n, g) => n + g.rows.filter(r => hotkeys.some(x => x.action === r.a)).length, 0);
+  if(more) out += `<details class="sp-card hk-more" id="hkMore" ${(hkMoreOpen || q || (hkRec && !HK_BASIC.includes(hkRec))) ? 'open' : ''}><summary><span class="sp-ic">${ic('sliders')}</span><span class="sp-t"><b>${esc(t('hkMore'))}</b><small>${esc(t('hkMoreS'))}</small></span>${cnt ? `<span class="sp-pill">${cnt}</span>` : ''}${ic('chev', 16)}</summary><div class="hk-rows">${more}</div></details>`;
   el.innerHTML = out || `<div class="empty">${esc(t('hkNone'))}</div>`;
+  const d = $('hkMore'); if(d) d.addEventListener('toggle', () => { hkMoreOpen = d.open; });
 }
 function startRec(a){ hkRec = a; renderHk(); applyHotkeys(); }
 function stopRec(){ hkRec = null; renderHk(); applyHotkeys(); }

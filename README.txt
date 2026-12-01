@@ -49,6 +49,15 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.1
+----
+- Version 3.1.
+- Deeper, more professional red (day and night themes): palette changed in style.css, updater.js and setup\Setup.cs.
+- NEW top-bar buttons (Get to know the app / How to go live / Link Kick / Help). Each opens a full guide panel (app\renderer\guide.js) with steps, illustrations, shortcuts to the right settings page, and a troubleshooting FAQ. Arabic + English.
+- Audio mixer redesigned like OBS: dB meter (-60..0, green to -20, yellow to -9, red above), peak marker, fader with a 0 dB notch, live dB readout per source, mute button. The gear / test dialog uses the same strip.
+- Hotkeys page simplified: 6 essential actions on top, the rest under "More actions" (collapsed). Saved hotkeys keep working.
+- New small IPC (app:openKick) so the guide can open your Kick dashboard in the browser.
+
 v3.0
 ----
 - Version 3.0.

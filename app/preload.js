@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('api', {
   kickDisconnect: () => ipcRenderer.invoke('kick:disconnect'),
   kickStats: (force) => ipcRenderer.invoke('kick:stats', force),
   kickSend: (req) => ipcRenderer.invoke('kick:send', req),
+  openKick: (path) => ipcRenderer.invoke('app:openKick', path),
   kickOpenDev: () => ipcRenderer.invoke('kick:openDev'),
   kickCategories: (q) => ipcRenderer.invoke('kick:categories', q),
   kickSetInfo: (req) => ipcRenderer.invoke('kick:setInfo', req),
