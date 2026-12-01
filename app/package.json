@@ -5,22 +5,20 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.1",
+  "version": "3.2",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
-      "الإصدار 3.1",
-      "لون البرنامج صار أحمر غامق واحترافي (قريب من العنابي) ويعمل بشكل متناسق في الوضع النهاري والليلي",
-      "أزرار جديدة في البار العلوي: «تعرّف على البرنامج»، «كيف أبدأ البث؟»، «ربط Kick»، «مساعدة» — تفتح لوحة دليل كاملة بشرح خطوة بخطوة وصور توضيحية",
-      "نظام الصوت صار على طريقة OBS: مؤشر بتدريج ديسيبل (أخضر/أصفر/أحمر) وعلامة ذروة، شريط تحكم (Fader) عليه علامة 0 dB، قراءة ديسيبل حيّة وزر كتم",
-      "صفحة الاختصارات أبسط: الاختصارات الأساسية فوق، والباقي مطوي تحت «إجراءات إضافية»"
+      "الإصدار 3.2",
+      "صفحة «القناة» صارت صغيرة وبسيطة: كل الخيارات تحت بعض في قائمة واحدة واضحة (مفتاح تشغيل لكل خيار) بدون أقسام وبطاقات كبيرة",
+      "صفحة «الجلسة» صارت بسيطة: الحالة والوقت + أهم 4 أرقام (المشاهدون، المتابعون، الاشتراكات، الأعلى) فقط",
+      "تصميم متجاوب بالكامل: يظهر بوضوح على الشاشات العريضة والعامودية (مثل 1080×1920) وعلى كل الأحجام، ويملأ الشاشة بدون تمرير"
     ],
     "en": [
-      "Version 3.1",
-      "Deeper, professional dark red across the app, consistent in both the day and night themes",
-      "New top-bar buttons: “Get to know the app”, “How to go live”, “Link Kick”, “Help” — they open a full guide panel with step-by-step instructions and illustrations",
-      "OBS-style audio mixer: dB-scale meter (green/yellow/red) with a peak marker, a fader with a 0 dB notch, live dB readout and a mute button",
-      "Simpler hotkeys page: the essentials on top, everything else folded under “More actions”"
+      "Version 3.2",
+      "The “Channel” page is now small and simple: every option sits in one clear list, one under another, with a single switch each — no big sections or cards",
+      "The “Session” page is now simple: status + time + the 4 numbers that matter (viewers, followers, subs, peak)",
+      "Fully responsive layout: clear on wide and vertical screens (such as 1080×1920) and every size, filling the screen without scrolling"
     ]
   }
 }

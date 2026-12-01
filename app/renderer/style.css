@@ -1902,7 +1902,7 @@ body.k-bigmode #dkKick .k-nav button{flex-direction:row;justify-content:center;g
 }
 
 /* ---------- الشاشة العامودية / النافذة الضيقة ---------- */
-@media (max-aspect-ratio:1/1),(max-width:900px){
+@media (max-aspect-ratio:1/1),(max-width:1100px){
   .top{height:auto;min-height:54px;padding:8px 12px;flex-wrap:wrap;gap:8px}
   .brand{font-size:15px}
   .hd-group{gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -2023,7 +2023,7 @@ html[data-theme=light] .st-brand em{color:#a3202b!important}
 @media (max-width:760px){.hk-r{grid-template-columns:34px 1fr 32px}.hk-r .hk-key{grid-column:1/-1;grid-row:2;min-width:0}}
 
 /* ---------- الشاشة العامودية: بدون لوحة التحكم السريعة المحذوفة ---------- */
-@media (max-aspect-ratio:1/1),(max-width:900px){
+@media (max-aspect-ratio:1/1),(max-width:1100px){
   .hd-group{flex-wrap:wrap;justify-content:flex-start}
   .hd-state,.hd-stat{height:32px;padding-inline:11px}
 }
@@ -2286,3 +2286,87 @@ html[data-theme=light] .db-live[data-z=g]{color:#138a4e}html[data-theme=light] .
 
 .gimg .tk2{fill:var(--line3);opacity:.8}
 .gimg .knob{fill:#e8e8ec;stroke:#5f5f69;stroke-width:1}
+
+
+/* =====================================================================
+   v3.2 — صفحة القناة والجلسة مبسّطتان + تصميم متجاوب لكل الشاشات
+   ===================================================================== */
+
+/* ---------- القناة: قائمة واحدة، كل خيار تحت الثاني ---------- */
+#dkKick #kpChannel .kx-scroll.kch{padding:10px;gap:8px}
+#dkKick .kch-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+#dkKick .kch-presets button{flex-direction:row;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:0 4px;border-radius:9px;text-align:center}
+#dkKick .kch-presets svg{width:14px;height:14px}
+#dkKick .kch-presets b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:420px){ #dkKick .kch-presets button i{display:none} }
+.kch-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--panel2);overflow:hidden;flex:none}
+.kch-list>*+*{border-top:1px solid var(--line)}
+.kc-opt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:7px 10px;min-height:40px}
+.kc-opt .kc-ic{width:26px;height:26px;border-radius:8px}
+.kc-opt .kc-ic svg{width:14px!important;height:14px!important}
+.kc-opt .kc-t{font-size:12.5px;font-weight:700;line-height:1.35;min-width:0}
+.kc-opt .k-toggle{margin:0;flex:none}
+.kc-opt .kc-sel{display:none;grid-column:2/-1;width:100%;height:30px;font-size:12px;border-radius:8px;padding:0 8px}
+.kc-opt:has(input:checked) .kc-sel{display:block}
+.kch-list>.kc-row,.kch-list>.kc-item>.kc-row{min-height:40px;padding:6px 10px;gap:10px;border-radius:0;font-size:12.5px;font-weight:700}
+.kch-list .kc-ic{width:26px;height:26px;border-radius:8px}
+.kch-list .kc-body{margin:0 8px 8px;padding:8px}
+.kch-list .kc-row .kc-v:empty{display:none}
+#dkKick .kc-row .kc-v{font-size:11px}
+
+/* ---------- الجلسة: 4 أرقام فقط ---------- */
+#dkSession .dock-head{gap:8px}
+#dkSession .dock-head .p-title{flex:none}
+#dkSession .ks-barline{display:inline-flex;align-items:center;gap:8px;margin:0 auto;min-width:0}
+#dkSession .kx-pill{min-height:22px;padding:0 10px!important;font-size:11px!important}
+#dkSession .ks-clock{gap:5px;color:var(--txt)}
+#dkSession .ks-clock svg{width:14px;height:14px}
+#dkSession .ks-time{font-size:14px!important;font-weight:800}
+#dkSession #ksDemo{width:26px;height:26px;min-width:0;min-height:0}
+#dkSession #ksDemo svg{width:12px;height:12px}
+#dkSession > #kpSession{display:flex!important;flex:1;min-height:0;overflow:auto}
+.ks-simple{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(86px,auto);gap:8px;padding:10px;background:var(--inp);align-content:stretch}
+.ks-simple .kx-cell{justify-content:center;gap:4px;padding:8px 12px;border-radius:11px;min-height:0}
+.ks-simple .kx-cell small{font-size:11.5px}
+.ks-simple .kx-cell b{font-size:clamp(22px,2.6vw,36px);line-height:1.05}
+.ks-simple .kx-cell em{min-height:0;font-size:11px}
+.ks-simple .kx-cell em:empty{display:none}
+.ks-simple .kx-ch{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.ks-simple .kx-ch svg{width:14px;height:14px}
+.work-side #dkSession{flex:none;min-height:0}
+#dkSession .kx-test{display:none!important}
+
+
+/* ---------- v3.2: الشاشة العامودية / النافذة الضيقة — تخطيط شبكي يملأ الشاشة بدون تمرير (ويمرّر فقط لو ما كفت المساحة) ---------- */
+@media (max-aspect-ratio:1/1),(max-width:1100px){
+  html,body{height:100%}
+  .studio{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;--stg-h:clamp(180px,min(calc((100vw - 18px) * 9 / 16),46vh),760px);grid-template-rows:calc(var(--stg-h) + 38px) auto auto minmax(430px,1fr)!important;gap:8px!important;padding:8px!important;overflow-x:hidden!important;overflow-y:auto!important;direction:ltr;align-content:stretch}
+  .stage-wrap{grid-column:1/-1!important;grid-row:1!important;order:0!important}
+  .ctrl-panel{grid-column:1!important;grid-row:2!important;order:0!important;align-self:stretch}
+  .studio #dkSession{grid-column:2!important;grid-row:2!important;order:0!important;height:auto!important;min-height:0!important;max-height:none!important;flex:none!important}
+  .docks{grid-column:1/-1!important;grid-row:3!important;order:0!important;display:grid!important;grid-template-columns:.9fr 1fr 1.3fr!important;grid-template-areas:"sc so mx"!important;gap:8px!important}
+  .docks>.dock,#dkMixer{height:clamp(190px,15vh,320px)!important;min-height:0!important}
+  .col-kick{grid-column:1/-1!important;grid-row:4!important;order:0!important;height:auto!important;min-height:430px}
+  .stage{flex:none!important;aspect-ratio:auto!important;width:100%!important;height:var(--stg-h)!important}
+  .stage-wrap{min-height:0!important}
+  .ctrl-panel{min-height:max-content!important}
+  .studio #dkSession{min-height:190px!important}
+  .ks-simple{grid-auto-rows:minmax(80px,auto);padding:8px;gap:6px}
+  .ks-simple .kx-cell b{font-size:clamp(20px,5vw,34px)}
+  .ctrl-panel .cp-top #go{min-height:50px}
+}
+/* نافذة ضيقة جداً (أقل من 700): عمود واحد */
+@media (max-width:700px){
+  .studio{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:calc(var(--stg-h) + 38px) auto auto auto auto!important}
+  .ctrl-panel,.studio #dkSession,.docks,.col-kick{grid-column:1!important}
+  .ctrl-panel{grid-row:2!important}.studio #dkSession{grid-row:3!important}.docks{grid-row:4!important}.col-kick{grid-row:5!important;min-height:480px}
+  .docks{grid-template-columns:1fr 1fr!important;grid-template-areas:"sc so" "mx mx"!important}
+  .docks>.dock{height:240px!important}
+  .ks-simple{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto}
+  .ks-simple .kx-cell{padding:8px}
+}
+/* شاشة عامودية ضخمة (مثل 1080×1920 أو أكبر): نكبّر الخطوط قليلاً للوضوح */
+@media (max-aspect-ratio:3/4) and (min-width:1000px){
+  .docks>.dock,#dkMixer{height:clamp(240px,15vh,340px)!important}
+  .ks-simple .kx-cell b{font-size:clamp(26px,3.2vw,42px)}
+}

@@ -617,18 +617,6 @@
     dlt($('ksFolD'), fol, mine && live ? mine.bf : null); dlt($('ksSubsD'), subs, mine && live ? mine.bs : null);
     if (mine && live && mine.pts.length) { const ref = mine.pts.find(p => Date.now() - p[0] <= 60000 + 12000 && Date.now() - p[0] >= 50000); dlt($('ksViewersD'), viewers, ref ? ref[1] : null); } else dlt($('ksViewersD'), null, null);
     setTxt('ksPeak', mine && mine.peak ? nf(mine.peak) : '–');
-    setTxt('ksAvg', mine && mine.n ? nf(Math.round(mine.sum / mine.n)) : '–');
-    const now = Date.now(); while (mT.length && now - mT[0] > 60000) mT.shift();
-    setTxt('ksMpm', mine && live ? String(mT.length) : '–');
-    setTxt('ksChatters', mine ? nf(chN) : '–');
-    setTxt('ksMsgs', mine ? nf(mine.msgs) : '–');
-    const pts = mine ? mine.pts : [];
-    const cs = $('ksChart'); if (cs && cs.__p !== (pts.length + ':' + (pts[pts.length - 1] || [])[0])) { cs.__p = pts.length + ':' + (pts[pts.length - 1] || [])[0]; cs.innerHTML = chartSvg(pts); }
-    setTxt('ksChartNote', pts.length > 1 ? t('ksSince') : t('ksChartNone'));
-    const started = (st && st.startedAt) || (mine && mine.started) || DS.startedAt;
-    let sd = ''; try { if (started) sd = new Date(started).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) {}
-    const rows = [[t('ksTitleL'), (st && st.title) || '–'], [t('ksCatL'), (st && st.category) || '–'], [t('ksStarted'), live && sd ? sd : '–'], [t('ksLangL'), ((st && st.language) || '–') + (st && st.mature ? ' · 18+' : '')], [t('ksTags'), st && st.tags && st.tags.length ? st.tags.join(' · ') : '–'], [t('ksRoom'), dm ? '—' : String((X.ctx && X.ctx.room && X.ctx.room()) || '–')]];
-    setHtml($('ksRows'), rows.map(([k, v]) => `<div class="ks-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join(''));
     tickTime();
   }
   function tickTime() {

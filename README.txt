@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.2
+----
+- Version 3.2.
+- Channel page rebuilt: small, simple, one single list (one row per option, one switch each, selects appear only when the option is on). Quick presets are one compact row.
+- Session page simplified: status + live time + 4 numbers (viewers, followers, subs, peak). Chart and long info table removed.
+- Responsive layout reworked for wide AND vertical screens (e.g. 1080x1920 second monitor), laptops and small windows.
+
 v3.1
 ----
 - Version 3.1.
