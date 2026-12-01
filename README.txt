@@ -49,6 +49,11 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.1
+----
+- Version 4.1.
+- Start screen with 3 tiles: Live stream (opens the existing studio), Record a clip (local recording saved as .webm, no Kick needed), Products (coming soon). A "Home" button in the header returns to it (disabled while streaming/recording).
+
 v4.0
 ----
 - Version 4.0.

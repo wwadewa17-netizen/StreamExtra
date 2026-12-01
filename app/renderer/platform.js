@@ -48,7 +48,8 @@
     try { cfg = !!(window.KX && KX.ctx && KX.ctx.cfg && KX.ctx.cfg() && KX.ctx.cfg().connected); } catch (e) {}
     return linked || wl || cfg;
   };
-  const showKick = () => plat === 'kick' && loggedIn();
+  const inClip = () => !!(window.HomeMode && HomeMode.get() === 'clip');   // v4.1: وضع تصوير مقطع: لا Kick
+  const showKick = () => plat === 'kick' && loggedIn() && !inClip();
 
   async function pollLinked() {
     try { const st = await api.kickLinkState(); linked = !!(st && st.connected); } catch (e) {}
@@ -59,8 +60,8 @@
   let lastSig = '';
   function apply() {
     const b = document.body, on = showKick();
-    b.classList.toggle('pf-kick', plat === 'kick');
-    b.classList.toggle('pf-none', plat !== 'kick');
+    b.classList.toggle('plat-kick', plat === 'kick');
+    b.classList.toggle('plat-none', plat !== 'kick');
     b.classList.toggle('kk-in', on);
     // عنصر «شات Kick» في قائمة إضافة العناصر
     try {
@@ -155,6 +156,7 @@
 
   apply(); render();
   pollLinked();
+  window.addEventListener('homemode', apply);
   setInterval(apply, 1500);
   setInterval(pollLinked, 4000);
   window.Platform = { get: () => plat, set: choose, kickVisible: showKick };

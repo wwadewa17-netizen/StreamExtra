@@ -2593,15 +2593,15 @@ body:not(.kk-in) #cpAlerts,
 body:not(.kk-in) #kHdrViews,
 body:not(.kk-in) #kHdrFol{display:none!important}
 body:not(.kk-in) .work-side .ctrl-panel{flex:none!important}
-body.pf-kick #cpPlat{display:none!important}
+body.plat-kick #cpPlat{display:none!important}
 /* صفحة/قسم Kick في الإعدادات لا يظهر إلا بعد اختيار Kick */
-body:not(.pf-kick) #mTabs [data-mtab="kick"],
-body:not(.pf-kick) #mTabs .st-grp[data-i="grpKick"]{display:none!important}
+body:not(.plat-kick) #mTabs [data-mtab="kick"],
+body:not(.plat-kick) #mTabs .st-grp[data-i="grpKick"]{display:none!important}
 
 .pf-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:4px}
 .pf-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:start;color:var(--txt);background:var(--g1);border:1px solid var(--line);border-radius:12px;cursor:pointer;font:inherit;transition:.15s}
 .pf-card:hover:not([disabled]){border-color:var(--ac);transform:translateY(-1px)}
-.pf-card.on{border-color:#53fc18;box-shadow:0 0 0 1px #53fc1855 inset}
+.pf-card.on{border-color:var(--ac);box-shadow:0 0 0 1px rgba(var(--ac-rgb),.35) inset}
 .pf-card[disabled]{opacity:.55;cursor:not-allowed}
 .pf-logo{flex:none;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff}
 .pf-kick{background:#0b0e0f;color:#53fc18;border:1px solid #53fc1866}
@@ -2611,7 +2611,61 @@ body:not(.pf-kick) #mTabs .st-grp[data-i="grpKick"]{display:none!important}
 .pf-tx b{font-size:15px}
 .pf-tx small{color:var(--mut);font-size:12px;line-height:1.5}
 .pf-pill{flex:none;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--g2);border:1px solid var(--line)}
-.pf-pill.ok{background:#53fc1826;color:#53fc18;border-color:#53fc1866}
+.pf-pill.ok{background:rgba(var(--ac-rgb),.14);color:var(--ac-t,var(--ac));border-color:rgba(var(--ac-rgb),.4)}
 .pf-next{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:11px 14px;border-radius:10px;background:var(--g2);border:1px dashed var(--line2,var(--line));font-size:13px}
-.pf-next.ok{border-style:solid;border-color:#53fc1866;color:#53fc18}
+.pf-next.ok{border-style:solid;border-color:var(--line2)}
 .pf-next.idle{opacity:.85}
+
+/* ================= HOME SCREEN (v4.1) =================
+   شاشة البداية: 3 مربعات (بث مباشر · تصوير مقطع · المنتجات قريباً). حذف هذه الكتلة + home.js يرجّع الوضع القديم. */
+#homeOv{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:24px;overflow:auto;
+  background:radial-gradient(1100px 600px at 50% -10%,rgba(var(--ac-rgb),.18),transparent 60%),var(--bg,#0a0a0b)}
+body.hm-open #homeOv{display:flex;animation:hmIn .25s ease}
+@keyframes hmIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.hm-wrap{width:min(980px,100%);text-align:center;color:var(--txt)}
+.hm-brand{display:inline-flex;align-items:center;gap:10px;font-size:20px;margin-bottom:22px}
+.hm-brand img{width:36px;height:36px;border-radius:9px}
+.hm-brand b{color:var(--ac)}
+.hm-wrap h1{margin:0 0 6px;font-size:30px;font-weight:800}
+.hm-wrap p{margin:0 0 30px;color:var(--mut);font-size:15px}
+.hm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:760px){.hm-grid{grid-template-columns:1fr}}
+.hm-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:230px;padding:26px 20px;font:inherit;color:var(--txt);
+  background:var(--g1,var(--panel));border:1px solid var(--line);border-radius:18px;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+.hm-card:hover:not([disabled]){transform:translateY(-4px);border-color:var(--ac);box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 1px rgba(var(--ac-rgb),.45) inset}
+.hm-card:active:not([disabled]){transform:translateY(-1px)}
+.hm-card b{font-size:19px;font-weight:800}
+.hm-card small{color:var(--mut);font-size:13px;line-height:1.6;max-width:240px}
+.hm-ic{width:68px;height:68px;border-radius:18px;display:grid;place-items:center;background:rgba(var(--ac-rgb),.14);color:var(--ac)}
+.hm-ic svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hm-live .hm-ic{background:#ff3b3b22;color:#ff4d4d}
+.hm-card.soon{opacity:.55;cursor:not-allowed}
+.hm-pill{position:absolute;top:12px;inset-inline-end:12px;font-style:normal;padding:3px 11px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--g2);border:1px solid var(--line)}
+#homeBtn i{display:inline-grid;place-items:center}
+#homeBtn svg{fill:none;stroke:currentColor;stroke-width:2}
+/* وضع تصوير مقطع: لا Kick ولا اختيار منصة ولا تنبيهات */
+body.mode-clip #cpPlat,body.mode-clip #cpAlerts{display:none!important}
+
+/* ---- v4.1: زر الإعدادات والتحديثات في الشاشة الرئيسية + زر الرجوع ---- */
+.hm-set{position:absolute;top:18px;left:18px;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;color:var(--txt);background:var(--panel2,var(--panel));border:1px solid var(--line2);cursor:pointer;transition:.15s}
+.hm-set:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--panel2,var(--panel)));transform:translateY(-1px)}
+.hm-set i{display:inline-grid;place-items:center;color:var(--ac-t,var(--ac))}
+.hm-set svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hm-set .upd-dot{margin:0;position:absolute;top:-2px;right:-2px}
+.hm-card.soon{filter:grayscale(.35)}
+#hmUpdOv{position:fixed;inset:0;z-index:9200;display:none;align-items:center;justify-content:center;padding:20px;background:var(--ovl,rgba(0,0,0,.6));backdrop-filter:blur(6px)}
+#hmUpdOv.open{display:flex}
+.hm-modal{width:min(620px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shm,0 20px 60px rgba(0,0,0,.5));overflow:hidden;animation:hmIn .2s ease}
+.hm-modal>header{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--g1,var(--panel)),var(--panel))}
+.hm-mic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--ac-rgb),.14);color:var(--ac-t,var(--ac))}
+.hm-mic svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hm-mt{flex:1;min-width:0}.hm-mt h2{margin:0;font-size:17px}.hm-mt small{color:var(--mut);font-size:12px}
+.hm-mb{overflow:auto;padding:6px 18px 18px}
+.hm-mb #mUpdates{display:block;max-width:none}
+.hm-mb #mUpdates>.sp-card{margin-top:12px}
+/* زر الرجوع (سهم) أقصى يسار الشريط العلوي */
+#homeBtn{order:99;width:36px;height:30px;padding:0;justify-content:center}
+#homeBtn span{display:none}
+#homeBtn svg{width:17px;height:17px;color:var(--ac-t,var(--ac))}
+html[dir=ltr] #homeBtn{order:-1}
+html[dir=ltr] #homeBtn svg{transform:none}

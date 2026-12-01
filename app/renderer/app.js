@@ -1875,13 +1875,15 @@ $('saveBtn').onclick = async () => {
 };
 
 /* ================= Streaming (نظام البث والربط مع Kick: نفس المنطق الأصلي بدون تغيير) ================= */
+let clipChunks = [], clipMode = false;
 let rec = null, outStream = null, outCv = null, audioCtx = null, micStream = null, live = false, tInt = null, t0 = 0, busy = false;
 let statusState = { k:'ready', raw:'' };
 function setStatus(k){ statusState = { k, raw:'' }; renderStatus(); }
 function setStatusRaw(txt){ statusState = { k:'', raw:txt }; renderStatus(); }
 function renderStatus(){ const x = statusState.k ? t(statusState.k) : statusState.raw; $('status').textContent = x; $('cpStatus').textContent = x; }
 const setTimer = x => { $('timer').textContent = x; $('cpTimer').textContent = x; const hd = $('hdTimer'); if(hd) hd.textContent = x; };
-function renderGo(){ $('go').innerHTML = live ? ic('stop', 18) + `<span>${t('stopStream')}</span>` : ic('play', 18) + `<span>${t('startStream')}</span>`; }
+const isClip = () => !!(window.HomeMode && HomeMode.get() === 'clip');   // v4.1: وضع تصوير مقطع (تسجيل محلي بدون بث)
+function renderGo(){ const c = isClip(); $('go').innerHTML = live ? ic('stop', 18) + `<span>${t(c ? 'clipStop' : 'stopStream')}</span>` : ic(c ? 'video' : 'play', 18) + `<span>${t(c ? 'clipStart' : 'startStream')}</span>`; }
 function renderChip(){
   const c = $('kickChip'); c.classList.toggle('live', document.body.classList.contains('live')); c.classList.toggle('ready', false);
   $('kickChipT').textContent = document.body.classList.contains('live') ? t('stateLive') : t('stateOff');
@@ -1913,13 +1915,19 @@ function cleanup(){
 
 async function startStream(){
   /* v3.4: لازم يكون حساب Kick مربوط + مفتاح البث موجود قبل أي بث — وإلا ينفتح معالج الربط */
-  if(window.LinkGate && !(await LinkGate.ready())){ LinkGate.open(); return; }
-  if(!settings.kickUrl || !settings.kickKey){
-    toast(t('setKickFirst')); openSettings('streaming'); return;
+  clipMode = isClip();
+  if(!clipMode){
+    if(window.LinkGate && !(await LinkGate.ready())){ LinkGate.open(); return; }
+    if(!settings.kickUrl || !settings.kickKey){
+      toast(t('setKickFirst')); openSettings('streaming'); return;
+    }
   }
-  stopAllTests(); busy = true; $('go').disabled = true; setStatus('connecting');
-  const r = await api.startStream(settings);
-  if(!r.ok){ setStatus('ready'); toast('❌ ' + tm(r.error)); busy = false; $('go').disabled = false; return; }
+  stopAllTests(); busy = true; $('go').disabled = true;
+  if(!clipMode){
+    setStatus('connecting');
+    const r = await api.startStream(settings);
+    if(!r.ok){ setStatus('ready'); toast('❌ ' + tm(r.error)); busy = false; $('go').disabled = false; return; }
+  }
   try{
     const audio = await buildAudio();
     const fps = settings.fps === 60 ? 60 : 30, dim = window.SQ ? SQ.dims(settings.res) : [CW, CH];
@@ -1938,14 +1946,30 @@ async function startStream(){
     if(audio) outStream.addTrack(audio);
     const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
     rec = new MediaRecorder(outStream, { mimeType:mime, videoBitsPerSecond:window.SQ ? SQ.vbps(settings.bitrate, dim) : 5000000, audioBitsPerSecond:192000 });
-    rec.ondataavailable = async e => { if(e.data && e.data.size > 0) api.sendChunk(await e.data.arrayBuffer()); };
-    rec.start(250);
+    rec.ondataavailable = async e => { if(!e.data || e.data.size <= 0) return; if(clipMode) clipChunks.push(e.data); else api.sendChunk(await e.data.arrayBuffer()); };
+    clipChunks = [];
+    rec.start(clipMode ? 1000 : 250);
     live = true; renderGo(); $('go').disabled = false;
+    if(clipMode){   // تسجيل محلي: ما في ffmpeg ولا Kick، فنشغّل العدّاد والحالة من هنا
+      document.body.classList.add('live'); setStatus('clipRec'); t0 = Date.now(); renderChip();
+      clearInterval(tInt); tInt = setInterval(() => setTimer(fmt((Date.now() - t0) / 1000 | 0)), 500);
+    }
   }catch(e){
-    await api.stopStream(); cleanup(); setStatus('ready'); toast(t('errPrefix') + e.message);
+    if(!clipMode) await api.stopStream(); cleanup(); setStatus('ready'); toast(t('errPrefix') + e.message);
   }
 }
-async function stopStream(){ await api.stopStream(); cleanup(); setStatus('stoppedMsg'); }
+async function stopClip(){
+  const r = rec; busy = true; $('go').disabled = true;
+  if(r && r.state !== 'inactive') await new Promise(res => { r.addEventListener('stop', res, { once:true }); try{ r.stop(); }catch(e){ res(); } });
+  const blob = new Blob(clipChunks, { type:'video/webm' }); clipChunks = [];
+  cleanup();
+  if(!blob.size){ setStatus('ready'); return; }
+  const res = await api.saveClip(await blob.arrayBuffer());
+  if(res && res.ok){ setStatus('clipSaved'); toast('✔ ' + t('clipSaved') + ' ' + res.file, 6000); }
+  else if(res && res.canceled){ setStatus('ready'); toast(t('clipCanceled'), 4000); }
+  else { setStatus('ready'); toast('❌ ' + ((res && res.error) || '')); }
+}
+async function stopStream(){ if(clipMode){ await stopClip(); return; } await api.stopStream(); cleanup(); setStatus('stoppedMsg'); }
 
 $('go').onclick = () => { if(busy && !live) return; live ? stopStream() : startStream(); };
 

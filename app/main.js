@@ -268,6 +268,22 @@ ipcMain.on('stream:chunk', (_e, buf) => {
 });
 ipcMain.handle('stream:stop', () => { stopFfmpeg(); return { ok: true }; });
 
+/* v4.1: وضع «تصوير مقطع» — حفظ التسجيل كملف على الجهاز (بدون بث) */
+ipcMain.handle('clip:save', async (_e, buf) => {
+  try {
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const stamp = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds());
+    const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, {
+      title: 'Stream Extra — حفظ المقطع',
+      defaultPath: path.join(app.getPath('videos') || app.getPath('desktop'), 'StreamExtra-Clip-' + stamp + '.webm'),
+      filters: [{ name: 'WebM video', extensions: ['webm'] }]
+    });
+    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+    fs.writeFileSync(r.filePath, Buffer.from(buf));
+    return { ok: true, file: r.filePath };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+
 /* ============ التقاط الشاشة / النافذة ============ */
 ipcMain.handle('capture:list', async (_e, type) => {
   try {

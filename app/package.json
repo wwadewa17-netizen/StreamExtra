@@ -5,10 +5,13 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.0",
+  "version": "4.1",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
+      "الإصدار 4.1",
+      "شاشة بداية جديدة عند فتح البرنامج: «البث المباشر» (يفتح الاستوديو)، «تصوير مقطع» (قريباً)، و«المنتجات» (قريباً). سهم الرجوع في أعلى يسار الاستوديو يعيدك للرئيسية، وزر «الإعدادات» أعلى يسار الشاشة الرئيسية لفحص التحديثات وتثبيتها. وإصلاح تحوّل ألوان الواجهة للأخضر عند اختيار Kick",
+      "الإصدار 4.0 (السابق):",
       "الإصدار 4.0",
       "اختيار منصة البث من الإعدادات ← «منصة البث»: Kick متاح (YouTube وTwitch قريباً). عند فتح البرنامج كل ما يخص Kick مخفي، وبعد اختيار Kick وتسجيل الدخول تظهر لوحة Kick كاملة: الشات والنشاط والإشراف والجلسة وزر التنبيهات وعنصر «شات Kick»",
       "ترتيب العناصر بالسحب والإفلات: اسحب أي عنصر في قائمة العناصر وارفعه فوق عنصر آخر أو نزّله تحته (مثلاً نص تحت صورة ترفعه فوقها)، مع خط يوضح مكان الإفلات وحركة سلسة وتمرير تلقائي للقائمة، وزر Esc للإلغاء",
@@ -31,6 +34,9 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.1",
+      "New start screen: “Live stream” (opens the studio), “Record a clip” (coming soon) and “Products” (coming soon). A back arrow at the top-left of the studio returns to Home, and a Settings button at the top-left of Home checks for and installs updates. Also fixed the UI turning green when Kick is selected",
+      "Version 4.0 (previous):",
       "Version 4.0",
       "Choose your streaming platform in Settings > Streaming platform: Kick is available (YouTube and Twitch coming soon). On launch everything Kick-related is hidden; after choosing Kick and signing in, the full Kick panel appears: chat, activity, moderation, session, Alerts button and the “Kick chat” source",
       "Drag & drop layer ordering: drag any source in the Sources list above or below another one (e.g. raise a text above an image) with a drop-line indicator, smooth animation, auto-scroll and Esc to cancel",

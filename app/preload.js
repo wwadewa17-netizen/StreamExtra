@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   saveSettings: (s) => ipcRenderer.invoke('settings:save', s),
   startStream: (s) => ipcRenderer.invoke('stream:start', s),
   stopStream: () => ipcRenderer.invoke('stream:stop'),
+  saveClip: (buf) => ipcRenderer.invoke('clip:save', buf),
   sendChunk: (buf) => ipcRenderer.send('stream:chunk', buf),
   onStatus: (cb) => ipcRenderer.on('stream:status', (_e, p) => cb(p)),
   listCapture: (type) => ipcRenderer.invoke('capture:list', type),

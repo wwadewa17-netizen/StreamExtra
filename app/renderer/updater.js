@@ -53,7 +53,7 @@
   });
 
   const css = `
-  #seUpd{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:var(--ovl,rgba(0,0,0,.6));backdrop-filter:blur(5px)}
+  #seUpd{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:var(--ovl,rgba(0,0,0,.6));backdrop-filter:blur(5px)}
   #seUpd .box{width:460px;max-width:92vw;max-height:92vh;overflow:auto;background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shm);padding:30px 28px 22px;text-align:center;position:relative}
   #seUpd .box:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,var(--ac-d,var(--ac)),var(--ac-h,var(--ac)))}
   #seUpd .ic{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:28px;color:var(--on-ac,#fff);background:linear-gradient(135deg,var(--ac-h),var(--ac));box-shadow:0 8px 24px rgba(var(--ac-rgb,179,36,47),.35)}
@@ -208,6 +208,7 @@
   function paintPage() {
     const rows = g('updRows'); if (!rows) return;
     const i = last, pill = g('updPill'), hero = g('updHero');
+    try { const v = g('hmUpdV'); if (v && i && i.current) v.textContent = tt('hmVer') + ' ' + i.current; } catch (e) {}
     g('updCheckT').textContent = checking ? tt('updChecking') : (i && i.error ? tt('updRetry') : tt('updCheckBtn'));
     g('updCheckBtn').disabled = checking;
     g('updCheckBtn').classList.toggle('spin', checking);
@@ -256,10 +257,10 @@
   });
 
   // عند فتح صفحة "التحديثات": نرسم آخر نتيجة، ونفحص إن لم يُفحص من قبل
-  const _page = window.onSettingsPage;
-  window.onSettingsPage = function (n) {
-    if (_page) _page(n);
-    if (n === 'updates') { paintPage(); if (!last || Date.now() - last.checkedAt > 60 * 1000) check(true); }
+  // الصفحة صارت في الشاشة الرئيسية (زر الإعدادات أعلى اليسار)
+  window.UpdPage = {
+    open() { paintPage(); const v = document.getElementById('hmUpdV'); if (v && last) v.textContent = tt('hmVer') + ' ' + last.current; if (!last || Date.now() - last.checkedAt > 60 * 1000) check(false); },
+    dot() { paintPage(); }
   };
   const _ai = applyI18n;
   applyI18n = function () { _ai(); try { paintPage(); } catch (e) {} };
