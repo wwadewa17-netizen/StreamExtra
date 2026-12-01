@@ -310,6 +310,18 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <div class="cp-timer"><b id="cpTimer">00:00:00</b><small id="cpStatus"></small></div>
           <button id="go"></button>
         </div>
+        <div class="cp-sec2" data-i="kTabSession"></div>
+        <div class="cp-stats">
+          <div class="cp-stat"><i data-ic="eye"></i><b id="cpViews">–</b><small data-i="kxViewers"></small></div>
+          <div class="cp-stat"><i data-ic="users"></i><b id="cpFol">–</b><small data-i="kxFollowers"></small></div>
+        </div>
+        <div class="cp-sec2" data-i="cpKickSec"></div>
+        <div class="cp-list">
+          <div class="cp-row" id="cpRowLink"><span class="cp-rd"></span><span class="cp-rl" data-i="cpRowLink"></span><b id="cpRowLinkV">–</b></div>
+          <div class="cp-row" id="cpRowKey"><span class="cp-rd"></span><span class="cp-rl" data-i="cpRowKey"></span><b id="cpRowKeyV">–</b></div>
+        </div>
+        <div class="cp-fill"></div>
+        <button class="cbtn" id="cpKickBtn" type="button"><i data-ic="link"></i><span data-i="cpKickBtn"></span></button>
         <button class="cbtn" id="openSettings"><i data-ic="settings"></i><span data-i="settings"></span></button>
       </div>
     </aside>
@@ -442,6 +454,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 
         <!-- ================= Kick ================= -->
         <div class="m-body" id="mKick">
+          <div class="kk-card" id="kkLinkCard"></div>
           <div class="kk-card">
             <div class="kk-h"><span class="kk-ic"><i data-ic="send"></i></span><div class="kk-ht"><b data-i="kkSendT"></b><small data-i="kkSendS"></small></div><span class="kk-pill" id="kkWebPill"></span></div>
             <button class="save kk-login" id="kLoginKick" type="button"><i data-ic="login"></i><span id="kLoginKickT"></span></button>

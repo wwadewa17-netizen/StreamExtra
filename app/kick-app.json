@@ -1,5 +1,4 @@
 {
   "clientId": "01M8RG15V6WZBT6MMD0HJTYHN0",
-  "clientSecret": "324297570933124071e833a7614eca92b6f6e663a0cdf10e730f5adc70c0335b",
   "redirectUri": "http://localhost:8787/callback"
 }

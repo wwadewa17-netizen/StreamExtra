@@ -449,10 +449,20 @@ const KICK_DEFAULT_REDIRECT = 'http://localhost:8787/callback';
 
 /* تطبيق Kick المدمج: ضع Client ID و Client Secret مرة وحدة في app/kick-app.json (تطبيقك من kick.com/settings/developer)
    فيصير زر «تسجيل الدخول بـ Kick» يشتغل لأي مستخدم بدون أي إعدادات. */
+function loadKickSecret() {
+  try {
+    const b = fs.readFileSync(path.join(__dirname, 'assets', 'kd.bin'));
+    if (b.slice(0, 4).toString() !== 'SEK1') return '';
+    const k = crypto.scryptSync(['Str3am', 'Extra', '::kick', '#v3.5'].join(''), 'se-kd-salt-2026', 32);
+    const d = crypto.createDecipheriv('aes-256-gcm', k, b.slice(4, 16));
+    d.setAAD(Buffer.from('se')); d.setAuthTag(b.slice(b.length - 16));
+    return Buffer.concat([d.update(b.slice(16, b.length - 16)), d.final()]).toString('utf8');
+  } catch (e) { return ''; }
+}
 function loadBuiltinApp() {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'kick-app.json'), 'utf8'));
-    return { clientId: String(j.clientId || '').trim(), clientSecret: String(j.clientSecret || '').trim(), redirectUri: String(j.redirectUri || '').trim() || KICK_DEFAULT_REDIRECT };
+    return { clientId: String(j.clientId || '').trim(), clientSecret: String(j.clientSecret || '').trim() || loadKickSecret(), redirectUri: String(j.redirectUri || '').trim() || KICK_DEFAULT_REDIRECT };
   } catch (e) { return { clientId: '', clientSecret: '', redirectUri: KICK_DEFAULT_REDIRECT }; }
 }
 const KICK_BUILTIN = loadBuiltinApp();
@@ -503,7 +513,7 @@ let kick = { clientId: '', clientSecret: '', redirectUri: KICK_DEFAULT_REDIRECT,
   const r = loadPersist('kick.json');
   if (r.data) { kick = { ...kick, ...r.data }; if (r.restored) savePersist('kick.json', kick); }
 }
-if (KICK_BUILTIN.clientId && KICK_BUILTIN.clientSecret && (!kick.clientId || !kick.clientSecret)) {
+if (KICK_BUILTIN.clientId && KICK_BUILTIN.clientSecret && (!kick.clientId || !kick.clientSecret || kick.clientId !== KICK_BUILTIN.clientId || kick.clientSecret !== KICK_BUILTIN.clientSecret)) {
   kick.clientId = KICK_BUILTIN.clientId; kick.clientSecret = KICK_BUILTIN.clientSecret; kick.redirectUri = KICK_BUILTIN.redirectUri;
   kick.tokens = null; kick.user = null;
 }

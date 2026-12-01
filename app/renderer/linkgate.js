@@ -101,7 +101,7 @@
     if (r && r.ok) {
       S.linked = true; S.user = (r.config && r.config.user) || S.user; S.err = ''; S.url = '';
       try { if (window.KLinked) await window.KLinked(); } catch (e) {}
-      toast(L('✅ تم ربط Kick', '✅ Kick linked'));
+      toast(L('✅ تم ربط Kick', '✅ Kick linked')); try { window.LinkGate && window.LinkGate.paint(); } catch (e) {}
     } else { S.err = errText(r && r.error); }
     if (shown()) render();
   }
@@ -121,6 +121,7 @@
       if (!r || !r.ok) return showErr(L('تعذر الحفظ: ', 'Could not save: ') + ((r && r.error) || ''));
     } catch (e) { return showErr(String(e && e.message || e)); }
     try { renderChip(); } catch (e) {}
+    try { window.LinkGate && window.LinkGate.paint(); } catch (e) {}
     close(); toast(L('✅ كل شيء جاهز — اضغط «ابدأ البث»', '✅ All set — press “Start Stream”'), 4000);
   }
 
@@ -132,5 +133,42 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && shown()) close(); });
   ov().addEventListener('mousedown', e => { if (e.target === ov()) close(); });
 
-  window.LinkGate = { open, ready, close };
+  /* ===== v3.5: بطاقة الربط داخل الإعدادات (صفحة Kick) + حالة لوحة التحكم ===== */
+  let lastCard = '';
+  async function paintCard() {
+    await refresh();
+    const name = S.user && (S.user.name || S.user.slug) || '';
+    /* لوحة التحكم: الحالة + الأرقام */
+    const set = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
+    set('cpRowLinkV', S.linked ? (name || L('مربوط', 'Linked')) : L('غير مربوط', 'Not linked'));
+    set('cpRowKeyV', hasKey() ? L('جاهز', 'Ready') : L('غير مضاف', 'Missing'));
+    const r1 = document.getElementById('cpRowLink'), r2 = document.getElementById('cpRowKey');
+    if (r1) r1.classList.toggle('ok', S.linked); if (r2) r2.classList.toggle('ok', hasKey());
+    const c = document.getElementById('kkLinkCard'); if (!c) return;
+    if (c.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en()].join('|');
+    if (key === lastCard) return; lastCard = key;
+    if (!S.linked) {
+      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('link', 18)}</span><div class="kk-ht"><b>${L('ربط حساب Kick', 'Link Kick account')}</b><small>${L('اضغط الزر، سجّل الدخول في Kick ووافق، وبعدها يتحكم البرنامج بحسابك ويبقى محفوظاً', 'Press the button, sign in to Kick and approve; the app then controls your account and stays linked')}</small></div><span class="kk-pill">${L('غير مربوط', 'Not linked')}</span></div>
+        <button class="save kk-login" id="cpkLink" type="button">${ic('login', 18)}<span>${S.waiting ? L('بانتظار موافقتك في المتصفح...', 'Waiting for your approval...') : L('فتح رابط تسجيل الدخول', 'Open sign-in link')}</span></button>
+        ${S.url ? `<div class="lk-url"><input type="text" id="cpkUrl" readonly dir="ltr" value="${E(S.url)}"><button class="sbtn" id="cpkCopy" type="button">${ic('copy', 14)}<span>${L('نسخ الرابط', 'Copy link')}</span></button></div>` : ''}
+        ${S.err ? `<div class="lk-err">${E(S.err)}</div>` : ''}`;
+      document.getElementById('cpkLink').onclick = async () => { S.err = ''; lastCard = ''; start(); };
+      const cp = document.getElementById('cpkCopy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(S.url); toast(L('✔ تم نسخ الرابط', '✔ Link copied')); } catch (e) { const i = document.getElementById('cpkUrl'); i.select(); document.execCommand('copy'); } };
+    } else {
+      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('check', 18)}</span><div class="kk-ht"><b dir="ltr">${E(name) || L('مربوط', 'Linked')}</b><small>${L('الحساب مربوط ومحفوظ — يبقى بعد إعادة التشغيل', 'Account linked and saved — stays after restart')} · ${hasKey() ? L('مفتاح البث جاهز', 'stream key ready') : L('مفتاح البث غير مضاف', 'stream key missing')}</small></div><span class="kk-pill ok">${L('مربوط', 'Linked')}</span></div>
+        <div class="cpk-row"><button class="sbtn" id="cpkManage" type="button">${ic('key', 15)}<span>${L('رابط ومفتاح البث', 'Stream URL & key')}</span></button><button class="sbtn" id="cpkSwitch" type="button">${ic('refresh', 15)}<span>${L('تغيير الحساب', 'Switch account')}</span></button></div>`;
+      document.getElementById('cpkManage').onclick = open;
+      document.getElementById('cpkSwitch').onclick = async () => { S.linked = false; lastCard = ''; start(); };
+    }
+  }
+  /* أرقام لوحة التحكم تنعكس من الشريط العلوي */
+  setInterval(() => {
+    const cp = (src, dst) => { const a = document.querySelector(src + ' b'), b = document.getElementById(dst); if (a && b && b.textContent !== a.textContent) b.textContent = a.textContent; };
+    cp('#kHdrViews', 'cpViews'); cp('#kHdrFol', 'cpFol');
+  }, 1000);
+  setTimeout(paintCard, 300); setInterval(paintCard, 2000);
+  const kb = document.getElementById('cpKickBtn'); if (kb) kb.onclick = () => { try { openSettings('kick'); } catch (e) {} };
+
+  window.LinkGate = { open, ready, close, paint: () => { lastCard = ''; return paintCard(); } };
 })();

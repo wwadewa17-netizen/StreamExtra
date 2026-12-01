@@ -1727,7 +1727,7 @@ body.dock-locked .side-resz::after{display:none}
 .work-main .stage-wrap{flex:1;min-height:0}
 
 @media (max-width:1180px){ :root{--side-w:330px} }
-@media (max-width:1366px){ :root{--side-w:340px} #dkScenes{min-width:190px} }
+@media (max-width:1366px){ :root{--side-w:340px} }
 
 
 /* ================= v2.0: إعادة تصميم صفحات Kick داخل الدردشة =================
@@ -2411,3 +2411,73 @@ html[data-theme=light] .db-live[data-z=g]{color:#138a4e}html[data-theme=light] .
 .lk-foot{padding:12px 18px 16px;border-top:1px solid var(--line)}
 .lk-foot .save{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
 .lk-foot .save:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* ================= v3.5 ================= */
+/* تبديل أماكن المربعات */
+.docks > .dock{transition:box-shadow .15s,opacity .15s}
+.dock.dragging{transition:none!important;position:relative;z-index:50}
+.dock.swap-target{box-shadow:0 0 0 2px var(--ac),0 0 22px rgba(var(--ac-rgb),.45)!important}
+#dkKick .dock-head{cursor:default}
+
+/* لوحة التحكم: طويلة وواضحة */
+.work-side .ctrl-panel{flex:0 0 auto}
+.ctrl-panel .cp-head{height:40px;padding:0 14px}
+.ctrl-panel .cp-head .p-title{font-size:14px}
+.ctrl-panel .cp-body{padding:14px;gap:12px}
+.ctrl-panel .cp-top{display:flex;flex-direction:column;gap:12px}
+.ctrl-panel .cp-top .cp-timer{padding:16px 10px 12px}
+.ctrl-panel .cp-top .cp-timer b{font-size:36px;letter-spacing:2px}
+.ctrl-panel .cp-top .cp-timer small{font-size:12.5px;margin-top:6px}
+.ctrl-panel .cp-top #go{min-height:76px;font-size:19px;font-weight:800;border-radius:14px}
+.ctrl-panel .cp-top #go svg{width:24px;height:24px}
+.cp-sec2{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:800;color:var(--ac-t);letter-spacing:.3px;margin-top:2px}
+.cp-sec2::after{content:"";flex:1;height:1px;background:var(--line2)}
+.cp-kick{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:var(--inp);border:1px solid var(--line2)}
+.cpk-st{display:flex;align-items:center;gap:10px}
+.cpk-st b{display:block;font-size:14px;font-weight:800}
+.cpk-st small{display:block;font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.5;margin-top:2px}
+.cpk-dot{flex:none;width:11px;height:11px;border-radius:50%;background:#8a8a90;box-shadow:0 0 0 3px rgba(138,138,144,.2)}
+.cpk-st.on .cpk-dot{background:#2fd16b;box-shadow:0 0 0 3px rgba(47,209,107,.25)}
+.cpk-main{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;font-size:14px;font-weight:800;border-radius:11px}
+.cpk-main svg{width:18px;height:18px}
+.cpk-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cpk-row .sbtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;font-size:12.5px}
+.ctrl-panel .cbtn{min-height:52px;font-size:14px;font-weight:700}
+.work-side .ctrl-panel{flex:1 1 auto;min-height:0}
+.work-side .ctrl-panel .cp-body{flex:1 1 auto;overflow:auto}
+.work-side .ctrl-panel .cp-body #openSettings{margin-top:auto}
+
+/* ===== v3.5b ===== */
+/* الصفحة الجانبية: لوحة التحكم على كل الارتفاع */
+.work-side{align-self:stretch}
+.work-side .ctrl-panel{flex:1 1 0;min-height:0}
+.work-side .ctrl-panel .cp-body{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:auto}
+.cp-fill{flex:1 1 auto;min-height:6px}
+.cp-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cp-stat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:12px;background:var(--inp);border:1px solid var(--line2)}
+.cp-stat svg{width:18px;height:18px;color:var(--ac-t)}
+.cp-stat b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.cp-stat small{font-size:11.5px;color:var(--mut);font-weight:700}
+.cp-list{display:flex;flex-direction:column;gap:8px}
+.cp-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;background:var(--inp);border:1px solid var(--line2);font-size:13px}
+.cp-rd{flex:none;width:9px;height:9px;border-radius:50%;background:#8a8a90}
+.cp-row.ok .cp-rd{background:#2fd16b;box-shadow:0 0 0 3px rgba(47,209,107,.22)}
+.cp-rl{color:var(--mut);font-weight:700;flex:1}
+.cp-row b{font-weight:800;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctrl-panel .cp-top .cp-timer b{font-size:40px}
+.ctrl-panel .cp-top #go{min-height:88px;font-size:21px}
+.ctrl-panel .cbtn{min-height:56px}
+.ctrl-panel .cp-body #openSettings{margin-top:0}
+/* حجم المربعات: الأربعة بنفس الحجم */
+@media (min-aspect-ratio:1/1) and (min-width:1101px){
+.docks{display:flex!important;gap:10px}
+.docks > .dock,#dkScenes,#dkSources,#dkMixer,#dkSession{flex:1 1 0!important;min-width:0!important;--w:1;width:auto}
+}
+#kkLinkCard .kk-login{width:100%;min-height:52px;margin-top:10px}
+#kkLinkCard .lk-url{display:flex;gap:8px;margin-top:10px}
+#kkLinkCard .lk-url input{flex:1;min-width:0}
+#mKick > :not(#kkLinkCard){display:none!important}
+#dkSession .dock-head{gap:6px;overflow:hidden}
+#dkSession .ks-barline{min-width:0;flex-wrap:nowrap;gap:6px}
+#dkSession .ks-clock{white-space:nowrap}

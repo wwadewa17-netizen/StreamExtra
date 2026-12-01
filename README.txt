@@ -49,6 +49,14 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.5
+----
+- Version 3.5.
+- Panels (Scenes / Sources / Mixer / Session) can be swapped by dragging a title bar onto another panel. Only positions change; sizes stay fixed. Order saved (se_dock_order3).
+- Controls panel is tall and clear: big timer, big stream button, Kick account card ("Link Kick account" button opens the sign-in link), Settings.
+- Kick Client Secret is no longer plain text: it is stored encrypted in app\assets\kd.bin (kick-app.json only has the Client ID). The Link button now lives in Settings -> Kick link. Controls panel is full height. The 4 bottom panels have equal size.
+- Kick app keys updated. If the stored Client ID differs from kick-app.json it is replaced (one-time re-link needed). Link is saved in %AppData%\StreamExtra\kick.json and survives restarts.
+
 v3.4
 ----
 - Version 3.4.

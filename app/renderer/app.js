@@ -40,6 +40,8 @@ const IC = {
   sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   palette:'<circle cx="12" cy="12" r="10"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/>',
   radio:'<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
+  login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   unlink:'<path d="M18.8 13.2l1.7-1.7a5 5 0 0 0-7-7l-1.7 1.7M5.2 10.8l-1.7 1.7a5 5 0 0 0 7 7l1.7-1.7M2 2l20 20"/>',
   upload:'<path d="M12 16V4M6 10l6-6 6 6M4 20h16"/>',
@@ -82,7 +84,7 @@ const I18N = {
     mediaErr:'تعذر تشغيل الملف «{n}»: الصيغة غير مدعومة أو الملف تالف، أعد إضافته.',
     eBadMedia:'تم تحميل الملف لكن البرنامج لم يستطع قراءة الصوت منه. جرّب رابطاً آخر.',
     
-    settings:'الإعدادات', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
+    settings:'الإعدادات', cpKickSec:'حساب Kick', cpRowLink:'حساب Kick', cpRowKey:'مفتاح البث', cpKickBtn:'ربط حساب Kick', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
     addScene:'إنشاء مشهد', delScene:'حذف المشهد', dupScene:'تكرار المشهد', renameScene:'إعادة تسمية المشهد', moveUp:'أعلى', moveDown:'أسفل',
     addSource:'إضافة عنصر', delSource:'حذف العنصر', forward:'للأمام', back:'للخلف',
     newSceneTitle:'مشهد جديد', sceneName:'اسم المشهد', create:'إنشاء', cancel:'إلغاء', save:'حفظ', ok:'موافق', newSceneName:'مشهد', copyOf:'نسخة', welcomeScene:'مشهد الترحيب', welcomeText:'مرحبا',
@@ -166,7 +168,7 @@ const I18N = {
     mediaErr:'Could not play “{n}”: the format is unsupported or the file is damaged, add it again.',
     eBadMedia:'The file downloaded but the app could not read audio from it. Try another link.',
     
-    settings:'Settings', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
+    settings:'Settings', cpKickSec:'Kick account', cpRowLink:'Kick account', cpRowKey:'Stream key', cpKickBtn:'Link Kick account', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
     addScene:'Create scene', delScene:'Delete scene', dupScene:'Duplicate scene', renameScene:'Rename scene', moveUp:'Up', moveDown:'Down',
     addSource:'Add source', delSource:'Remove source', forward:'Bring forward', back:'Send backward',
     newSceneTitle:'New scene', sceneName:'Scene name', create:'Create', cancel:'Cancel', save:'Save', ok:'OK', newSceneName:'Scene', copyOf:'Copy', welcomeScene:'Welcome scene', welcomeText:'Welcome',
@@ -1616,6 +1618,43 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
     sp.onpointerup = () => { sp.onpointermove = null; sp.onpointerup = null; sp.classList.remove('drag'); LS.set('se_dockh2', String(Math.round(dockH))); };
   });
   sp.addEventListener('dblclick', () => { dockH = DOCK_DEF; applyDock(); LS.set('se_dockh2', String(DOCK_DEF)); });
+})();
+
+/* ===== v3.5: تبديل أماكن المربعات (المشاهد · الجلسة · العناصر · الخلاط) =====
+   اسحب عنوان أي مربع وأفلته على مربع ثاني: يتبدّل مكانهما فقط (لا تغيير في الأحجام). الترتيب محفوظ. */
+(() => {
+  const DEF = ['dkScenes', 'dkSession', 'dkSources', 'dkMixer'], box = document.querySelector('.docks'); if(!box) return;
+  const el = id => document.getElementById(id);
+  let order = DEF.slice();
+  try { const s = JSON.parse(LS.get('se_dock_order3', 'null')); if(Array.isArray(s) && s.length === 4 && DEF.every(x => s.includes(x))) order = s; } catch(e) {}
+  function apply(){
+    DEF.forEach(id => { el(id).style.gridArea = ''; });
+    const grid = getComputedStyle(box).display === 'grid';
+    const areas = grid ? DEF.map(id => getComputedStyle(el(id)).gridArea) : null;
+    order.forEach((id, i) => { box.appendChild(el(id)); if(grid && areas[i] && areas[i] !== 'auto / auto / auto / auto') el(id).style.gridArea = areas[i]; });
+  }
+  apply(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(apply, 150); });
+  DEF.forEach(id => {
+    const d = el(id), h = d.querySelector('.dock-head'); if(!h) return; h.title = t('dkDragTip');
+    h.addEventListener('pointerdown', e => {
+      if(e.button !== 0 || e.target.closest('button,select,input,label,a')) return;
+      const x0 = e.clientX, y0 = e.clientY; let on = false, tgt = null;
+      const move = ev => {
+        const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if(!on){ if(Math.hypot(dx, dy) < 6) return; on = true; d.classList.add('dragging'); document.body.classList.add('dock-moving'); d.style.pointerEvents = 'none'; }
+        d.style.transform = `translate(${dx}px,${dy}px)`;
+        const hit = document.elementsFromPoint(ev.clientX, ev.clientY).map(n => n.closest && n.closest('.docks > .dock')).find(n => n && n !== d && DEF.includes(n.id));
+        if(tgt !== hit){ if(tgt) tgt.classList.remove('swap-target'); tgt = hit || null; if(tgt) tgt.classList.add('swap-target'); }
+      };
+      const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if(!on) return;
+        d.classList.remove('dragging'); d.style.transform = ''; d.style.pointerEvents = ''; document.body.classList.remove('dock-moving');
+        if(tgt){ tgt.classList.remove('swap-target'); const i = order.indexOf(d.id), j = order.indexOf(tgt.id); [order[i], order[j]] = [order[j], order[i]]; LS.set('se_dock_order3', JSON.stringify(order)); apply(); }
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+  });
 })();
 
 /* صفحات الإعدادات: لكل قسم صفحة كاملة (الأزرار على اليمين). العناوين والأوصاف في settings.js */
