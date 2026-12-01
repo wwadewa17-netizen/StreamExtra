@@ -49,6 +49,18 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.8
+----
+- Version 3.8.
+- Controls panel simplified: Start button + live timer + Settings + Alerts (coming soon).
+- Top bar: a single "Get to know the app" button (the other guides are inside its sidebar).
+- Mixer (audio) panel is resizable: drag its left/start edge (double-click = default). Size is remembered.
+- New Settings > Private (password protected):
+  * "Secondary account": separate data profile (scenes, sources, layout, hotkeys, settings, media files). Prepare everything, then "Take copy" -> .sxsync file. "Log out" returns to your own data.
+  * "Add copy" (on the main PC): picks a .sxsync file, backs up the current setup, replaces it and refreshes. "Undo" restores the backup.
+  * Kick account, stream key and audio devices are never transferred.
+  * To remove the feature completely: delete renderer/private.js, its <script> line, the Private tab/pane in index.html and the private:* handlers in main.js/preload.js.
+
 v3.7
 ----
 - Version 3.7.

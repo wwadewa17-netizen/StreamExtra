@@ -234,6 +234,32 @@ function stopFfmpeg() {
   send('stream:status', { state: 'stopped', message: '' });
 }
 
+/* ===== v3.8: وضع «خاص» — ملف نسخة (.sxsync) يحوي الإعدادات والمشاهد وكل الملفات ===== */
+ipcMain.handle('private:save', async (_e, data) => {
+  try {
+    const buf = Buffer.from(data);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, {
+      title: 'Stream Extra — حفظ النسخة',
+      defaultPath: path.join(app.getPath('desktop'), 'StreamExtra-' + stamp + '.sxsync'),
+      filters: [{ name: 'Stream Extra Copy', extensions: ['sxsync'] }]
+    });
+    if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+    fs.writeFileSync(r.filePath, buf);
+    return { ok: true, file: r.filePath, size: buf.length };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('private:load', async () => {
+  try {
+    const r = await dialog.showOpenDialog(win && !win.isDestroyed() ? win : undefined, {
+      title: 'Stream Extra — اختر ملف النسخة', properties: ['openFile'],
+      filters: [{ name: 'Stream Extra Copy', extensions: ['sxsync'] }]
+    });
+    if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+    const buf = fs.readFileSync(r.filePaths[0]);
+    return { ok: true, data: buf, file: r.filePaths[0] };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
 ipcMain.handle('settings:load', () => loadSettings());
 ipcMain.handle('settings:save', (_e, s) => { try { saveSettings({ ...s }); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('stream:start', (_e, s) => startFfmpeg(s));

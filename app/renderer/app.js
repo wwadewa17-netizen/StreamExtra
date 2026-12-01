@@ -1,7 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctxMain = cv.getContext('2d'); let ctx = ctxMain;
-const LS = { get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} } };
+/* v3.8: وضع «الحساب الثاني» (خاص): ملف بيانات منفصل تماماً (مفاتيح + قاعدة ملفات). حساب Kick (se_k*) مشترك */
+const PMODE = (() => { try{ return localStorage.getItem('se_pmode') === 'second' ? 'second' : ''; }catch(e){ return ''; } })();
+const pk = k => (PMODE && !/^se_k/.test(k) && !/^se_p/.test(k)) ? 'p2:' + k : k;
+const LS = { get(k, d){ try{ const v = localStorage.getItem(pk(k)); return v === null ? d : v; }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem(pk(k), v); }catch(e){} } };
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -9,6 +12,7 @@ const CW = 1280, CH = 720;
 
 /* ================= Icons ================= */
 const IC = {
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>',
@@ -84,7 +88,7 @@ const I18N = {
     mediaErr:'تعذر تشغيل الملف «{n}»: الصيغة غير مدعومة أو الملف تالف، أعد إضافته.',
     eBadMedia:'تم تحميل الملف لكن البرنامج لم يستطع قراءة الصوت منه. جرّب رابطاً آخر.',
     
-    settings:'الإعدادات', cpKickSec:'حساب Kick', cpRowLink:'حساب Kick', cpRowKey:'مفتاح البث', cpKickBtn:'ربط حساب Kick', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
+    settings:'الإعدادات', cpAlerts:'التنبيهات', soon:'قريباً', cpKickSec:'حساب Kick', cpRowLink:'حساب Kick', cpRowKey:'مفتاح البث', cpKickBtn:'ربط حساب Kick', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
     addScene:'إنشاء مشهد', delScene:'حذف المشهد', dupScene:'تكرار المشهد', renameScene:'إعادة تسمية المشهد', moveUp:'أعلى', moveDown:'أسفل',
     addSource:'إضافة عنصر', delSource:'حذف العنصر', forward:'للأمام', back:'للخلف',
     newSceneTitle:'مشهد جديد', sceneName:'اسم المشهد', create:'إنشاء', cancel:'إلغاء', save:'حفظ', ok:'موافق', newSceneName:'مشهد', copyOf:'نسخة', welcomeScene:'مشهد الترحيب', welcomeText:'مرحبا',
@@ -168,7 +172,7 @@ const I18N = {
     mediaErr:'Could not play “{n}”: the format is unsupported or the file is damaged, add it again.',
     eBadMedia:'The file downloaded but the app could not read audio from it. Try another link.',
     
-    settings:'Settings', cpKickSec:'Kick account', cpRowLink:'Kick account', cpRowKey:'Stream key', cpKickBtn:'Link Kick account', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
+    settings:'Settings', cpAlerts:'Alerts', soon:'Soon', cpKickSec:'Kick account', cpRowLink:'Kick account', cpRowKey:'Stream key', cpKickBtn:'Link Kick account', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
     addScene:'Create scene', delScene:'Delete scene', dupScene:'Duplicate scene', renameScene:'Rename scene', moveUp:'Up', moveDown:'Down',
     addSource:'Add source', delSource:'Remove source', forward:'Bring forward', back:'Send backward',
     newSceneTitle:'New scene', sceneName:'Scene name', create:'Create', cancel:'Cancel', save:'Save', ok:'OK', newSceneName:'Scene', copyOf:'Copy', welcomeScene:'Welcome scene', welcomeText:'Welcome',
@@ -252,7 +256,7 @@ function tm(msg){ // يترجم رسائل main.js العربية للإنجلي
 
 /* ================= Persistence (assets in IndexedDB) ================= */
 let dbp;
-const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('streamextra', 1); r.onupgradeneeded = () => r.result.createObjectStore('assets'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(PMODE ? 'streamextra-second' : 'streamextra', 1); r.onupgradeneeded = () => r.result.createObjectStore('assets'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function idb(mode, fn){ const d = await db(); return new Promise((res, rej) => { const tx = d.transaction('assets', mode); const rq = fn(tx.objectStore('assets')); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); }
 const idbPut = (k, v) => idb('readwrite', s => s.put(v, k));
 const idbGet = k => idb('readonly', s => s.get(k));
@@ -265,7 +269,7 @@ let sel = null;
 const cur = () => S.scenes.find(s => s.id === S.current) || S.scenes[0];
 const selItem = () => { const sc = cur(); return sc && sel ? sc.items.find(i => i.id === sel) : null; };
 let _pt; const persist = () => { clearTimeout(_pt); _pt = setTimeout(saveScenes, 300); };
-function saveScenes(){ LS.set('se_scenes', JSON.stringify(S)); try{ histCommit(); }catch(e){} }
+function saveScenes(){ if(window.__pvNoSave) return; LS.set('se_scenes', JSON.stringify(S)); try{ histCommit(); }catch(e){} }
 window.addEventListener('beforeunload', saveScenes);
 /* ================= Undo / Redo (Ctrl+Z / Ctrl+Shift+Z) =================
    لقطات للمشاهد (بدون المشهد الحالي، فتبديل المشهد ما يُحسب خطوة). كل تغيير يمرّ على persist() يصير خطوة وحدة. */
@@ -613,6 +617,7 @@ function dropMedia(it){
 async function gcAssets(){
   try{
     const used = histUsedAssets(); S.scenes.forEach(s => s.items.forEach(i => i.assetId && used.add(i.assetId)));
+    try{ const bk = JSON.parse(localStorage.getItem('se_pbackup') || 'null'); if(bk && Array.isArray(bk.assets)) bk.assets.forEach(a => used.add(a)); }catch(e){}
     for(const k of await idbKeys()){ if(!used.has(k)){ await idbDel(k); if(imgs[k]){ URL.revokeObjectURL(imgs[k].src); delete imgs[k]; } } }
   }catch(e){}
 }
@@ -1704,15 +1709,21 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
   paint();
   IDS.forEach(id => {
     const d = el(id), g = document.createElement('i'); g.className = 'dresz'; d.appendChild(g);
+    /* v3.8: المربع الأخير (الخلاط) له مقبض على حافته الأولى يغيّر عرضه مقابل المربع الذي قبله */
+    const startEdge = () => { const nx = d.nextElementSibling; return !(nx && IDS.includes(nx.id)); };
+    const syncEdge = () => g.classList.toggle('dresz-s', startEdge());
+    syncEdge(); new MutationObserver(syncEdge).observe(box, { childList: true });
     g.addEventListener('dblclick', () => { W = {}; LS.set('se_dock_w4', '{}'); paint(); });
     g.addEventListener('pointerdown', e => {
-      const nx = d.nextElementSibling; if(!nx || !IDS.includes(nx.id)) return;
+      const first = startEdge(); const other = first ? d.previousElementSibling : d.nextElementSibling;
+      if(!other || !IDS.includes(other.id)) return;
+      const A = first ? other : d, B = first ? d : other;   // A قبل B دائماً: السحب باتجاه النص يكبّر A
       e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); document.body.classList.add('dock-sizing');
       const sign = getComputedStyle(box).direction === 'rtl' ? -1 : 1, x0 = e.clientX;
-      const wa = d.getBoundingClientRect().width, wb = nx.getBoundingClientRect().width, a0 = wt(d.id), b0 = wt(nx.id), k = (a0 + b0) / (wa + wb), MIN = 110;
+      const wa = A.getBoundingClientRect().width, wb = B.getBoundingClientRect().width, a0 = wt(A.id), b0 = wt(B.id), k = (a0 + b0) / (wa + wb), MIN = 110;
       g.onpointermove = ev => {
         const dx = clamp((ev.clientX - x0) * sign, MIN - wa, wb - MIN);
-        W[d.id] = +((wa + dx) * k).toFixed(3); W[nx.id] = +((wb - dx) * k).toFixed(3); paint();
+        W[A.id] = +((wa + dx) * k).toFixed(3); W[B.id] = +((wb - dx) * k).toFixed(3); paint();
       };
       g.onpointerup = () => { g.onpointermove = g.onpointerup = null; g.classList.remove('drag'); document.body.classList.remove('dock-sizing'); LS.set('se_dock_w4', JSON.stringify(W)); };
     });
@@ -1720,8 +1731,8 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
 })();
 
 /* صفحات الإعدادات: لكل قسم صفحة كاملة (الأزرار على اليمين). العناوين والأوصاف في settings.js */
-const MT = { general:'general', video:'stVideo', encoder:'stEncoder', audio:'audioTab', network:'stNetwork', review:'stReview', kick:'kickTab', hotkeys:'hkTitle', transitions:'transition', updates:'updTab' };
-const PANES = { general:'mGeneral', video:'mVideo', encoder:'mEncoder', audio:'mAudio', network:'mNetwork', review:'mReview', kick:'mKick', hotkeys:'mHotkeys', transitions:'mTransitions', updates:'mUpdates' };
+const MT = { general:'general', video:'stVideo', encoder:'stEncoder', audio:'audioTab', network:'stNetwork', review:'stReview', kick:'kickTab', hotkeys:'hkTitle', transitions:'transition', private:'privTab', updates:'updTab' };
+const PANES = { general:'mGeneral', video:'mVideo', encoder:'mEncoder', audio:'mAudio', network:'mNetwork', review:'mReview', kick:'mKick', hotkeys:'mHotkeys', transitions:'mTransitions', private:'mPrivate', updates:'mUpdates' };
 const TAB_ALIAS = { streaming:'kick', dest:'kick', recording:'video', controls:'hotkeys' };   // أسماء الصفحات القديمة
 let curTab = 'general';
 function openSettings(tab){ document.body.classList.remove('k-bigmode'); fillForm(); $('hkGlobal').checked = hkGlobal; mTab(tab || curTab || 'general'); $('ov').classList.add('open'); stopAllTests(); }

@@ -3,6 +3,8 @@ contextBridge.exposeInMainWorld('api', {
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateRun: () => ipcRenderer.invoke('update:run'),
   onUpdateProgress: (cb) => ipcRenderer.on('update:progress', (_e, p) => cb(p)),
+  privateSave: (pkg) => ipcRenderer.invoke('private:save', pkg),
+  privateLoad: (how) => ipcRenderer.invoke('private:load', how),
   loadSettings: () => ipcRenderer.invoke('settings:load'),
   saveSettings: (s) => ipcRenderer.invoke('settings:save', s),
   startStream: (s) => ipcRenderer.invoke('stream:start', s),
