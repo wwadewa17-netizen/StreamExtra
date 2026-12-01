@@ -702,7 +702,7 @@
     const full = effective();
     chain = chain.then(async () => {
       let r; try { r = await api.kickSetChat({ patch: full }); } catch (e) { r = { ok: false, code: 'fail' }; }
-      if (r && r.ok) { chatNote(''); return; }
+      if (r && r.ok) { chatNote(''); [1500, 5000].forEach(ms => setTimeout(() => { try { if (X.ctx && X.ctx.refresh) X.ctx.refresh(true); } catch (e) {} }, ms)); return; }
       Object.keys(patch).forEach(k => { delete CS.pend[k]; });
       CS.warned = true; paintChannel(); chatErr(r);
     });

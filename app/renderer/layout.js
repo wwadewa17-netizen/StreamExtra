@@ -1,124 +1,127 @@
 'use strict';
 /* ============================================================
-   v1.9 — تخطيط الصناديق (المشاهد / العناصر / الخلاط / الجلسة) + عمود جانبي ثابت (التحكم + شات Kick):
-   - اسحب شريط عنوان أي صندوق لتغيير مكانه.
-   - اسحب حافة الصندوق (الخط بين صندوقين) لتكبيره أو تصغيره.
-   - زر الإعادة في شريط المعاينة (أو دبل-كليك على الحافة) يرجع التخطيط الافتراضي.
-   الترتيب والأحجام تُحفظ تلقائياً.
+   v3.3 — تخطيط حر بالكامل (للشاشات العريضة):
+   - كل لوحة (شات Kick · المعاينة · التحكم · المشاهد · العناصر · الخلاط · الجلسة) تتحرك بسحب شريط عنوانها
+     وتتغير بسحب أي حافة أو زاوية منها.
+   - الأماكن والأحجام تُحفظ تلقائياً (كنسبة من حجم النافذة فتتكيف مع أي شاشة).
+   - زر الإعادة في شريط المعاينة (أو دبل-كليك على شريط عنوان أي لوحة) يرجّع الترتيب الافتراضي.
+   - زر القفل يثبّت كل شيء.
+   في الشاشة العامودية / النافذة الضيقة يُستخدم الترتيب العامودي التلقائي.
    ============================================================ */
 (() => {
-  Object.assign(I18N.ar, { layoutResetT: 'إعادة ترتيب الصناديق وأحجامها للوضع الافتراضي', layoutLockT: 'قفل / فتح تخطيط الصناديق' });
-  Object.assign(I18N.en, { layoutResetT: 'Reset box layout and sizes', layoutLockT: 'Lock / unlock box layout' });
+  Object.assign(I18N.ar, { layoutResetT: 'إعادة ترتيب اللوحات وأحجامها للوضع الافتراضي', layoutLockT: 'قفل / فتح تخطيط اللوحات' });
+  Object.assign(I18N.en, { layoutResetT: 'Reset panel layout and sizes', layoutLockT: 'Lock / unlock panel layout' });
 
-  const row = document.querySelector('.docks'); if (!row) return;
-  const ORDER_K = 'se_dock_order2', W_K = 'se_dock_w2', SIDE_K = 'se_side_w2';
-  const DEF_ORDER = ['dkScenes', 'dkSources', 'dkMixer'];
-  const DEF_W = { dkScenes: .9, dkSources: 1.1, dkMixer: 1.3 };
-  const docks = () => [...row.querySelectorAll(':scope > .dock')];
+  const studio = document.querySelector('.studio'); if (!studio) return;
   const byId = id => document.getElementById(id);
-  const rtl = () => getComputedStyle(row).direction === 'rtl';
-  const minW = d => parseFloat(getComputedStyle(d).minWidth) || 150;
+  const KEY = 'se_free_v33';
+  const PANELS = [
+    { id: 'colKick',   head: '.dock-head' },
+    { id: 'stageWrap', head: '.stage-bar', el: document.querySelector('.stage-wrap') },
+    { id: 'ctrlPanel', head: '.cp-head' },
+    { id: 'dkMixer',   head: '.dock-head' },
+    { id: 'dkSources', head: '.dock-head' },
+    { id: 'dkSession', head: '.dock-head' },
+    { id: 'dkScenes',  head: '.dock-head' }
+  ];
+  PANELS.forEach(p => { p.el = p.el || byId(p.id); });
+  const list = PANELS.filter(p => p.el);
+  list.forEach(p => { p.el.classList.add('fp'); p.el.dataset.fp = p.id; });
 
-  function save() {
-    LS.set(ORDER_K, JSON.stringify(docks().map(d => d.id)));
-    const w = {}; docks().forEach(d => { w[d.id] = +(parseFloat(d.style.getPropertyValue('--w')) || DEF_W[d.id] || 1).toFixed(4); });
-    LS.set(W_K, JSON.stringify(w));
+  const wide = () => matchMedia('(min-aspect-ratio:101/100) and (min-width:1101px)').matches;
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  const size = () => ({ W: Math.max(1, studio.clientWidth), H: Math.max(1, studio.clientHeight) });
+
+  /* ---------- الأماكن الافتراضية (نسب من حجم المساحة) ---------- */
+  function defaults() {
+    const { W } = size();
+    const kw = clampN(340 / W, 0.16, 0.27), cw = clampN(300 / W, 0.15, 0.23), x0 = kw, wm = 1 - kw - cw, top = 0.62, bw = 1 - kw;
+    const r = {};
+    r.colKick = [0, 0, kw, 1];
+    r.stageWrap = [x0, 0, wm, top];
+    r.ctrlPanel = [1 - cw, 0, cw, top];
+    const bot = [['dkMixer', .27], ['dkSources', .22], ['dkSession', .25], ['dkScenes', .26]];
+    let x = x0; bot.forEach(([id, f]) => { r[id] = [x, top, bw * f, 1 - top]; x += bw * f; });
+    return r;
   }
+  let L = null;
   function load() {
-    let order = null, w = null;
-    try { order = JSON.parse(LS.get(ORDER_K, 'null')); } catch (e) {}
-    try { w = JSON.parse(LS.get(W_K, 'null')); } catch (e) {}
-    if (Array.isArray(order)) {
-      const ids = DEF_ORDER.slice(); const ok = order.filter(id => ids.includes(id)); ids.forEach(id => { if (!ok.includes(id)) ok.push(id); });
-      ok.forEach(id => { const d = byId(id); if (d) row.appendChild(d); });
-    }
-    docks().forEach(d => { const v = w && +w[d.id]; if (v > 0) d.style.setProperty('--w', String(v)); });
+    let s = null; try { s = JSON.parse(LS.get(KEY, 'null')); } catch (e) {}
+    const d = defaults(); L = {};
+    list.forEach(p => { const v = s && s[p.id]; L[p.id] = (Array.isArray(v) && v.length === 4 && v.every(n => typeof n === 'number' && isFinite(n))) ? v : d[p.id]; });
   }
-  function reset() {
-    DEF_ORDER.forEach(id => { const d = byId(id); if (d) row.appendChild(d); });
-    docks().forEach(d => d.style.setProperty('--w', String(DEF_W[d.id] || 1)));
-    try { resetCols(); } catch (e) {}
-    save();
+  const save = () => LS.set(KEY, JSON.stringify(L));
+  function apply(p) {
+    const v = L[p.id]; if (!v) return;
+    const st = p.el.style; st.setProperty('--fx', v[0].toFixed(5)); st.setProperty('--fy', v[1].toFixed(5)); st.setProperty('--fw', v[2].toFixed(5)); st.setProperty('--fh', v[3].toFixed(5));
   }
+  const applyAll = () => { list.forEach(apply); try { window.dispatchEvent(new Event('resize')); } catch (e) {} };
 
-  /* ---------- مقابض تغيير الحجم: على حافة كل صندوق (بينه وبين التالي) ---------- */
-  docks().forEach(d => {
-    const h = document.createElement('div'); h.className = 'dresz'; d.appendChild(h);
-    h.addEventListener('dblclick', reset);
-    h.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || document.body.classList.contains('dock-locked')) return;
-      const a = d, b = d.nextElementSibling; if (!b || !b.classList.contains('dock')) return;
-      e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('drag'); document.body.classList.add('dock-sizing');
-      const x0 = e.clientX, wa = a.getBoundingClientRect().width, wb = b.getBoundingClientRect().width, sum = wa + wb;
-      const ma = minW(a), mb = minW(b), sgn = rtl() ? -1 : 1;
-      const all = docks(), totalPx = all.reduce((s, x) => s + x.getBoundingClientRect().width, 0);
-      const wsum = all.reduce((s, x) => s + (parseFloat(x.style.getPropertyValue('--w')) || DEF_W[x.id] || 1), 0);
-      const k = wsum / totalPx;                                   // تحويل بكسل ← وزن
-      h.onpointermove = ev => {
-        const na = clamp(wa + (ev.clientX - x0) * sgn, ma, Math.max(ma, sum - mb));
-        a.style.setProperty('--w', String(+(na * k).toFixed(4))); b.style.setProperty('--w', String(+((sum - na) * k).toFixed(4)));
-      };
-      h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; h.classList.remove('drag'); document.body.classList.remove('dock-sizing'); save(); try { window.dispatchEvent(new Event('resize')); } catch (e) {} };
-    });
-  });
+  /* ---------- مقابض تغيير الحجم ---------- */
+  const DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+  list.forEach(p => DIRS.forEach(d => { const h = document.createElement('i'); h.className = 'fh'; h.dataset.d = d; p.el.appendChild(h); }));
 
-  /* ---------- تحريك الصناديق: اسحب شريط العنوان ---------- */
-  row.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    const head = e.target.closest('.dock-head'); if (!head || !row.contains(head)) return;
-    if (e.target.closest('button,select,input,textarea,label,a,.k-tabs,.k-stats,.scn-chip')) return;
-    if (document.body.classList.contains('dock-locked')) return;
-    const d = head.closest('.dock'); if (!d || document.body.classList.contains('k-bigmode')) return;
-    const x0 = e.clientX; let moving = false;
+  let zTop = 10;
+  const front = p => { zTop++; p.el.style.setProperty('--fz', String(zTop)); };
+  const locked = () => document.body.classList.contains('dock-locked');
+  const MINW = 150, MINH = 90;
+
+  function startOp(p, e, mode, dir) {
+    e.preventDefault(); front(p);
+    const { W, H } = size(), v0 = L[p.id].slice(), x0 = e.clientX, y0 = e.clientY;
+    const target = e.currentTarget || e.target;
+    try { target.setPointerCapture(e.pointerId); } catch (x) {}
+    document.body.classList.add(mode === 'move' ? 'dock-moving' : 'dock-sizing'); p.el.classList.add('dragging');
+    const mw = MINW / W, mh = MINH / H;
     const mv = ev => {
-      if (!moving) { if (Math.abs(ev.clientX - x0) < 8) return; moving = true; d.classList.add('dragging'); document.body.classList.add('dock-moving'); }
-      // نحرّك الصندوق مع المؤشر مباشرة عند عبور منتصف صندوق مجاور
-      const sibs = docks().filter(s => s !== d);
-      for (const s of sibs) {
-        const r = s.getBoundingClientRect(), mid = r.left + r.width / 2;
-        const before = d.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING;   // s بعد d في الـDOM
-        const dr = d.getBoundingClientRect(); const dMid = dr.left + dr.width / 2;
-        if (before && ((rtl() ? ev.clientX < mid && dMid > mid : ev.clientX > mid && dMid < mid))) { row.insertBefore(d, s.nextElementSibling); break; }
-        if (!before && ((rtl() ? ev.clientX > mid && dMid < mid : ev.clientX < mid && dMid > mid))) { row.insertBefore(d, s); break; }
+      const dx = (ev.clientX - x0) / W, dy = (ev.clientY - y0) / H;
+      let [x, y, w, h] = v0;
+      if (mode === 'move') { x = clampN(v0[0] + dx, 0, 1 - w); y = clampN(v0[1] + dy, 0, 1 - h); }
+      else {
+        if (dir.includes('e')) w = clampN(v0[2] + dx, mw, 1 - v0[0]);
+        if (dir.includes('s')) h = clampN(v0[3] + dy, mh, 1 - v0[1]);
+        if (dir.includes('w')) { const nx = clampN(v0[0] + dx, 0, v0[0] + v0[2] - mw); w = v0[2] + (v0[0] - nx); x = nx; }
+        if (dir.includes('n')) { const ny = clampN(v0[1] + dy, 0, v0[1] + v0[3] - mh); h = v0[3] + (v0[1] - ny); y = ny; }
       }
+      L[p.id] = [x, y, w, h]; apply(p);
     };
     const up = () => {
-      document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
-      if (moving) { d.classList.remove('dragging'); document.body.classList.remove('dock-moving'); save(); }
+      target.removeEventListener('pointermove', mv); target.removeEventListener('pointerup', up); target.removeEventListener('pointercancel', up);
+      document.body.classList.remove('dock-moving', 'dock-sizing'); p.el.classList.remove('dragging'); save();
+      try { window.dispatchEvent(new Event('resize')); } catch (x) {}
     };
-    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
-  });
+    target.addEventListener('pointermove', mv); target.addEventListener('pointerup', up); target.addEventListener('pointercancel', up);
+  }
 
-
-  /* ---------- العمودان الجانبيان: يسار = شات Kick · يمين = التحكم + الجلسة (اسحب الخط الفاصل) ----------
-     الحاوية دائماً LTR فنستخدم اتجاه المؤشر الفعلي: العمود اليساري يكبر بسحب الخط لليمين، واليميني بسحبه لليسار. */
-  const COLS = [
-    { el: byId('colKick'), rz: byId('kickResz'), v: '--kick-w', key: 'se_kick_w', def: 360, min: 280, max: 620, dir: 1 },
-    { el: byId('workSide'), rz: byId('sideResz'), v: '--side-w', key: SIDE_K, def: 300, min: 250, max: 480, dir: -1 }
-  ];
-  const setCol = (c, v) => document.documentElement.style.setProperty(c.v, Math.round(v) + 'px');
-  const side = byId('workSide'), SIDE_DEF = 300;
-  function setSide(v) { setCol(COLS[1], v); }
-  COLS.forEach(c => {
-    if (!c.el || !c.rz) return;
-    const v0 = parseInt(LS.get(c.key, String(c.def)), 10); setCol(c, v0 >= c.min && v0 <= c.max ? v0 : c.def);
-    c.rz.addEventListener('dblclick', () => { setCol(c, c.def); LS.set(c.key, String(c.def)); try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
-    c.rz.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || document.body.classList.contains('dock-locked')) return;
-      e.preventDefault(); c.rz.setPointerCapture(e.pointerId); c.rz.classList.add('drag'); document.body.classList.add('dock-sizing');
-      const x0 = e.clientX, w0 = c.el.getBoundingClientRect().width;
-      let cur = w0;
-      c.rz.onpointermove = ev => { cur = clamp(w0 + (ev.clientX - x0) * c.dir, c.min, Math.min(c.max, innerWidth * 0.34)); setCol(c, cur); };
-      c.rz.onpointerup = c.rz.onpointercancel = () => { c.rz.onpointermove = c.rz.onpointerup = c.rz.onpointercancel = null; c.rz.classList.remove('drag'); document.body.classList.remove('dock-sizing'); LS.set(c.key, String(Math.round(cur))); try { window.dispatchEvent(new Event('resize')); } catch (e) {} };
+  list.forEach(p => {
+    p.el.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !wide()) return;
+      const h = e.target.closest('.fh');
+      if (h && h.parentElement === p.el) { if (!locked()) startOp(p, { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, currentTarget: h, preventDefault: () => e.preventDefault() }, 'size', h.dataset.d); return; }
+      front(p);
+      const head = e.target.closest(p.head); if (!head || !p.el.contains(head)) return;
+      if (e.target.closest('button,select,input,textarea,label,a,.k-tabs,.k-stats,.scn-chip,.kh-tools,.tr-quick')) return;
+      if (locked() || document.body.classList.contains('k-bigmode')) return;
+      const tgt = head; e.preventDefault();
+      let started = false; const x0 = e.clientX, y0 = e.clientY;
+      const pre = ev => { if (started) return; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return; started = true; cleanup(); startOp(p, { clientX: x0, clientY: y0, pointerId: e.pointerId, currentTarget: tgt, preventDefault() {} }, 'move'); };
+      const cleanup = () => { tgt.removeEventListener('pointermove', pre); tgt.removeEventListener('pointerup', cleanup); };
+      try { tgt.setPointerCapture(e.pointerId); } catch (x) {}
+      tgt.addEventListener('pointermove', pre); tgt.addEventListener('pointerup', cleanup);
     });
+    const hd = p.el.querySelector(p.head);
+    if (hd) hd.addEventListener('dblclick', e => { if (e.target.closest('button,select,input,label,a')) return; if (wide() && !locked()) reset(); });
   });
-  function resetCols() { COLS.forEach(c => { if (c.el) { setCol(c, c.def); LS.set(c.key, String(c.def)); } }); }
+
+  function reset() { L = defaults(); save(); applyAll(); }
 
   const rb = byId('layoutReset'); if (rb) { rb.onclick = reset; try { paintIcons(rb); } catch (e) {} }
   const lb = byId('layoutLock');
   const setLock = on => { document.body.classList.toggle('dock-locked', on); if (lb) lb.classList.toggle('on', on); };
   if (lb) { try { paintIcons(lb); } catch (e) {} lb.onclick = () => { const on = !document.body.classList.contains('dock-locked'); setLock(on); LS.set('se_dock_lock', on ? '1' : '0'); }; }
   setLock(LS.get('se_dock_lock', '0') === '1');
-  load();
+
+  load(); applyAll();
+  new ResizeObserver(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }).observe(studio);
   try { applyI18n(); } catch (e) {}
 })();

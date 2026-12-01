@@ -5,20 +5,20 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "3.2",
+  "version": "3.3",
   "releaseDate": "2026-12-01",
   "notes": {
     "ar": [
-      "الإصدار 3.2",
-      "صفحة «القناة» صارت صغيرة وبسيطة: كل الخيارات تحت بعض في قائمة واحدة واضحة (مفتاح تشغيل لكل خيار) بدون أقسام وبطاقات كبيرة",
-      "صفحة «الجلسة» صارت بسيطة: الحالة والوقت + أهم 4 أرقام (المشاهدون، المتابعون، الاشتراكات، الأعلى) فقط",
-      "تصميم متجاوب بالكامل: يظهر بوضوح على الشاشات العريضة والعامودية (مثل 1080×1920) وعلى كل الأحجام، ويملأ الشاشة بدون تمرير"
+      "الإصدار 3.3",
+      "تخطيط حر بالكامل: كل لوحة (الشات، المعاينة، التحكم، المشاهد، الجلسة، العناصر، الخلاط) تتحرك بسحب شريط عنوانها وتكبّر وتصغّر بسحب أي حافة أو زاوية، والأماكن تنحفظ تلقائياً. زر الإعادة يرجّع الترتيب الافتراضي وزر القفل يثبّته",
+      "صفحة الجلسة صارت بجانب صفحة المشاهد، ولوحة التحكم صارت أكبر وأطول",
+      "إجراءات القناة: صارت ترسل أوامر Kick الرسمية (/slow /followonly /subonly /emoteonly) أولاً، ثم تتحقق من Kick وتزامن الحالة بسرعة؛ وأي تغيير تسويه في Kick يظهر في البرنامج مباشرة"
     ],
     "en": [
-      "Version 3.2",
-      "The “Channel” page is now small and simple: every option sits in one clear list, one under another, with a single switch each — no big sections or cards",
-      "The “Session” page is now simple: status + time + the 4 numbers that matter (viewers, followers, subs, peak)",
-      "Fully responsive layout: clear on wide and vertical screens (such as 1080×1920) and every size, filling the screen without scrolling"
+      "Version 3.3",
+      "Fully free layout: every panel (chat, preview, controls, scenes, session, sources, mixer) can be moved by dragging its title bar and resized from any edge or corner; positions are saved. The reset button restores the default layout and the lock button freezes it",
+      "The Session panel now sits next to Scenes, and the Controls panel is bigger and taller",
+      "Channel actions: now send Kick's official chat commands (/slow /followonly /subonly /emoteonly) first, then re-check Kick and sync the state quickly; changes made on Kick show up in the app right away"
     ]
   }
 }

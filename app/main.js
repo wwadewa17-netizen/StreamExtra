@@ -1150,7 +1150,28 @@ ipcMain.handle('kick:setChat', async (_e, req) => {
       { m: 'PUT', u: 'https://kick.com/api/v1/channels/' + slug + '/chatroom/settings', b: Object.assign({}, flat, nested) },
       { m: 'PATCH', u: v1i + '/chatroom/settings', b: Object.assign({}, flat, nested) }
     ];
-    const r = await webCalls('chat', slug, calls);
+    /* v3.3: أوامر الشات الرسمية (/slow /followonly /subonly /emoteonly) عبر chat-commands أولاً (نفس طريقة واجهة Kick)، ثم مسارات الإعدادات كاحتياط */
+    const cmds = [];
+    const chg = (k) => s[k] !== !!cur[k] || (cur[k] === undefined && s[k]);
+    if (chg('slow') || (s.slow && s.interval !== cur.interval)) cmds.push(['slow', s.slow ? 'on ' + s.interval : 'off']);
+    if (chg('followers') || (s.followers && s.followMin !== cur.followMin)) cmds.push(['followonly', s.followers ? 'on' + (s.followMin ? ' ' + s.followMin : '') : 'off']);
+    if (chg('subs')) cmds.push(['subonly', s.subs ? 'on' : 'off']);
+    if (chg('emotes')) cmds.push(['emoteonly', s.emotes ? 'on' : 'off']);
+    const onlyCmdKeys = !(chg('account') || chg('bot') || (s.account && s.accountMin !== cur.accountMin));
+    let r = null;
+    if (cmds.length && onlyCmdKeys) {
+      let allOk = true;
+      for (const [command, parameter] of cmds) {
+        const rc = await webCalls('chatcmd', slug, [
+          { m: 'POST', u: v2 + '/chat-commands', b: { command, parameter } },
+          { m: 'POST', u: v2 + '/chat-commands', b: { command: '/' + command, parameter } },
+          { m: 'POST', u: v1i + '/chat-commands', b: { command, parameter } }
+        ]);
+        if (!rc.ok) { allOk = false; break; }
+      }
+      if (allOk) r = { ok: true };
+    }
+    if (!r) r = await webCalls('chat', slug, calls);
     if (r.ok) { kick.web = kick.web || {}; kick.web[slug] = Object.assign({}, kick.web[slug] || {}, { chat: s }); }
     return Object.assign({ state: s }, r);
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }

@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v3.3
+----
+- Version 3.3.
+- Free layout (wide screens): drag any panel by its title bar, resize from any edge/corner. Saved automatically (as fractions of the window). Reset button = default layout, lock button = freeze. Vertical/narrow windows keep the automatic stacked layout.
+- Session panel moved next to Scenes (also in the vertical layout). Controls panel is bigger and taller.
+- Channel actions: official chat commands (/slow /followonly /subonly /emoteonly) via chat-commands first, settings endpoints as fallback; stats are re-read 1.5s and 5s after a change so the app mirrors Kick. Kick has no official API for chat modes, so this uses your signed-in Kick website session (see the chat diagnostics button if Kick refuses).
+
 v3.2
 ----
 - Version 3.2.
