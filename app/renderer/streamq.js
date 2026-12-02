@@ -9,14 +9,16 @@
 (() => {
   const RES = { 720: [1280, 720, '720p', 'HD'], 1080: [1920, 1080, '1080p', 'Full HD'], 1440: [2560, 1440, '1440p', '2K'], 2160: [3840, 2160, '2160p', '4K'] };
   const FPSL = [30, 60];
-  const LADDER = [1500, 2500, 3500, 4500, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 30000, 40000];
-  const REC = { 720: { 30: 4500, 60: 6000 }, 1080: { 30: 6000, 60: 8000 }, 1440: { 30: 10000, 60: 12000 }, 2160: { 30: 20000, 60: 30000 } };
+  /* v4.5: حدود Kick (1080p60 وأقصى 8000 kbps). 2K و4K محذوفة لأن Kick ترفضها/تخنقها فيكبر التأخير ولا تزيد الجودة */
+  const UI_RES = [720, 1080];
+  const LADDER = [1500, 2500, 3500, 4500, 6000, 8000];
+  const REC = { 720: { 30: 4500, 60: 6000 }, 1080: { 30: 6000, 60: 8000 } };
   const ENC = ['ultrafast', 'superfast', 'veryfast', 'faster'];
   const PRESETS = [
     { k: 'light',    res: 720,  fps: 30, enc: 'veryfast',  ic: 'zap' },
     { k: 'balanced', res: 1080, fps: 30, enc: 'veryfast',  ic: 'check' },
     { k: 'pro',      res: 1080, fps: 60, enc: 'superfast', ic: 'star' },
-    { k: 'ultra',    res: 2160, fps: 60, enc: 'ultrafast', ic: 'spark' }
+    { k: 'smooth',   res: 720,  fps: 60, enc: 'veryfast',  ic: 'spark' }
   ];
 
   Object.assign(I18N.ar, {
@@ -38,7 +40,8 @@
     spFinT: 'ملخص الإعدادات', spFinS: 'هذا ما سيُستخدم عند الضغط على «ابدأ البث».', spReset: 'استعادة الإعدادات الافتراضية', spResetDone: 'تمت استعادة الافتراضي — اضغط «حفظ» لتثبيته',
     spFRes: 'الدقة والإطارات', spFBr: 'جودة الفيديو', spFEnc: 'التشفير', spFAud: 'الصوت', spFKf: 'الإطار المفتاحي', spFLat: 'نمط التأخير',
     sqT: 'جودة البث', sqS: 'اختر الدقة والإطارات، أو ابدأ ببطاقة جاهزة. كل شي يتضبط لك تلقائياً.',
-    sqRes: 'دقة البث', sqPreset_light: 'خفيف', sqPreset_balanced: 'متوازن', sqPreset_pro: 'احترافي', sqPreset_ultra: 'فائق',
+    sqRes: 'دقة البث', sqPreset_light: 'خفيف', sqPreset_balanced: 'متوازن', sqPreset_pro: 'احترافي', sqPreset_smooth: 'سلس',
+    sqNoteLim: 'حدود Kick: أقصى 1080p و60 إطار و8000 kbps. لهذا خيارات 2K و4K محذوفة: Kick ما بتعرضها، وإرسالها بس يكبّر التأخير.',
     sqRecTag: '★ موصى به', sqPerHour: 'تقريباً \u200E{g} GB\u200E لكل ساعة بث',
     sqSumRes: 'الدقة', sqSumFps: 'الإطارات', sqSumBr: 'الجودة',
     sqNoteOk: 'الإعداد مناسب. لو انقطع البث أو سخن الجهاز، خفّف الدقة أو الإطارات.',
@@ -67,7 +70,8 @@
     spFinT: 'Settings summary', spFinS: 'This is what will be used when you press "Start stream".', spReset: 'Restore defaults', spResetDone: 'Defaults restored — press Save to keep them',
     spFRes: 'Resolution & frame rate', spFBr: 'Video quality', spFEnc: 'Encoder', spFAud: 'Audio', spFKf: 'Keyframe', spFLat: 'Latency mode',
     sqT: 'Stream quality', sqS: 'Pick resolution and frame rate, or start with a ready preset. Everything adjusts automatically.',
-    sqRes: 'Stream resolution', sqPreset_light: 'Light', sqPreset_balanced: 'Balanced', sqPreset_pro: 'Pro', sqPreset_ultra: 'Ultra',
+    sqRes: 'Stream resolution', sqPreset_light: 'Light', sqPreset_balanced: 'Balanced', sqPreset_pro: 'Pro', sqPreset_smooth: 'Smooth',
+    sqNoteLim: 'Kick limits: max 1080p, 60 fps and 8,000 kbps. That is why 2K and 4K are removed: Kick does not show them and sending them only grows the delay.',
     sqRecTag: '★ Recommended', sqPerHour: 'About {g} GB per hour of streaming',
     sqSumRes: 'Resolution', sqSumFps: 'Frame rate', sqSumBr: 'Bitrate',
     sqNoteOk: 'Settings look good. If the stream drops or your PC gets hot, lower the resolution or frame rate.',
@@ -78,9 +82,9 @@
     sqNoteUp: 'The scene is truly rendered at the stream resolution ({w}×{h}) — text and shapes are sharp, and the camera/screen are captured at that resolution when your device supports it. Low-resolution images/videos keep their own detail. After you go live, see the real measurements in "Review & measure".'
   });
 
-  const DEFS = { bitrate: 20000, res: 2160, fps: 30, enc: 'ultrafast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };
+  const DEFS = { bitrate: 6000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };
   const ABR = [96, 128, 160, 192, 256], KF = [1, 2, 3, 4];
-  const $r = () => parseInt($('resSel').value, 10) || 720;
+  const $r = () => (parseInt($('resSel').value, 10) === 1080 ? 1080 : 720);
   const $f = () => parseInt($('fpsSel').value, 10) === 60 ? 60 : 30;
   const $b = () => parseInt($('bitrate').value, 10) || REC[$r()][$f()];
   const resTxt = r => RES[r][2] + ' · ' + RES[r][3];
@@ -89,7 +93,7 @@
   const SQ = window.SQ = {
     dims: r => { const d = RES[parseInt(r, 10)] || RES[720]; return [d[0], d[1]]; },
     /* الفيديو يمر بمرحلتين: المتصفح (VP8) ← ffmpeg (x264 → Kick). نعطي المرحلة الأولى ضعف الـ Bitrate (وحد أدنى حسب الدقة) حتى لا تخسر الصورة جودتها قبل الترميز النهائي */
-    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 8e6 ? 16e6 : px >= 3.6e6 ? 10e6 : px >= 2e6 ? 7e6 : 4e6; return Math.max(floor, Math.min(40e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 1.3))); },   /* v4.4: كان x2 وحد أدنى كبير → المتصفح يتأخر في ترميز 4K */
+    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 2e6 ? 9e6 : 6e6; return Math.max(floor, Math.min(14e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 1.6))); },   /* v4.5: مرحلة المتصفح أعلى بـ 1.6x حتى ما تخسر الصورة جودتها قبل ترميز x264 النهائي (بدون 4K صارت خفيفة) */
     last: null, onStart(i){ SQ.last = i; },
     rec: (r, f) => REC[r] && REC[r][f] || 4500,
     buildBitrate, paint, set, DEFS
@@ -144,7 +148,7 @@
   function paint() {
     ensureHidden();
     const res = $r(), fps = $f(), br = $b(), enc = $('encSel').value;
-    $('sqResSeg').innerHTML = Object.keys(RES).map(k => `<button type="button" data-res="${k}" class="${+k === res ? 'on' : ''}"><b>${RES[k][3]}</b><small>${RES[k][2]}</small></button>`).join('');
+    $('sqResSeg').innerHTML = UI_RES.map(k => `<button type="button" data-res="${k}" class="${+k === res ? 'on' : ''}"><b>${RES[k][3]}</b><small>${RES[k][2]}</small></button>`).join('');
     $('sqFpsSeg').innerHTML = FPSL.map(f => `<button type="button" data-fps="${f}" class="${f === fps ? 'on' : ''}"><b>${f}</b><small>fps</small></button>`).join('');
     $('sqPresets').innerHTML = PRESETS.map(p => {
       const on = p.res === res && p.fps === fps && SQ.rec(p.res, p.fps) === br;
@@ -157,9 +161,8 @@
       + `<div class="sq-gb">${esc(t('sqPerHour', { g: gb }))}</div>`;
     // ملاحظات ذكية
     const rec = SQ.rec(res, fps), notes = [];
-    if (res > 1080 || br > 8000) notes.push(t('sqNoteKick'));
-    if (res >= 2160) notes.push(t('sqNote4k'));
-    else if (res >= 1440 || (res >= 1080 && fps === 60)) notes.push(t('sqNoteHeavy'));
+    notes.push(t('sqNoteLim'));
+    if (res >= 1080 && fps === 60) notes.push(t('sqNoteHeavy'));
     if (br < rec * 0.6) notes.push(t('sqNoteLowBr', { r: rec.toLocaleString('en-US') }));
     if (res > 720) notes.push(t('sqNoteUp', { w: RES[res][0], h: RES[res][1] }));
     const n = $('sqNote'); n.hidden = false; n.classList.toggle('warn', notes.some(x => x.startsWith('⚠')));
@@ -171,7 +174,7 @@
   /* values: { res, fps, br, enc } — أي حقل ناقص يبقى كما هو */
   function set(v) {
     ensureHidden();
-    if (v.res && RES[v.res]) $('resSel').value = String(v.res);
+    if (v.res && RES[v.res]) $('resSel').value = String(v.res > 1080 ? 1080 : v.res);
     if (v.fps) $('fpsSel').value = String(v.fps === 60 ? 60 : 30);
     buildBitrate();
     if (v.br) { const b = LADDER.reduce((a, c) => Math.abs(c - v.br) < Math.abs(a - v.br) ? c : a); $('bitrate').value = String(b); }
@@ -207,7 +210,7 @@
   fillForm = function () {
     _fillForm();
     ensureHidden();
-    $('resSel').value = RES[settings.res] ? String(settings.res) : '720';
+    $('resSel').value = settings.res >= 1080 ? '1080' : '720';
     $('fpsSel').value = +settings.fps === 60 ? '60' : '30';
     buildBitrate();
     $('bitrate').value = String(LADDER.reduce((a, c) => Math.abs(c - settings.bitrate) < Math.abs(a - settings.bitrate) ? c : a));

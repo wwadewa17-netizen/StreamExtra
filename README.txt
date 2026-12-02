@@ -49,6 +49,18 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.5
+----
+- Version 4.5.
+- Delay + quality fix. Root causes found: (1) the app defaulted to 4K / 20 Mbps, but Kick only accepts up to 1080p60 and 8000 kbps (AWS IVS), so higher values are throttled or downscaled: the send queue grows for minutes and the picture does not improve; (2) the send queue to ffmpeg had no limit; (3) when the PC or the upload could not keep up nothing told the user why.
+- Now: Kick limits are enforced everywhere (main.js KICK_LIMITS: 1080p, 60 fps, 8000 kbps). 2K/4K removed from the UI; old 4K settings migrate once to 1080p30 / 6000 kbps. Default = 1080p30, veryfast, 6000 kbps CBR.
+- Queue cap: ffmpeg's stdin queue is capped (~5 s); above ~1 s / ~2.5 s the browser sheds frames (captureStream(0) + requestFrame) so the VP8 stream stays valid, and goes back to full rate when it catches up.
+- Diagnosis toast (every 60 s max): "PC cannot keep up" (system CPU > 85%) or "Internet cannot keep up" (with a suggested bitrate).
+- Kick quality check: 30 s / 80 s / 150 s after going live the app reads the viewer playlist (playback_url from kick.com/api/v2/channels/<you>, then the m3u8) and lists the renditions Kick offers (e.g. 1080p60, 720p60, 480p...). If the top rendition is lower than what you send, a message explains why (PC/internet vs. Kick's own ladder).
+- Save as clip: ffmpeg writes a 2nd output (-c copy of the browser video, mkv in %TEMP%, no extra encode). When the stream ends a dialog offers to save it as MP4 (H.264 CRF 18, AAC 192k, chosen location) or delete it. Needs free disk (~4-6 GB per hour).
+- Better picture: browser stage bitrate 1.6x (was 1.3x), scale filter bicubic instead of lanczos.
+- Note: Kick decides which qualities viewers get (they may need some minutes after the stream starts, and may depend on the channel). Best settings: 1080p60 + 8000 kbps CBR + keyframe 2 s, or 1080p30 + 6000 kbps if your PC/upload is weaker.
+
 v4.4
 ----
 - Version 4.4.

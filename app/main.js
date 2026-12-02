@@ -42,18 +42,32 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 20000, res: 2160, fps: 30, enc: 'ultrafast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.4: الافتراضي 4K
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 6000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
+
+/* v4.5: حدود Kick الفعلية (AWS IVS): أقصى 1080p و60 إطار و8000 kbps. أي شي فوق هذا يخلّي Kick يرفض/يخنق البث فيتراكم التأخير ولا تزيد الجودة */
+const KICK_LIMITS = { res: 1080, fps: 60, kbps: 8000 };
+function clampKick(s) {
+  const o = { ...s };
+  const r = parseInt(o.res, 10); o.res = r === 720 ? 720 : 1080;
+  o.fps = parseInt(o.fps, 10) === 60 ? 60 : 30;
+  o.bitrate = Math.min(KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
+  return o;
+}
 
 function loadSettings() {
   const r = loadPersist('settings.json');
-  const s = { ...defaults, ...(r.data || {}) };
-  /* v4.3: ترحيل مرة واحدة إلى 4K (الإعدادات القديمة كانت 720p). بعدها أي اختيار تغيّره يبقى كما هو */
-  const flag = path.join(dataDir, 'q43.flag');
+  let s = { ...defaults, ...(r.data || {}) };
+  /* v4.5: ترحيل مرة واحدة: إعدادات 4K القديمة (v4.3/v4.4) تتحول لـ 1080p30 / 6000 kbps لأن Kick ما تقبل أكثر من 1080p60 و8000 kbps */
+  const flag = path.join(dataDir, 'q45.flag');
+  const over = (parseInt(s.res, 10) || 0) > KICK_LIMITS.res || (parseInt(s.bitrate, 10) || 0) > KICK_LIMITS.kbps;
   if (!fs.existsSync(flag)) {
-    s.res = 2160; s.fps = 30; s.enc = 'ultrafast'; s.bitrate = Math.max(parseInt(s.bitrate, 10) || 0, 20000); s.abr = Math.max(parseInt(s.abr, 10) || 0, 160);
+    if (over) { s.res = 1080; s.fps = 30; s.bitrate = 6000; s.enc = 'veryfast'; }
     try { fs.writeFileSync(flag, '1'); } catch (e) {}
-    savePersist('settings.json', s);
-  } else if (r.restored) savePersist('settings.json', s);
+  }
+  const c = clampKick(s);
+  const changed = c.res !== s.res || c.fps !== s.fps || c.bitrate !== s.bitrate;
+  s = c;
+  if (changed || r.restored) savePersist('settings.json', s);
   return s;
 }
 function saveSettings(s) {
@@ -76,11 +90,70 @@ function ffmpegPath() {
    التأخير = نصف ثانية تقريباً لتجميع المقاطع + تراكم ffmpeg (الوقت الحقيقي - وقت الفيديو الخارج) + زمن الاتصال بسيرفر Kick (RTT).
    ما يشمل مشغّل Kick عند المشاهد (يختلف حسب وضع Kick: منخفض التأخير أو عادي). */
 const SLICE_SEC = 0.1;
-let delay = { first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0 };
+const newDelay = () => ({ first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
+let delay = newDelay();
+let cpuPrev = null;
+function sampleCpu() {   // نسبة استخدام المعالج الكلية (0..1) — نفرّق فيها بين «الجهاز ما لحق» و«الإنترنت ما لحق»
+  try {
+    let idle = 0, tot = 0;
+    os.cpus().forEach((c) => { for (const k in c.times) tot += c.times[k]; idle += c.times.idle; });
+    let r = 0; if (cpuPrev) { const di = idle - cpuPrev.idle, dt = tot - cpuPrev.tot; r = dt > 0 ? 1 - di / dt : 0; }
+    cpuPrev = { idle, tot }; return Math.max(0, Math.min(1, r));
+  } catch (e) { return 0; }
+}
 function stopDelay() {
-  clearInterval(delay.timer); clearInterval(delay.rttTimer);
-  delay = { first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0 };
+  clearInterval(delay.timer); clearInterval(delay.rttTimer); clearInterval(delay.flowTimer); (delay.vt || []).forEach(clearTimeout);
+  delay = newDelay(); cpuPrev = null;
   send('stream:delay', { sec: null });
+  send('stream:pressure', { level: 0 });
+}
+
+/* ---------- v4.5: فحص الجودة الفعلية عند Kick ----------
+   نقرأ قائمة التشغيل (m3u8) اللي يشوفها المشاهد، ونطلع منها أعلى جودة تعرضها Kick فعلاً (نفس قائمة الجودة في مشغّل Kick)
+   ونقارنها بما تبثه. لو أقل، نبعث رسالة للمستخدم. */
+function parseMaster(txt) {
+  const out = [];
+  String(txt || '').split(/\r?\n/).forEach((ln) => {
+    if (!/^#EXT-X-STREAM-INF:/i.test(ln)) return;
+    const rs = /RESOLUTION=(\d+)x(\d+)/i.exec(ln); if (!rs) return;   // سطر الصوت فقط بدون دقة
+    const fp = /FRAME-RATE=([\d.]+)/i.exec(ln), nm = /VIDEO="([^"]+)"/i.exec(ln), bw = /(?:^|,)BANDWIDTH=(\d+)/i.exec(ln);
+    const w = +rs[1], h = +rs[2], fps = fp ? Math.round(parseFloat(fp[1])) : 30;
+    out.push({ w, h, fps, kbps: bw ? Math.round(+bw[1] / 1000) : 0, name: nm ? nm[1] : (h + 'p' + (fps > 30 ? fps : '')) });
+  });
+  out.sort((a, b) => (b.h - a.h) || (b.fps - a.fps));
+  return out;
+}
+async function kickQualityNow() {
+  const slug = (ownSlugNow() || parseSlug(kick.channel) || '').toLowerCase();
+  if (!slug) return { code: 'noChannel' };
+  const ch = await webChannel(slug);
+  const pu = ch && (ch.playback_url || (ch.livestream && ch.livestream.playback_url));
+  if (!pu) return { code: 'noPlayback' };
+  let txt = '';
+  try {
+    const res = await net.fetch(pu, { headers: { 'user-agent': WEB_UA, referer: 'https://kick.com/', origin: 'https://kick.com' } });
+    if (res.ok) txt = await res.text();
+  } catch (e) {}
+  const list = parseMaster(txt);
+  if (!list.length) return { code: 'noList' };
+  return { code: 'ok', list, top: list[0] };
+}
+function scheduleVerify(want) {
+  const steps = [30000, 80000, 150000];   // ترجمة الجودات (transcode) عند Kick تتأخر شوي بعد بدء البث، فنعيد المحاولة
+  steps.forEach((ms, i) => {
+    const tm = setTimeout(async () => {
+      if (!isLive) return;
+      let r = null; try { r = await kickQualityNow(); } catch (e) { r = { code: 'err' }; }
+      if (!isLive) return;
+      const last = i === steps.length - 1;
+      if (r && r.code === 'ok') {
+        const good = r.top.h >= want.h && r.top.fps >= Math.min(want.fps, 60) - 5;
+        if (good) { send('stream:verify', { ok: true, final: true, top: r.top, list: r.list.map((x) => x.name), want }); (delay.vt || []).forEach(clearTimeout); }
+        else if (last) send('stream:verify', { ok: false, final: true, top: r.top, list: r.list.map((x) => x.name), want, speed: delay.speed, cpu: Math.round(delay.cpu * 100), kbps: delay.kbps });
+      } else if (last) send('stream:verify', { ok: null, final: true, code: r && r.code, want });
+    }, ms);
+    delay.vt.push(tm);
+  });
 }
 function measureRtt() {
   if (!delay.host) return;
@@ -92,7 +165,7 @@ function measureRtt() {
   sock.once('error', () => fin(false));
 }
 function startDelay(url) {
-  clearInterval(delay.timer); clearInterval(delay.rttTimer);   // لا نصفّر delay.first: أول مقطع وصل قبل ما يبدأ ffmpeg يطلع الفريمات
+  clearInterval(delay.timer); clearInterval(delay.rttTimer); clearInterval(delay.flowTimer);   // لا نصفّر delay.first: أول مقطع وصل قبل ما يبدأ ffmpeg يطلع الفريمات
   try {
     const u = new URL(url.replace(/^rtmps?:/i, (m) => m.toLowerCase() === 'rtmps:' ? 'https:' : 'http:'));
     delay.host = u.hostname; delay.port = parseInt(u.port, 10) || (/^rtmps/i.test(url) ? 443 : 1935);
@@ -108,6 +181,25 @@ function startDelay(url) {
     delay.ema = delay.ema == null ? raw : delay.ema * 0.5 + raw * 0.5;
     delay.over = delay.ema > 8 ? delay.over + 1 : 0;
     send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, rtt: delay.rtt, lag: delay.lag, back: backlog, warn: delay.over >= 6 });
+  }, 1000);
+  /* v4.5: ضغط الطابور (يخفّف المتصفح عدد الإطارات تلقائياً بدل ما يتراكم التأخير) + تشخيص السبب (معالج أو إنترنت) */
+  delay.rate = 0; delay.inBytes = 0;
+  delay.flowTimer = setInterval(() => {
+    if (!isLive) return;
+    delay.rate = delay.rate ? delay.rate * 0.6 + delay.inBytes * 0.4 : delay.inBytes; delay.inBytes = 0;
+    const pend = (ff && ff.stdin && ff.stdin.writableLength) || 0, pendSec = delay.rate > 0 ? pend / delay.rate : 0;
+    const level = pendSec > 2.5 ? 2 : pendSec > 1 ? 1 : 0;
+    if (level !== delay.level) { delay.level = level; send('stream:pressure', { level }); }
+    const cpu = sampleCpu(); delay.cpu = delay.cpu ? delay.cpu * 0.6 + cpu * 0.4 : cpu;
+    const slow = (delay.speed > 0 && delay.speed < 0.93) || pendSec > 2.5 || delay.over > 0;
+    delay.slowN = slow ? delay.slowN + 1 : Math.max(0, delay.slowN - 2);
+    if (delay.slowN >= 10 && Date.now() - delay.lastHealth > 60000) {
+      delay.lastHealth = Date.now();
+      const w = delay.want || {};
+      const cpuBound = delay.cpu > 0.85;
+      const sug = delay.kbps > 500 ? Math.max(1500, Math.floor(delay.kbps * 0.75 / 500) * 500) : 0;
+      send('stream:health', { kind: cpuBound ? 'cpu' : 'net', cpu: Math.round(delay.cpu * 100), speed: delay.speed, kbps: Math.round(delay.kbps), want: w.br, h: w.h, fps: w.fps, suggest: sug, dropped: delay.dropped });
+    }
   }, 1000);
 }
 
@@ -135,8 +227,70 @@ function normalizeIngest(rawUrl, rawKey) {
   return { url: proto + '://' + host + (port ? ':' + port : '') + (segs.length ? '/' + segs.join('/') : ''), key };
 }
 
+/* ---------- v4.6: نسخة محلية من البث (تُعرض للمستخدم بعد الإيقاف: حفظ كمقطع MP4 أو حذف) ----------
+   ffmpeg يكتب مخرجاً ثانياً بـ -c copy من فيديو المتصفح (بت ريت أعلى من اللي يروح لـ Kick) بدون أي ترميز إضافي، فما يزيد حمل ولا تأخير.
+   عند الحفظ نحوّله لـ MP4 (H.264 CRF 18 + AAC 192k) بعد انتهاء البث لما المعالج فاضي. */
+let recInfo = null, pendingRec = null, recExport = null;
+const recTmpDir = () => app.getPath('temp');
+function cleanupOldRecs(except) {
+  try { fs.readdirSync(recTmpDir()).filter((f) => /^StreamExtra-rec-\d+\.mkv$/.test(f)).forEach((f) => { const fp = path.join(recTmpDir(), f); if (fp !== except) { try { fs.unlinkSync(fp); } catch (e) {} } }); } catch (e) {}
+}
+function finishRec(ri) {
+  try {
+    const st = fs.existsSync(ri.file) ? fs.statSync(ri.file) : null;
+    if (!st || st.size < 500000) { try { fs.unlinkSync(ri.file); } catch (e) {} return; }
+    pendingRec = { ...ri, size: st.size, durSec: ri.t0 ? Math.round((ri.t1 - ri.t0) / 1000) : 0 };
+    send('rec:ready', { size: st.size, durSec: pendingRec.durSec, fps: ri.fps });
+  } catch (e) {}
+}
+ipcMain.handle('rec:save', async () => {
+  const ri = pendingRec;
+  if (!ri || !fs.existsSync(ri.file)) return { ok: false, error: 'gone' };
+  if (recExport) return { ok: false, error: 'busy' };
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const stamp = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + '-' + z(d.getMinutes());
+  const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, {
+    title: 'Stream Extra — حفظ البث كمقطع',
+    defaultPath: path.join(app.getPath('videos') || app.getPath('desktop'), 'StreamExtra-' + stamp + '.mp4'),
+    filters: [{ name: 'MP4', extensions: ['mp4'] }]
+  });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  const out = /\.mp4$/i.test(r.filePath) ? r.filePath : r.filePath + '.mp4';
+  return await new Promise((resolve) => {
+    const fps = ri.fps === 60 ? 60 : 30;
+    const args = ['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y', '-fflags', '+genpts', '-i', ri.file,
+      '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', String(fps), '-fps_mode', 'cfr', '-g', String(fps * 2),
+      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+      '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', out];
+    let p, err = '', canceled = false;
+    try { p = spawn(ffmpegPath(), args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
+    catch (e) { return resolve({ ok: false, error: e.message }); }
+    recExport = { p, out, cancel: () => { canceled = true; try { p.kill(); } catch (e) {} } };
+    p.stdout.on('data', (b) => {
+      const m = /out_time_(?:us|ms)=(\d+)/g; let x, last = null; const txt = b.toString();
+      while ((x = m.exec(txt))) last = x;
+      if (last && ri.durSec > 0) send('rec:progress', { pct: Math.max(0, Math.min(99, Math.round((+last[1] / 1e6) / ri.durSec * 100))) });
+    });
+    p.stderr.on('data', (b) => { err = (err + b.toString()).slice(-600); });
+    p.on('error', (e) => { recExport = null; resolve({ ok: false, error: e.message }); });
+    p.on('close', (code) => {
+      recExport = null;
+      if (canceled) { try { fs.unlinkSync(out); } catch (e) {} return resolve({ ok: false, canceled: true, cancelled: true }); }
+      if (code === 0 && fs.existsSync(out)) {
+        try { fs.unlinkSync(ri.file); } catch (e) {}
+        pendingRec = null;
+        try { shell.showItemInFolder(out); } catch (e) {}
+        resolve({ ok: true, file: out, size: fs.statSync(out).size });
+      } else { try { fs.unlinkSync(out); } catch (e) {} resolve({ ok: false, error: err || ('ffmpeg ' + code) }); }
+    });
+  });
+});
+ipcMain.handle('rec:cancel', () => { if (recExport) recExport.cancel(); return { ok: true }; });
+ipcMain.handle('rec:discard', () => { if (pendingRec) { try { fs.unlinkSync(pendingRec.file); } catch (e) {} pendingRec = null; } return { ok: true }; });
+
 function startFfmpeg(s) {
   if (ff) return { ok: false, error: 'البث شغال أصلاً' };
+  s = clampKick(s || {});   // v4.5: لا نرسل لـ Kick أكثر من حدودها
   const norm = normalizeIngest(s.kickUrl, s.kickKey);
   const url = norm.url, key = norm.key;
   if (!url || !key) return { ok: false, error: 'لازم تدخل رابط البث ومفتاح البث من الإعدادات' };
@@ -153,13 +307,15 @@ function startFfmpeg(s) {
   const cbr = s.rc !== 'vbr';
   const lowLat = parseInt(s.ll, 10) !== 0;
 
+  if (!pendingRec && !recExport) cleanupOldRecs('');
+  const recFile = path.join(recTmpDir(), 'StreamExtra-rec-' + Date.now() + '.mkv');
   const args = [
     '-hide_banner', '-loglevel', 'info',
-    '-fflags', '+genpts+nobuffer', '-flags', 'low_delay',
+    '-fflags', '+genpts', '-flags', 'low_delay',   // v4.5: حذفنا nobuffer: مع WebM/VP8 كان يخرّب فك الترميز (إطارات تالفة/ساقطة) فتنزل الجودة
     '-probesize', '500000', '-analyzeduration', '500000',   // v4.4: ما ينتظر تحليل طويل ولا يخزّن مقدماً
     '-thread_queue_size', '512',
     '-i', 'pipe:0',
-    '-vf', 'scale=' + vw + ':' + vh + ':flags=lanczos,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
+    '-vf', 'scale=' + vw + ':' + vh + ':flags=bicubic,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
     '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : ['-x264-params', 'rc-lookahead=10']), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
     '-pix_fmt', 'yuv420p', '-r', String(fps), '-g', String(fps * kf), '-keyint_min', String(fps * kf), '-sc_threshold', '0',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
@@ -170,7 +326,8 @@ function startFfmpeg(s) {
     '-max_muxing_queue_size', '1024',
     '-flush_packets', '1', '-fps_mode', 'cfr',
     '-flvflags', 'no_duration_filesize',
-    '-rtmp_live', 'live', '-f', 'flv', target
+    '-rtmp_live', 'live', '-f', 'flv', target,
+    '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-f', 'matroska', recFile   // v4.6: نسخة محلية بدون ترميز إضافي
   ];
 
   let started = false;
@@ -185,6 +342,8 @@ function startFfmpeg(s) {
     return { ok: false, error: 'تعذر تشغيل ffmpeg: ' + e.message };
   }
   isLive = true; stopDelay();
+  recInfo = { file: recFile, fps, t0: 0, t1: 0 };
+  delay.want = { br, fps, w: vw, h: vh };
   ff.stdin.on('error', () => {});
   const meas = { inW: 0, inH: 0, outW: 0, outH: 0, codec: '', outFps: 0, fps: 0, kbps: 0, drop: 0, dup: 0, speed: 0, frames: 0, want: { w: vw, h: vh, fps, br } };
   let hdr = '', lastStat = 0;
@@ -207,7 +366,7 @@ function startFfmpeg(s) {
     }
     const pm = /frame=\s*(\d+)\s+fps=\s*([\d.]+)[^\r\n]*?bitrate=\s*([\d.]+)kbits\/s(?:[^\r\n]*?dup=(\d+))?(?:[^\r\n]*?drop=(\d+))?(?:[^\r\n]*?speed=\s*([\d.]+)x)?/g;
     let pmm, pl = null; while ((pmm = pm.exec(txt))) pl = pmm;
-    if (pl) { meas.frames = +pl[1]; meas.fps = parseFloat(pl[2]); meas.kbps = parseFloat(pl[3]); meas.dup = +(pl[4] || 0); meas.drop = +(pl[5] || 0); meas.speed = parseFloat(pl[6] || 0); sendStats(false); }
+    if (pl) { meas.frames = +pl[1]; meas.fps = parseFloat(pl[2]); meas.kbps = parseFloat(pl[3]); meas.dup = +(pl[4] || 0); meas.drop = +(pl[5] || 0); meas.speed = parseFloat(pl[6] || 0); delay.speed = meas.speed; delay.kbps = meas.kbps; sendStats(false); }
     const tm = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/g; let mt, last = null;
     while ((mt = tm.exec(txt))) last = mt;
     if (last) delay.outSec = (+last[1]) * 3600 + (+last[2]) * 60 + parseFloat(last[3]);
@@ -215,13 +374,16 @@ function startFfmpeg(s) {
     if (!started && /frame=\s*\d+/.test(txt)) {
       started = true;
       send('stream:status', { state: 'live' });
+      if (recInfo) recInfo.t0 = Date.now();
       startDelay(url);
+      scheduleVerify({ w: vw, h: vh, fps });
     }
   });
   ff.on('error', (e) => {
     send('stream:status', { state: 'error', message: 'خطأ ffmpeg: ' + e.message });
   });
   ff.on('close', (code) => {
+    if (recInfo) { const ri = recInfo; recInfo = null; ri.t1 = Date.now(); setTimeout(() => finishRec(ri), 700); }
     const wasLive = isLive;
     ff = null; isLive = false; stopDelay();
     if (wasLive) {
@@ -278,7 +440,14 @@ ipcMain.handle('settings:load', () => loadSettings());
 ipcMain.handle('settings:save', (_e, s) => { try { saveSettings({ ...s }); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('stream:start', (_e, s) => startFfmpeg(s));
 ipcMain.on('stream:chunk', (_e, buf) => {
-  if (ff && ff.stdin.writable) { if (!delay.first) delay.first = Date.now(); try { ff.stdin.write(Buffer.from(buf)); } catch (e) {} }
+  if (!(ff && ff.stdin.writable)) return;
+  if (!delay.first) delay.first = Date.now();
+  const b = Buffer.from(buf);
+  delay.inBytes += b.length;
+  /* v4.5: سقف صارم للطابور (≈5 ثواني). قبل كان الطابور بلا حد فيكبر التأخير لدقائق. الآن نتخطّى المقاطع الزائدة (لقطة تتشوّش لثواني بدل تأخير يكبر بدون توقف) */
+  const pend = ff.stdin.writableLength || 0;
+  if (delay.rate > 0 && pend > Math.max(2e6, delay.rate * 5)) { delay.dropped++; return; }
+  try { ff.stdin.write(b); } catch (e) {}
 });
 ipcMain.on('stream:lag', (_e, sec) => { const v = +sec; if (isFinite(v) && v >= 0 && v < 600) delay.lag = delay.lag ? delay.lag * 0.5 + v * 0.5 : v; });
 ipcMain.handle('stream:stop', () => { stopFfmpeg(); return { ok: true }; });

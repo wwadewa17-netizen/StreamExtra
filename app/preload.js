@@ -77,5 +77,13 @@ contextBridge.exposeInMainWorld('api', {
   onKickRoom: (cb) => ipcRenderer.on('kick:room', (_e, m) => cb(m)),
   kickAvatars: (ids) => ipcRenderer.invoke('kick:avatars', ids),
   onStats: (cb) => ipcRenderer.on('stream:stats', (_e, p) => cb(p)),
-  onDelay: (cb) => ipcRenderer.on('stream:delay', (_e, p) => cb(p))
+  onDelay: (cb) => ipcRenderer.on('stream:delay', (_e, p) => cb(p)),
+  onPressure: (cb) => ipcRenderer.on('stream:pressure', (_e, p) => cb(p)),
+  onHealth: (cb) => ipcRenderer.on('stream:health', (_e, p) => cb(p)),
+  onVerify: (cb) => ipcRenderer.on('stream:verify', (_e, p) => cb(p)),
+  onRecReady: (cb) => ipcRenderer.on('rec:ready', (_e, p) => cb(p)),
+  onRecProgress: (cb) => ipcRenderer.on('rec:progress', (_e, p) => cb(p)),
+  recSave: () => ipcRenderer.invoke('rec:save'),
+  recCancel: () => ipcRenderer.invoke('rec:cancel'),
+  recDiscard: () => ipcRenderer.invoke('rec:discard')
 });

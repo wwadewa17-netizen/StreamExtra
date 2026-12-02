@@ -499,7 +499,17 @@ function renderFrame(){
 }
 /* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (720p→4K) بعد كل إطار */
 let frameMs = 33, outHook = null, recT0 = 0;
-(function loop(){ const t0 = performance.now(); try{ renderFrame(); if(outHook) outHook(); }catch(e){} setTimeout(loop, Math.max(1, frameMs - (performance.now() - t0))); })();
+/* v4.5: التقاط الإطارات يدوياً (requestFrame) عشان نقدر نخفّف الحمل بأمان لما الجهاز أو الإنترنت ما يلحق (بدل ما يتراكم التأخير لدقائق) */
+let capTrack = null, shedLvl = 0, shedTick = 0, pressLvl = 0;
+function emitFrame(){
+  if(!capTrack) return;
+  const lvl = Math.max(shedLvl, pressLvl);
+  shedTick = (shedTick + 1) % 4;
+  if(lvl >= 2 && shedTick % 4) return;       // مستوى 2: ربع الإطارات
+  if(lvl === 1 && shedTick % 2) return;      // مستوى 1: نصف الإطارات
+  try{ capTrack.requestFrame(); }catch(e){}
+}
+(function loop(){ const t0 = performance.now(); try{ renderFrame(); if(outHook) outHook(); emitFrame(); }catch(e){} setTimeout(loop, Math.max(1, frameMs - (performance.now() - t0))); })();
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
 function setDelay(p){
@@ -510,6 +520,72 @@ function setDelay(p){
   if(p && p.warn && !setDelay._w){ setDelay._w = 1; try{ toast(t('delayWarn'), 9000); }catch(_){} setTimeout(() => { setDelay._w = 0; }, 60000); }
 }
 api.onDelay(setDelay);
+/* v4.5: تخفيف تلقائي + رسائل تشخيص + فحص جودة Kick الفعلية */
+Object.assign(I18N.ar, {
+  vOk:'✅ Kick تعرض بثك للمشاهدين بجودة {top}. القائمة عندهم: {list}',
+  vLow:'⚠️ أنت ترسل {want} لكن Kick تعرض للمشاهدين أعلى جودة {top} فقط (القائمة: {list}).',
+  vLowSlow:' السبب غالباً: الجهاز أو الإنترنت ما عم يلحق (سرعة الترميز {speed}x). نزّل الدقة أو الـ Bitrate.',
+  vLowKick:' ما في مشكلة بجهازك: Kick نفسها هي اللي بتحدد الجودات المتاحة لقناتك. جرّب 1080p بـ 6000-8000 kbps (CBR) وفعّل وضع التأخير المنخفض في Kick، وانتظر دقيقة.',
+  vNo:'ما قدرت أتحقق من قائمة الجودة عند Kick الآن. تأكد أنك مسجّل دخول موقع Kick من الإعدادات ← Kick.',
+  hCpu:'⚠️ الجهاز ما عم يلحق ترميز {res} (المعالج {cpu}%). نزّل الدقة أو الإطارات (مثلاً 1080p30 أو 720p60) أو اختر preset أسرع. البرنامج يخفّف الإطارات تلقائياً حتى ما يكبر التأخير.',
+  hNet:'⚠️ الإنترنت ما عم يلحق يرسل {want} kbps (المرسل فعلياً حوالي {kbps} kbps). نزّل الـ Bitrate إلى {sug} kbps تقريباً أو شغّل 30 إطار، وتأكد أن سرعة الرفع أعلى من الـ Bitrate بـ 30% على الأقل.'
+});
+Object.assign(I18N.en, {
+  vOk:'✅ Kick is showing your stream to viewers at {top}. Their quality list: {list}',
+  vLow:'⚠️ You are sending {want} but Kick offers viewers at most {top} (list: {list}).',
+  vLowSlow:' Likely cause: your PC or internet cannot keep up (encode speed {speed}x). Lower the resolution or bitrate.',
+  vLowKick:' Your PC looks fine: Kick itself decides which qualities your channel gets. Try 1080p at 6000-8000 kbps (CBR), enable Kick\'s low-latency mode, and wait a minute.',
+  vNo:'Could not check Kick\'s quality list right now. Make sure you are signed in to the Kick website in Settings > Kick.',
+  hCpu:'⚠️ Your PC cannot keep up with {res} (CPU {cpu}%). Lower the resolution or frame rate (e.g. 1080p30 or 720p60) or use a faster preset. The app is dropping frames automatically so the delay does not keep growing.',
+  hNet:'⚠️ Your internet cannot keep up with {want} kbps (actually sent about {kbps} kbps). Lower the bitrate to about {sug} kbps or use 30 fps, and make sure your upload speed is at least 30% above the bitrate.'
+});
+api.onPressure(p => { pressLvl = (p && p.level) || 0; });
+
+/* v4.6: بعد انتهاء البث: خيار حفظ البث كمقطع MP4 (جودة عالية) أو تجاهله */
+Object.assign(I18N.ar, {
+  rcT:'حفظ البث كمقطع؟', rcInfo:'انتهى البث وتم تسجيل نسخة منه على جهازك. تقدر تحفظها كمقطع MP4 بجودة عالية (H.264 · CRF 18 · صوت 192 kbps)، أو تتجاهلها وتنحذف.',
+  rcMeta:'المدة: {d} · الحجم قبل التحويل: {s}', rcNote:'التحويل يستغرق وقتاً حسب طول البث وقوة الجهاز، ولا يؤثر على جودة البث نفسه.',
+  rcSave:'حفظ كمقطع', rcNo:'لا، احذفها', rcProg:'جاري تحويل المقطع... {p}%', rcWait:'لا تغلق البرنامج حتى يخلص التحويل.', rcCancel:'إلغاء التحويل',
+  rcDone:'✔ تم حفظ المقطع: {f}', rcFail:'تعذر حفظ المقطع: {e}', rcDel:'تم حذف نسخة البث'
+});
+Object.assign(I18N.en, {
+  rcT:'Save the stream as a clip?', rcInfo:'The stream ended and a copy was recorded on your PC. Save it as a high-quality MP4 (H.264 · CRF 18 · 192 kbps audio), or skip it and it will be deleted.',
+  rcMeta:'Length: {d} · Size before conversion: {s}', rcNote:'Conversion takes a while depending on the stream length and your PC, and does not affect the stream itself.',
+  rcSave:'Save as clip', rcNo:'No, delete it', rcProg:'Converting clip... {p}%', rcWait:'Do not close the app until the conversion finishes.', rcCancel:'Cancel conversion',
+  rcDone:'✔ Clip saved: {f}', rcFail:'Could not save the clip: {e}', rcDel:'Stream copy deleted'
+});
+let recBusy = false;
+function recAsk(p){
+  const d = fmt(Math.max(0, p.durSec || 0)), sz = p.size > 1e9 ? (p.size / 1e9).toFixed(2) + ' GB' : Math.round(p.size / 1e6) + ' MB';
+  dlg({ title:t('rcT'), body:`<div>${esc(t('rcInfo'))}</div><div class="note" style="margin-top:10px" dir="auto">${esc(t('rcMeta', { d, s:sz }))}</div><div class="note" style="margin-top:6px">${esc(t('rcNote'))}</div>`, actions:[
+    { label:t('rcSave'), kind:'primary', cb:() => { recSaveFlow(p); return false; } },
+    { label:t('rcNo'), cb:async () => { await api.recDiscard(); toast(t('rcDel'), 3000); } }
+  ] });
+}
+async function recSaveFlow(p){
+  if(recBusy) return; recBusy = true;
+  dlg({ title:t('rcT'), body:`<div id="rcPct">${esc(t('rcProg', { p:0 }))}</div><div class="note" style="margin-top:8px">${esc(t('rcWait'))}</div>`, actions:[ { label:t('rcCancel'), cb:() => { api.recCancel(); return false; } } ] });
+  const r = await api.recSave(); recBusy = false;
+  closeDlg();
+  if(r && r.ok){ toast(t('rcDone', { f:r.file }), 9000); }
+  else if(r && r.canceled){ recAsk(p); }          // ألغى اختيار الملف أو التحويل: يرجع له الخيار
+  else if(r && r.error === 'gone'){ toast(t('rcFail', { e:'—' }), 6000); }
+  else { toast(t('rcFail', { e:(r && r.error) || '' }), 9000); recAsk(p); }
+}
+api.onRecProgress(p => { const el = document.getElementById('rcPct'); if(el && p) el.textContent = t('rcProg', { p:p.pct }); });
+api.onRecReady(p => { if(p && !recBusy) recAsk(p); });
+api.onHealth(p => {
+  if(!live || !p) return;
+  const res = (p.h || '') + 'p' + (p.fps || '');
+  toast(p.kind === 'cpu' ? t('hCpu', { res, cpu: p.cpu }) : t('hNet', { want: p.want, kbps: p.kbps, sug: p.suggest || Math.max(1500, Math.round((p.want || 6000) * 0.6 / 500) * 500) }), 14000);
+});
+api.onVerify(p => {
+  if(!live || !p) return;
+  const w = p.want ? p.want.h + 'p' + p.want.fps : '', list = (p.list || []).join(' · ');
+  if(p.ok === true) toast(t('vOk', { top: p.top.name, list }), 9000);
+  else if(p.ok === false) toast(t('vLow', { want: w, top: p.top.name, list }) + (p.speed && p.speed < 0.93 || (p.cpu || 0) > 85 ? t('vLowSlow', { speed: (p.speed || 0).toFixed(2) }) : t('vLowKick')), 16000);
+  else toast(t('vNo'), 8000);
+});
 
 /* ================= Audio engine (mixer) =================
    كل صوت وفيديو في المشهد الحالي يمر على الخلاط ← يروح للبث + السماعات.
@@ -1813,7 +1889,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ================= Settings & language ================= */
-let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:20000, res:2160, fps:30, enc:'ultrafast', rc:'cbr', kf:2, ll:1, abr:160, ach:2 };
+let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:6000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:2, ll:1, abr:160, ach:2 };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }
@@ -2053,7 +2129,7 @@ const capKeyNow = () => capDim().join('x') + '@' + (settings.fps === 60 ? 60 : 3
 function refreshCaps(){ let changed = false; Object.keys(streams).forEach(id => { if(streams[id].key !== capKeyNow()){ stopCap(id); changed = true; } }); if(changed){ capFailed.clear(); syncCaps(); } }
 function cleanup(){
   try{ if(rec && rec.state !== 'inactive') rec.stop(); }catch(e){}
-  rec = null; outHook = null; outCv = null; frameMs = 33;
+  rec = null; outHook = null; outCv = null; frameMs = 33; capTrack = null; shedLvl = 0; pressLvl = 0;
   if(outStream){ outStream.getTracks().forEach(x => x.stop()); outStream = null; }
   if(micStream){ micStream.getTracks().forEach(x => x.stop()); micStream = null; }
   if(audioCtx){ audioCtx.close().catch(() => {}); audioCtx = null; }
@@ -2091,7 +2167,11 @@ async function startStream(){
     }
     if(window.SQ) SQ.onStart({ res:settings.res, fps, bitrate:settings.bitrate, dim, native:srcCv !== cv });
     try{ refreshCaps(); }catch(e){}
-    outStream = srcCv.captureStream(fps);
+    /* captureStream(0) + requestFrame: نتحكم بكل إطار. إذا المتصفح قديم ما يدعم requestFrame نرجع للوضع التلقائي */
+    outStream = srcCv.captureStream(0);
+    const vt = outStream.getVideoTracks()[0];
+    if(vt && typeof vt.requestFrame === 'function'){ capTrack = vt; shedLvl = 0; pressLvl = 0; shedTick = 0; }
+    else { outStream.getTracks().forEach(x => x.stop()); outStream = srcCv.captureStream(fps); capTrack = null; }
     if(audio) outStream.addTrack(audio);
     const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
     rec = new MediaRecorder(outStream, { mimeType:mime, videoBitsPerSecond:window.SQ ? SQ.vbps(settings.bitrate, dim) : 5000000, audioBitsPerSecond:192000 });
@@ -2099,7 +2179,7 @@ async function startStream(){
       if(!e.data || e.data.size <= 0) return;
       if(clipMode){ clipChunks.push(e.data); return; }
       /* v4.4: تأخير المتصفح الحقيقي (وقت الوصول - وقت التقاط المقطع) — كان غير محسوب فيظهر 0.8s والتأخير الفعلي دقيقة */
-      try{ if(typeof e.timecode === 'number' && recT0) api.sendLag(Math.max(0, (performance.now() - recT0) - e.timecode) / 1000); }catch(_){}
+      try{ if(typeof e.timecode === 'number' && recT0){ const lg = Math.max(0, (performance.now() - recT0) - e.timecode) / 1000; api.sendLag(lg); shedLvl = lg > 2.5 ? 2 : lg > 1.2 ? 1 : (lg < 0.5 ? 0 : shedLvl); } }catch(_){}
       api.sendChunk(await e.data.arrayBuffer());
     };
     clipChunks = [];

@@ -5,10 +5,17 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.4",
+  "version": "4.5",
   "releaseDate": "2026-12-02",
   "notes": {
     "ar": [
+      "الإصدار 4.5",
+      "إصلاح التأخير والجودة: حدود Kick صارت مطبّقة (أقصى 1080p و60 إطار و8000 kbps). خيارات 2K و4K اندحذفت لأنها كانت السبب الرئيسي لتراكم التأخير لدقائق ولا تزيد الجودة عند Kick. الإعداد الافتراضي صار 1080p30 بـ 6000 kbps، والإعدادات القديمة 4K تتحول تلقائياً",
+      "الطابور صار له سقف (ما يكبر التأخير بلا حد)، والبرنامج يخفّف عدد الإطارات تلقائياً بأمان لما الجهاز أو الإنترنت ما يلحق، وبعدها يرجع للسرعة الكاملة",
+      "رسائل تشخيص واضحة: إذا الجهاز ما لحق، أو الإنترنت ما لحق (مع Bitrate مقترح)، وبعد ~30 ثانية من البث يفحص قائمة الجودة اللي يشوفها المشاهدون في Kick (مثل 1080p60 / 720p60) ويقارنها بما تبثه ويعرض رسالة إذا أقل",
+      "جودة أحسن: مرحلة ترميز المتصفح أعلى (1.6x) وscale أخف في ffmpeg",
+      "بعد انتهاء البث تطلع نافذة: «حفظ البث كمقطع؟». تختار مكان الحفظ وتحفظه كملف MP4 بجودة عالية (H.264 CRF 18 + صوت 192 kbps) أو ترفض فتنحذف النسخة. التسجيل بدون ترميز إضافي فلا يزيد حمل ولا تأخير",
+      "الإصدار 4.4 (السابق):",
       "الإصدار 4.4",
       "الشات: يبقى ظاهر كامل بعد انتهاء البث (مع سطر «انتهى البث») ويُحفظ فوراً، ويُصفَّر فقط عند بدء بث جديد (يشمل شات المشهد)",
       "إصلاح التأخير: العدّاد القديم كان يظهر 0.8 ثانية بينما التأخير الفعلي يكبر لأكثر من دقيقة لأنه ما كان يحسب مرحلة ترميز المتصفح. الآن العدّاد يشمل كل المراحل، وتم تخفيف ترميز المتصفح وتسريع إعدادات ffmpeg، وتظهر رسالة تحذير إذا الجهاز ما لحق الدقة المختارة",
@@ -47,6 +54,8 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.5: delay & quality fix — Kick's real limits are now enforced (max 1080p, 60 fps, 8000 kbps; 2K/4K removed, they caused delay to pile up for minutes without raising quality; default is 1080p30 @ 6000 kbps and old 4K settings migrate automatically); the send queue is capped and the app safely drops frames when the PC or internet cannot keep up; clear messages for PC-bound vs internet-bound problems; ~30 s after going live it reads the quality list viewers see on Kick (e.g. 1080p60 / 720p60), compares it with what you send and warns if lower; better picture (browser stage 1.6x, lighter ffmpeg scale); after the stream ends a dialog asks whether to save it as a high-quality MP4 clip (you pick the location) or delete the copy — recorded with no extra encoding, so no extra load or delay",
+      "Version 4.4 (previous):",
       "Version 4.4: chat stays fully visible after the stream ends and resets only when a new stream starts; delay fix — the counter now includes the browser encoding stage, lighter browser encode, low-latency ffmpeg flags, and a warning when your PC cannot keep up with the chosen resolution",
       "Version 4.3",
       "Discord and per-app audio: in the Desktop audio menu (arrow) every app now has a “Hide from stream” button. You hear your friends on Discord normally, but their voices never reach the stream, while the Discord window stays visible in the picture. Per-app capture (Windows 10 version 2004+)",

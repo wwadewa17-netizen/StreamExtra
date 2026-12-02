@@ -157,9 +157,8 @@
     const mid = dev.scene && (dev.scene < 27 || dev.cores > 0 && dev.cores <= 4);
     const strong = dev.cores >= 8 && dev.scene >= 29, ultra = dev.cores >= 12 && dev.scene >= 29;
     // الدقة والإطارات حسب الرفع أولاً ثم قدرة الجهاز
-    if(br >= 25000) { res = 2160; fps = 60; } else if(br >= 20000) { res = 2160; fps = 30; }
-    else if(br >= 12000) { res = 1440; fps = 60; } else if(br >= 10000) { res = 1440; fps = 30; }
-    else if(br >= 8000) { res = 1080; fps = 60; } else if(br >= 6000) { res = 1080; fps = 30; }
+    br = Math.min(br, 8000);   // v4.5: حد Kick 8000 kbps و1080p60
+    if(br >= 8000) { res = 1080; fps = 60; } else if(br >= 6000) { res = 1080; fps = 30; }
     else if(br >= 4500) { res = 720; fps = 60; } else { res = 720; fps = 30; }
     if(weak){ enc = 'ultrafast'; fps = 30; res = 720; br = Math.min(br, 3500); warns.push('ncWeakPc'); }
     else if(mid){ enc = 'veryfast'; if(res > 1080) res = 1080; if(res >= 1080) fps = 30; br = Math.min(br, res === 1080 ? 6000 : 4500); }
