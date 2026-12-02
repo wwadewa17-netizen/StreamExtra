@@ -87,7 +87,6 @@
   const $r = () => (parseInt($('resSel').value, 10) === 1080 ? 1080 : 720);
   const $f = () => parseInt($('fpsSel').value, 10) === 60 ? 60 : 30;
   const $b = () => parseInt($('bitrate').value, 10) || REC[$r()][$f()];
-  const resTxt = r => RES[r][2] + ' · ' + RES[r][3];
 
   /* إعدادات للاستخدام من app.js */
   const SQ = window.SQ = {

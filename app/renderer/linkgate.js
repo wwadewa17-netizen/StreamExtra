@@ -138,12 +138,6 @@
   async function paintCard() {
     await refresh();
     const name = S.user && (S.user.name || S.user.slug) || '';
-    /* لوحة التحكم: الحالة + الأرقام */
-    const set = (id, v) => { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
-    set('cpRowLinkV', S.linked ? (name || L('مربوط', 'Linked')) : L('غير مربوط', 'Not linked'));
-    set('cpRowKeyV', hasKey() ? L('جاهز', 'Ready') : L('غير مضاف', 'Missing'));
-    const r1 = document.getElementById('cpRowLink'), r2 = document.getElementById('cpRowKey');
-    if (r1) r1.classList.toggle('ok', S.linked); if (r2) r2.classList.toggle('ok', hasKey());
     const c = document.getElementById('kkLinkCard'); if (!c) return;
     if (c.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
     const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en()].join('|');
@@ -162,13 +156,7 @@
       document.getElementById('cpkSwitch').onclick = async () => { S.linked = false; lastCard = ''; start(); };
     }
   }
-  /* أرقام لوحة التحكم تنعكس من الشريط العلوي */
-  setInterval(() => {
-    const cp = (src, dst) => { const a = document.querySelector(src + ' b'), b = document.getElementById(dst); if (a && b && b.textContent !== a.textContent) b.textContent = a.textContent; };
-    cp('#kHdrViews', 'cpViews'); cp('#kHdrFol', 'cpFol');
-  }, 1000);
   setTimeout(paintCard, 300); setInterval(paintCard, 2000);
-  const kb = document.getElementById('cpKickBtn'); if (kb) kb.onclick = () => { try { openSettings('kick'); } catch (e) {} };
 
   window.LinkGate = { open, ready, close, paint: () => { lastCard = ''; return paintCard(); } };
 })();

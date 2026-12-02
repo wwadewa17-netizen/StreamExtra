@@ -310,7 +310,6 @@
      نظام استقبال الرسائل (Pusher + جسر الصفحة) يبقى شغّال بالخلفية: الأوامر والأحداث والتشخيص وقائمة الرسائل الاحتياطية.
      إذا تعذّر فتح الصفحة المضمّنة نرجع تلقائياً لقائمة الرسائل الداخلية. */
   K.emb = { wv: null, slug: '', key: null, ok: true };
-  const embedSlug = () => String((K.cfg && K.cfg.user && K.cfg.user.slug) || '').toLowerCase() || localSlug();
   function embedCss(){
     const wrap = document.querySelector('.k-chatwrap');
     const bg = (wrap && getComputedStyle(wrap).backgroundColor) || '#0c0c0e';
@@ -654,7 +653,6 @@ body{color:${txt}!important}
     const on = connected(), st = K.stats;
     $('kInfNeed').hidden = !(on && K.cfg && !K.cfg.canWrite);
     ['kInfTitleIn', 'kInfLangIn', 'kInfMatIn', 'kCatBtn', 'kInfSave', 'kInfTagsIn'].forEach(id => { $(id).disabled = !on; });
-    paintInfoPrev();
     if(K.dirty) return;                       // لا نكتب فوق شي المستخدم يعدله الآن
     const act = document.activeElement;
     if(act && $('kInfForm').contains(act) && /^(INPUT|SELECT)$/.test(act.tagName)) return;
@@ -680,22 +678,6 @@ body{color:${txt}!important}
   $('kInfTagsIn').addEventListener('blur', () => addTag($('kInfTagsIn').value));
   $('kTagsChips').addEventListener('click', e => { const b = e.target.closest('button[data-ti]'); if(!b) return; K.tags.splice(parseInt(b.dataset.ti, 10), 1); K.dirty = true; paintTags(); });
   $('kTagsBox').addEventListener('click', e => { if(!e.target.closest('button')) $('kInfTagsIn').focus(); });
-  function paintInfoPrev(){
-    if(!$('kInfPrev')) return;   // v1.3.0: بطاقة المعاينة العلوية حُذفت من صفحة معلومات البث
-    const st = K.stats || {}, live = !!st.live;
-    const pill = $('kipStatus'); pill.classList.toggle('live', live); pill.textContent = live ? t('kxLive') : t('kxOff');
-    $('kipViewers').textContent = live && st.viewers != null ? t('kInfViewers', { n: Number(st.viewers).toLocaleString('en-US') }) : '';
-    const title = st.title || '', cat = st.category || '';
-    $('kipTitle').textContent = title || t('kInfNoTitle');
-    $('kipCat').textContent = cat || t('kInfNoCat');
-    const th = cat ? ((K.cats.get(cat.toLowerCase()) || {}).thumb || '') : '';
-    const sg = cat + '|' + th; if($('kipThumb').__sg !== sg){ $('kipThumb').__sg = sg; setThumb($('kipThumb'), cat || '?', th); if(cat && !th) catThumb(cat).then(x => { if(x){ const sg2 = cat + '|' + x; $('kipThumb').__sg = sg2; setThumb($('kipThumb'), cat, x); } }); }
-    const chips = [];
-    if(curLang()) chips.push(`<span class="ks-chip">${esc(curLang())}</span>`);
-    if(curMat()) chips.push(`<span class="ks-chip mat">18+</span>`);
-    (st.tags || []).forEach(tg => chips.push(`<span class="ks-chip tag">${esc(tg)}</span>`));
-    const h = chips.join(''); if($('kipChips').__h !== h){ $('kipChips').__h = h; $('kipChips').innerHTML = h; }
-  }
   function fillLangSelect(){
     const sel = $('kInfLangIn'), cur = curLang();
     const list = LANGS.slice(); if(cur && !list.includes(cur)) list.unshift(cur);

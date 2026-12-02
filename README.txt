@@ -49,6 +49,14 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.8
+----
+- Version 4.8.
+- ROOT CAUSE of "no app has audio" in the Mixer arrow menu (and of per-app capture capturing nothing): every COM method of the Windows Core Audio interfaces in main.js (MIX_PS) and audiocap.ps1 was declared without [PreserveSig], so the .NET marshaller hid the real HRESULT and IAudioSessionControl2.IsSystemSoundsSession() always returned 0 (= "this is the system-sounds session"). Every session was skipped. All interface methods are now [PreserveSig] and every HRESULT is checked (no default device / no sessions = empty list instead of an error).
+- Per-app level on the stream: new helper command G|<base64 "key<TAB>percent" lines> (audiocap.ps1, applied per captured source before the mix). Renderer state: se_apg (key -> 0..100, only values < 100 are stored) next to se_apx (apps muted on the stream). Slider = level on the stream, broadcast icon = mute on stream, speaker icon = Windows mute for you. Per-app capture is switched on whenever any app is muted or below 100 (apNeedNative), and back to "capture everything" when all are back at 100.
+- Chrome / Edge / any browser is ONE app (one Windows audio session per exe); the page titles show under its name.
+- Cleanup (leftovers of removed systems): stream-info preview card code (kick.js paintInfoPrev), quick mic button (renderMicBtn), unused helpers (modText, chartSvg, parseDur, hkTx, embedSlug, resTxt, plainTxt, myChannelSlug), unused IPC: apps:list / apps:update (a 700 ms timer that nobody listened to), site:show, site:close, mix:stop, kick:predict, kick:dashReload (+ their preload entries), ~270 CSS rules and ~130 texts that nothing referenced anymore.
+
 v4.7
 ----
 - Version 4.7.

@@ -24,7 +24,7 @@
     kcBanned: 'تم حظر {u}', kcUnbanned: 'تم فك الحظر عن {u}', kcTimedOut: 'تم تايم أوت {u} لمدة {m}', kcCleared: 'تم مسح الشات', kcDeleted: 'تم حذف الرسالة',
     kcModeOn: 'تم التفعيل', kcModeOff: 'تم الإيقاف',
     kcTitleSet: 'تم تغيير عنوان البث', kcCatSet: 'تم تغيير التصنيف إلى {c}', kcCatNone: 'ما لقيت تصنيف بهذا الاسم',
-    kpAdd: 'إضافة خيار', kpSec: 'ثانية', kpMin: 'دقيقة'
+    
   });
   Object.assign(I18N.en, {
     kcHelpT: 'Chat commands',
@@ -45,7 +45,7 @@
     kcBanned: '{u} was banned', kcUnbanned: '{u} was unbanned', kcTimedOut: '{u} was timed out for {m}', kcCleared: 'Chat cleared', kcDeleted: 'Message deleted',
     kcModeOn: 'Enabled', kcModeOff: 'Disabled',
     kcTitleSet: 'Stream title changed', kcCatSet: 'Category changed to {c}', kcCatNone: 'No category found with that name',
-    kpAdd: 'Add option', kpSec: 'sec', kpMin: 'min'
+    
   });
 
   const KC = { };
@@ -57,7 +57,6 @@
   const canSend = () => !!(ctx().canSend && ctx().canSend());
   const room = () => (ctx().room && ctx().room()) || 0;
   const me = () => String((ctx().me && ctx().me()) || '').toLowerCase();
-  const plainTxt = s => String(s || '').replace(/\[emote:\d+:([^\]]*)\]/g, '$1');
   const say = (ok, msg) => { toast((ok ? '✔ ' : '❌ ') + msg, ok ? 3200 : 6500); if (window.KSys) KSys((ok ? '✔ ' : '✖ ') + msg); };
   const uidOf = name => {
     const k = String(name || '').toLowerCase();
@@ -65,13 +64,6 @@
     return n && n.dataset.uid ? n.dataset.uid : '';
   };
   const fmtMin = m => m >= 1440 ? (m / 1440) + ' ' + t('kxD') : m >= 60 ? (m / 60) + ' ' + t('kxH') : m + ' ' + t('kxM');
-  /* "30s" "10" "2h" "1d" "1w" → دقائق */
-  function parseDur(x){
-    const m = String(x || '').trim().toLowerCase().match(/^(\d+)\s*(s|m|h|d|w)?$/); if (!m) return null;
-    const n = parseInt(m[1], 10), u = m[2] || 'm';
-    const v = u === 's' ? Math.max(1, Math.ceil(n / 60)) : u === 'm' ? n : u === 'h' ? n * 60 : u === 'd' ? n * 1440 : n * 10080;
-    return Math.max(0, Math.min(43200, v));
-  }
   function reportErr(r){
     const c = r && r.code;
     if (c === 'webLogin') return say(false, t('kcNoLogin'));

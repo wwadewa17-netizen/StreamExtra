@@ -17,7 +17,7 @@
 
   /* ---------- i18n ---------- */
   Object.assign(I18N.ar, {
-    kchSoonT: 'قريباً', kchSoonS: 'صفحة القناة قيد التجهيز وستتوفر في تحديث قادم. التوقعات متوفرة من زر التوقعات تحت الشات.',
+    
     kTabSession: 'الجلسة', kTabActivity: 'النشاط', kTabMod: 'المشرف', kTabChannel: 'القناة',
     ksPeak: 'أعلى مشاهدين', ksAvg: 'متوسط المشاهدين', ksMpm: 'رسائل / دقيقة', ksChatters: 'المتحدثون', ksMsgs: 'رسائل الشات', ksChart: 'المشاهدون خلال البث',
     ksChartNone: 'يظهر الرسم بعد بدء البث', ksSince: 'منذ بداية البث', ksStarted: 'بدأ البث', ksTitleL: 'عنوان البث', ksCatL: 'التصنيف', ksLangL: 'اللغة', ksTags: 'الوسوم', ksRoom: 'رقم غرفة الشات',
@@ -52,22 +52,22 @@
  kchTitle: 'إجراءات القناة', kchSub: 'تحكم كامل بقناتك من مكان واحد', kchOpen: 'الشات مفتوح للجميع', kchPresets: 'إعدادات سريعة',
     kchPNormal: 'عادي', kchPNormalD: 'إيقاف كل القيود', kchPShield: 'حماية', kchPShieldD: 'متابعون 10د + بطيء + بوتات', kchPLock: 'قفل', kchPLockD: 'مشتركون فقط + بطيء', kchPClear: 'مسح الشات', kchPClearD: 'حذف كل الرسائل', kchPDone: 'تم تطبيق الإعداد السريع',
     kchfAcc: 'عمر الحساب {m}', kchfBot: 'حماية البوتات', kchfFol: 'متابعون فقط · {m}', kchfSubs: 'مشتركون فقط', kchfEmo: 'صور تعبيرية فقط', kchfSlow: 'بطيء {s}ث',
-    kcChan: 'خيارات القناة', kcView: 'إظهار عدد المشاهدات', kcPred: 'إنشاء توقعات', kcGoal: 'تعيين الأهداف', kcManage: 'إدارة القناة',
+    kcChan: 'خيارات القناة', kcView: 'إظهار عدد المشاهدات', kcGoal: 'تعيين الأهداف', kcManage: 'إدارة القناة',
     kcViewKick: 'تم تطبيق الإعداد في Kick وفي البرنامج', kcViewLocal: 'طُبّق داخل البرنامج (Kick ما قبلت التغيير من هنا)',
     kgTitle: 'تعيين الهدف', kgType: 'نوع الهدف', kgFol: 'المتابعون', kgSubs: 'الاشتراكات', kgTarget: 'الرقم المستهدف', kgName: 'عنوان الهدف (اختياري)', kgSave: 'حفظ الهدف', kgDel: 'حذف الهدف', kgNeed: 'اكتب رقماً أكبر من الرقم الحالي', kgReached: '🎉 تحقق الهدف!', kgSay: 'إعلان في الشات عند تحقق الهدف', kgChat: '🎉 تحقق هدفنا: {n} {w}! شكراً لكم ❤', kgNote: 'الهدف يُتابَع داخل البرنامج ويتحدّث تلقائياً مع أرقام بثك.',
-    kpdModeL: 'نوع التوقع', kpdModeKick: 'توقع Kick الرسمي (يظهر للمشاهدين في Kick)', kpdModeChat: 'توقع بالشات (الناس تكتب p1 / p2) بنتائج حيّة',
-    kpdLock: 'قفل التصويت الآن', kpdLocked: 'تم قفل التوقع', kpdPick: 'اختر النتيجة الفائزة:', kpdWinner: 'الفائز: {w}', kpdSRes: 'انتهى', kpdSLocked: 'مقفل',
-    kpdHow: 'اكتب p1 أو p2 ... في الشات', kpdTotal: 'المشاركون: {n}', kpdClose: 'إغلاق', kpdBusy: 'في توقع شغّال حالياً. أنهِه أو ألغِه أولاً.',
-    kpdKickNote: 'التوقع شغّال في Kick. النتيجة والفائز تحددهم من لوحة Kick.', kpdOkChat: 'بدأ التوقع بالشات',
-    kpdAnn: '🔮 توقع: {q} — {o} — اكتب رقم النتيجة مثل p1 ({d} ث)', kpdLockAnn: '🔒 تم قفل التوقع «{q}» — المشاركون: {n}',
-    kpdResAnn: '🏆 نتيجة التوقع «{q}»: الفائز {w} — {n} توقعوا صح ({p}%)', kpdCancelAnn: '🚫 تم إلغاء التوقع «{q}»',
-    kpdTitle: 'إنشاء توقعات', kpdQ: 'سؤال التوقع', kpdQph: 'مثال: هل نفوز بالمباراة؟', kpdOut: 'النتائج المحتملة (2 إلى 8)', kpdOutPh: 'النتيجة', kpdDur: 'مدة التصويت', kpdStart: 'بدء التوقع', kpdNeed: 'اكتب السؤال ونتيجتين على الأقل', kpdOk: 'بدأ التوقع في Kick', kpdFailT: 'Kick ما قبلت التوقع', kpdAsChat: 'ابدأ كتوقع بالشات', kpdFail: 'Kick ما قبلت التوقع الرسمي من البرنامج، فما أرسلت أي رسالة للشات. تقدر تبدأه كتوقع داخل الشات (الناس تكتب p1 / p2) بنتائج حيّة.', kpdCancel: 'إلغاء التوقع', kpdLeft: 'متبقي {s}', kpdCanceled: 'تم إلغاء التوقع', kpdCanceledLocal: 'أُزيل من البرنامج (تأكد من Kick)',
+    
+    
+    
+    
+    
+    
+    
     kdmStart: 'تجربة العمل', kdmStop: 'إيقاف التجربة', kdmTag: 'وضع التجربة', kdmActStart: 'تجربة', kdmActTag: 'تجربة', kdmModToast: 'تجربة المشرف: تظهر إجراءات وهمية (حذف / تايم أوت / حظر / تثبيت) وما تتأثر بحسابك', kdmActToast2: 'بدأت التجربة: أحداث وهمية متنوعة (متابعين، اشتراكات، هدايا، ...) وما تتأثر بحسابك', kxlDel: 'حذف رسالة', kxlBan: 'حظر دائم', kxlTimeout: 'تايم أوت · {m}', kxlUnban: 'فك الحظر', kxlPin: 'تثبيت رسالة', kxlSetting: 'تغيير إعدادات الشات', kxfPin: 'تثبيت',
     kxClear: 'مسح السجل', kxClearT: 'مسح السجل', kxClearQ: 'سيتم حذف كل الأحداث المعروضة في هذه الصفحة نهائياً. هل تريد المتابعة؟', kxClearOk: 'تم مسح السجل',
     kdmTitle: 'بث تجريبي — هذه أرقام وهمية', kdmCat: 'وضع التجربة', kdmToast: 'بدأت التجربة: كل الأرقام وهمية وما تتأثر بحسابك', kdmStopToast: 'تم إيقاف التجربة', kdmActToast: 'تجربة المتابعين: يصلك متابع وهمي كل بضع ثواني'
   });
   Object.assign(I18N.en, {
-    kchSoonT: 'Coming soon', kchSoonS: 'The Channel page is being prepared and will arrive in a future update. Predictions are available from the predictions button under the chat.',
+    
     kTabSession: 'Session', kTabActivity: 'Activity', kTabMod: 'Moderation', kTabChannel: 'Channel',
     ksPeak: 'Peak viewers', ksAvg: 'Avg viewers', ksMpm: 'Messages / min', ksChatters: 'Chatters', ksMsgs: 'Chat messages', ksChart: 'Viewers this stream',
     ksChartNone: 'The chart appears once you are live', ksSince: 'Since stream start', ksStarted: 'Started', ksTitleL: 'Stream title', ksCatL: 'Category', ksLangL: 'Language', ksTags: 'Tags', ksRoom: 'Chatroom ID',
@@ -102,16 +102,16 @@
  kchTitle: 'Channel actions', kchSub: 'Full control of your channel in one place', kchOpen: 'Chat is open to everyone', kchPresets: 'Quick presets',
     kchPNormal: 'Normal', kchPNormalD: 'Turn off all limits', kchPShield: 'Shield', kchPShieldD: 'Followers 10m + slow + bots', kchPLock: 'Lock', kchPLockD: 'Subs only + slow', kchPClear: 'Clear chat', kchPClearD: 'Delete all messages', kchPDone: 'Preset applied',
     kchfAcc: 'Account age {m}', kchfBot: 'Bot protection', kchfFol: 'Followers only · {m}', kchfSubs: 'Subs only', kchfEmo: 'Emotes only', kchfSlow: 'Slow {s}s',
-    kcChan: 'Channel options', kcView: 'Show viewer count', kcPred: 'Create a prediction', kcGoal: 'Set goals', kcManage: 'Manage channel',
+    kcChan: 'Channel options', kcView: 'Show viewer count', kcGoal: 'Set goals', kcManage: 'Manage channel',
     kcViewKick: 'Applied on Kick and in the app', kcViewLocal: 'Applied in the app (Kick did not accept the change from here)',
     kgTitle: 'Set goal', kgType: 'Goal type', kgFol: 'Followers', kgSubs: 'Subscriptions', kgTarget: 'Target number', kgName: 'Goal title (optional)', kgSave: 'Save goal', kgDel: 'Delete goal', kgNeed: 'Enter a number higher than the current one', kgReached: '🎉 Goal reached!', kgSay: 'Announce in chat when reached', kgChat: '🎉 Goal reached: {n} {w}! Thank you all ❤', kgNote: 'The goal is tracked inside the app and updates live with your stream numbers.',
-    kpdModeL: 'Prediction type', kpdModeKick: 'Official Kick prediction (shown to viewers on Kick)', kpdModeChat: 'Chat prediction (people type p1 / p2) with live results',
-    kpdLock: 'Lock voting now', kpdLocked: 'Prediction locked', kpdPick: 'Pick the winning outcome:', kpdWinner: 'Winner: {w}', kpdSRes: 'Ended', kpdSLocked: 'Locked',
-    kpdHow: 'Type p1 or p2 ... in chat', kpdTotal: 'Participants: {n}', kpdClose: 'Close', kpdBusy: 'A prediction is already running. End or cancel it first.',
-    kpdKickNote: 'The prediction is running on Kick. Set the result and winner from the Kick dashboard.', kpdOkChat: 'Chat prediction started',
-    kpdAnn: '🔮 Prediction: {q} — {o} — type the outcome number like p1 ({d}s)', kpdLockAnn: '🔒 Prediction locked «{q}» — participants: {n}',
-    kpdResAnn: '🏆 Prediction result «{q}»: {w} won — {n} guessed right ({p}%)', kpdCancelAnn: '🚫 Prediction cancelled «{q}»',
-    kpdTitle: 'Create a prediction', kpdQ: 'Prediction question', kpdQph: 'Example: Will we win the match?', kpdOut: 'Possible outcomes (2 to 8)', kpdOutPh: 'Outcome', kpdDur: 'Voting time', kpdStart: 'Start prediction', kpdNeed: 'Write the question and at least two outcomes', kpdOk: 'Prediction started on Kick', kpdFailT: 'Kick did not accept the prediction', kpdAsChat: 'Start as chat prediction', kpdFail: 'Kick did not accept the official prediction from the app, and nothing was posted in chat. You can start it as a chat prediction instead (people type p1 / p2) with live results.', kpdCancel: 'Cancel prediction', kpdLeft: '{s} left', kpdCanceled: 'Prediction cancelled', kpdCanceledLocal: 'Removed from the app (check Kick)',
+    
+    
+    
+    
+    
+    
+    
     kdmStart: 'Demo mode', kdmStop: 'Stop demo', kdmTag: 'DEMO', kdmActStart: 'Demo', kdmActTag: 'Demo', kdmModToast: 'Moderation demo: fake actions (delete / timeout / ban / pin) that never touch your account', kdmActToast2: 'Demo started: varied fake events (follows, subs, gifts, ...) that never touch your account', kxlDel: 'Deleted a message', kxlBan: 'Permanent ban', kxlTimeout: 'Timeout · {m}', kxlUnban: 'Unbanned', kxlPin: 'Pinned a message', kxlSetting: 'Changed chat settings', kxfPin: 'Pins',
     kxClear: 'Clear log', kxClearT: 'Clear log', kxClearQ: 'All events shown on this page will be permanently deleted. Continue?', kxClearOk: 'Log cleared',
     kdmTitle: 'Demo stream — these numbers are fake', kdmCat: 'Demo mode', kdmToast: 'Demo started: all numbers are fake and never touch your account', kdmStopToast: 'Demo stopped', kdmActToast: 'Follower demo: a fake follower arrives every few seconds'
@@ -274,18 +274,6 @@
     mod.unshift(it); fresh.add(it.ts + '|' + it.type + '|' + it.target);
     if (mod.length > LIM) mod.length = LIM;
     save(); paintMod();
-  }
-  function modText(a) {
-    const u = a.target || '';
-    switch (a.type) {
-      case 'delete': return u ? t('kxDelOf', { u }) : t('kxDel');
-      case 'ban': return t('kxBan', { u });
-      case 'timeout': return t('kxTimeout', { u, m: a.m ? dur(a.m) : '' });
-      case 'unban': return t('kxUnban', { u });
-      case 'pin': return t('kxPin');
-      case 'setting': return t('kxSetting');
-    }
-    return t('kxModOther', { u });
   }
   Object.assign(IC, { pin: '<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>' });
   const MOD_LBL = { delete: 'kxlDel', ban: 'kxlBan', timeout: 'kxlTimeout', unban: 'kxlUnban', pin: 'kxlPin', setting: 'kxlSetting' };
@@ -478,18 +466,6 @@
     if (v == null || base == null || isNaN(v) || isNaN(base) || v === base) { setTxt(el.id, ''); el.className = ''; return; }
     const d = v - base; setTxt(el.id, (d > 0 ? '+' : '') + nf(d)); el.className = d > 0 ? 'up' : 'down';
   };
-  function chartSvg(pts) {
-    const W = 300, H = 84, P = 5;
-    const grid = [0.25, 0.5, 0.75].map(r => `<line class="g" x1="0" x2="${W}" y1="${(H * r).toFixed(1)}" y2="${(H * r).toFixed(1)}"/>`).join('');
-    const defs = '<defs><linearGradient id="ksg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac-t);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--ac-t);stop-opacity:0"/></linearGradient></defs>';
-    if (!pts || pts.length < 2) return defs + grid;
-    const vs = pts.map(p => p[1]), mx = Math.max(...vs), mn = Math.min(...vs), span = (mx - mn) || Math.max(1, mx * 0.2);
-    const lo = Math.max(0, mn - span * 0.25), hi = mx + span * 0.15, t0 = pts[0][0], t1 = pts[pts.length - 1][0];
-    const X_ = tt => P + (W - 2 * P) * ((tt - t0) / Math.max(1, t1 - t0)), Y_ = v => H - P - (H - 2 * P) * ((v - lo) / Math.max(1, hi - lo));
-    const line = pts.map((p, i) => (i ? 'L' : 'M') + X_(p[0]).toFixed(1) + ' ' + Y_(p[1]).toFixed(1)).join(' ');
-    const area = line + ` L${X_(t1).toFixed(1)} ${H} L${X_(t0).toFixed(1)} ${H} Z`;
-    return defs + grid + `<path class="ar" d="${area}"/><path class="ln" d="${line}"/>`;
-  }
   /* ---------- تنظيف التجارب: كل ما أنشأته التجربة (أحداث، عدّادات، فلاتر، مفاتيح منع التكرار) يُحذف بالكامل عند الإيقاف ---------- */
   function purgeDemo(kind) {   // kind: 'act' | 'mod'
     const pref = kind === 'mod' ? 'm:mdemo:' : 'a:demo:';

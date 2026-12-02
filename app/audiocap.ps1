@@ -1,9 +1,10 @@
 $ErrorActionPreference = 'Stop'
-# Stream Extra v4.7 - per-app desktop audio capture.
+# Stream Extra v4.8 - per-app desktop audio capture.
 # Captures every app that has an audio session EXCEPT the apps the user hid from the stream (e.g. Discord / Chrome),
 # using the Windows "process loopback" API (Windows 10 version 2004+). Output: raw float32 stereo 48 kHz PCM on stdout.
-# Input (stdin, one command per line):  S|<base64 self exe key>   X|<base64 hidden keys, one per line>   P|1 (pause: no capture, no output)  P|0 (resume)   Q
+# Input (stdin, one command per line):  S|<base64 self exe key>   X|<base64 hidden keys, one per line>   G|<base64 lines 'key<TAB>percent'> (per-app level on the stream, 0-100)   P|1 (pause: no capture, no output)  P|0 (resume)   Q
 # v4.7: the helper can be started PAUSED (env SE_CAP_PAUSED=1) so the slow C# compile is done in advance; hiding an app then starts instantly.
+# v4.8: every COM method is [PreserveSig] (before, IsSystemSoundsSession() always looked like 'system sound' so NO app session was ever found); per-app stream level (G command).
 Add-Type -TypeDefinition @"
 using System;
 using System.Collections.Generic;
@@ -18,70 +19,70 @@ namespace SC {
 
   [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IMMDeviceEnumerator {
-    int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-    int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+    [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
   }
   [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IMMDevice {
-    int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
   }
   [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionManager2 {
-    int GetAudioSessionControl(IntPtr a, uint b, out IntPtr c);
-    int GetSimpleAudioVolume(IntPtr a, uint b, out IntPtr c);
-    int GetSessionEnumerator(out IAudioSessionEnumerator e);
+    [PreserveSig] int GetAudioSessionControl(IntPtr a, uint b, out IntPtr c);
+    [PreserveSig] int GetSimpleAudioVolume(IntPtr a, uint b, out IntPtr c);
+    [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator e);
   }
   [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionEnumerator {
-    int GetCount(out int count);
-    int GetSession(int index, out IAudioSessionControl2 session);
+    [PreserveSig] int GetCount(out int count);
+    [PreserveSig] int GetSession(int index, out IAudioSessionControl2 session);
   }
   [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionControl2 {
-    int GetState(out int state);
-    int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
-    int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid ctx);
-    int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
-    int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid ctx);
-    int GetGroupingParam(out Guid g);
-    int SetGroupingParam(ref Guid g, ref Guid ctx);
-    int RegisterAudioSessionNotification(IntPtr n);
-    int UnregisterAudioSessionNotification(IntPtr n);
-    int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
-    int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
-    int GetProcessId(out uint pid);
-    int IsSystemSoundsSession();
-    int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool opt);
+    [PreserveSig] int GetState(out int state);
+    [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+    [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid ctx);
+    [PreserveSig] int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
+    [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid ctx);
+    [PreserveSig] int GetGroupingParam(out Guid g);
+    [PreserveSig] int SetGroupingParam(ref Guid g, ref Guid ctx);
+    [PreserveSig] int RegisterAudioSessionNotification(IntPtr n);
+    [PreserveSig] int UnregisterAudioSessionNotification(IntPtr n);
+    [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    [PreserveSig] int GetProcessId(out uint pid);
+    [PreserveSig] int IsSystemSoundsSession();
+    [PreserveSig] int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool opt);
   }
 
   [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioClient {
-    int Initialize(int shareMode, int streamFlags, long hnsBufferDuration, long hnsPeriodicity, IntPtr pFormat, IntPtr audioSessionGuid);
-    int GetBufferSize(out uint n);
-    int GetStreamLatency(out long l);
-    int GetCurrentPadding(out uint n);
-    int IsFormatSupported(int shareMode, IntPtr fmt, out IntPtr closest);
-    int GetMixFormat(out IntPtr fmt);
-    int GetDevicePeriod(out long def, out long min);
-    int Start();
-    int Stop();
-    int Reset();
-    int SetEventHandle(IntPtr h);
-    int GetService(ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+    [PreserveSig] int Initialize(int shareMode, int streamFlags, long hnsBufferDuration, long hnsPeriodicity, IntPtr pFormat, IntPtr audioSessionGuid);
+    [PreserveSig] int GetBufferSize(out uint n);
+    [PreserveSig] int GetStreamLatency(out long l);
+    [PreserveSig] int GetCurrentPadding(out uint n);
+    [PreserveSig] int IsFormatSupported(int shareMode, IntPtr fmt, out IntPtr closest);
+    [PreserveSig] int GetMixFormat(out IntPtr fmt);
+    [PreserveSig] int GetDevicePeriod(out long def, out long min);
+    [PreserveSig] int Start();
+    [PreserveSig] int Stop();
+    [PreserveSig] int Reset();
+    [PreserveSig] int SetEventHandle(IntPtr h);
+    [PreserveSig] int GetService(ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
   }
   [ComImport, Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioCaptureClient {
-    int GetBuffer(out IntPtr data, out uint frames, out uint flags, out ulong devPos, out ulong qpc);
-    int ReleaseBuffer(uint frames);
-    int GetNextPacketSize(out uint frames);
+    [PreserveSig] int GetBuffer(out IntPtr data, out uint frames, out uint flags, out ulong devPos, out ulong qpc);
+    [PreserveSig] int ReleaseBuffer(uint frames);
+    [PreserveSig] int GetNextPacketSize(out uint frames);
   }
   [ComImport, Guid("72A22D78-CDE4-431D-B8CC-843A71199B6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IActivateAudioInterfaceAsyncOperation {
-    int GetActivateResult(out int hr, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    [PreserveSig] int GetActivateResult(out int hr, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
   }
   [ComImport, Guid("41D949AB-9862-444A-80F6-C261334DA5EB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IActivateAudioInterfaceCompletionHandler {
-    int ActivateCompleted(IActivateAudioInterfaceAsyncOperation op);
+    [PreserveSig] int ActivateCompleted(IActivateAudioInterfaceAsyncOperation op);
   }
   [ComImport, Guid("94EA2B94-E9CC-49E0-C0FF-EE64CA8F5B90"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAgileObject {}
@@ -94,6 +95,8 @@ namespace SC {
 
   class CapSrc {
     public uint Pid;
+    public string Key = "";
+    public volatile float Gain = 1f;
     public volatile bool Stop;
     public volatile bool Dead;
     public Thread Th;
@@ -120,7 +123,8 @@ namespace SC {
         while (i < n && q.Count > 0) {
           float[] f = q.Peek();
           int avail = f.Length - off, take = Math.Min(avail, n - i);
-          for (int k = 0; k < take; k++) mix[i + k] += f[off + k];
+          float g = Gain;
+          for (int k = 0; k < take; k++) mix[i + k] += f[off + k] * g;
           i += take; off += take; buffered -= take;
           if (off >= f.Length) { q.Dequeue(); off = 0; }
         }
@@ -149,22 +153,23 @@ namespace SC {
         ActivateAudioInterfaceAsync("VAD\\Process_Loopback", ref iidAc, pv, h, out op);
         if (!h.Done.WaitOne(6000)) throw new Exception("activate timeout");
         int hr; object o; h.Op.GetActivateResult(out hr, out o);
-        if (hr != 0) throw new Exception("activate hr=" + hr);
+        if (hr != 0) throw new Exception("activate hr=0x" + hr.ToString("x8"));
         ac = (IAudioClient)o;
 
         fmt = Marshal.AllocHGlobal(18);                   // WAVEFORMATEX: float32, 2 ch, 48 kHz
         Marshal.WriteInt16(fmt, 0, 3); Marshal.WriteInt16(fmt, 2, 2); Marshal.WriteInt32(fmt, 4, 48000);
         Marshal.WriteInt32(fmt, 8, 48000 * 8); Marshal.WriteInt16(fmt, 12, 8); Marshal.WriteInt16(fmt, 14, 32); Marshal.WriteInt16(fmt, 16, 0);
         int flags = 0x00020000 | 0x00040000 | unchecked((int)0x80000000) | 0x08000000;   // LOOPBACK | EVENTCALLBACK | AUTOCONVERTPCM | SRC_DEFAULT_QUALITY
-        int r = ac.Initialize(0, flags, 0, 0, fmt, IntPtr.Zero);
-        if (r != 0) throw new Exception("init hr=" + r);
+        int r = ac.Initialize(0, flags, 200000, 0, fmt, IntPtr.Zero);
+        if (r != 0) throw new Exception("init hr=0x" + r.ToString("x8"));
         AutoResetEvent ev = new AutoResetEvent(false);
         ac.SetEventHandle(ev.SafeWaitHandle.DangerousGetHandle());
         Guid iidCc = typeof(IAudioCaptureClient).GUID; object occ;
         r = ac.GetService(ref iidCc, out occ);
-        if (r != 0) throw new Exception("service hr=" + r);
+        if (r != 0) throw new Exception("service hr=0x" + r.ToString("x8"));
         IAudioCaptureClient cc = (IAudioCaptureClient)occ;
-        ac.Start();
+        r = ac.Start();
+        if (r != 0) throw new Exception("start hr=0x" + r.ToString("x8"));
         while (!Stop) {
           ev.WaitOne(100);
           uint n; if (cc.GetNextPacketSize(out n) != 0) break;
@@ -206,6 +211,7 @@ namespace SC {
     static readonly object cl = new object();
     static readonly List<CapSrc> caps = new List<CapSrc>();
     static HashSet<string> hidden = new HashSet<string>();
+    static Dictionary<string, float> gains = new Dictionary<string, float>();
     static string selfKey = "";
     static volatile bool quit = false;
     static volatile bool paused = Environment.GetEnvironmentVariable("SE_CAP_PAUSED") == "1";
@@ -233,23 +239,25 @@ namespace SC {
     static List<uint> SessionPids() {
       List<uint> list = new List<uint>();
       IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
-      IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+      IMMDevice dev; if (en.GetDefaultAudioEndpoint(0, 1, out dev) != 0 || dev == null) return list;
       Guid iid = typeof(IAudioSessionManager2).GUID; object o;
-      dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+      if (dev.Activate(ref iid, 23, IntPtr.Zero, out o) != 0 || o == null) return list;
       IAudioSessionManager2 mgr = (IAudioSessionManager2)o;
-      IAudioSessionEnumerator se; mgr.GetSessionEnumerator(out se);
+      IAudioSessionEnumerator se; if (mgr.GetSessionEnumerator(out se) != 0 || se == null) return list;
       int cnt; se.GetCount(out cnt);
       for (int i = 0; i < cnt; i++) {
         try {
-          IAudioSessionControl2 c; se.GetSession(i, out c);
-          if (c.IsSystemSoundsSession() == 0) continue;
-          int st; c.GetState(out st); if (st == 2) continue;
+          IAudioSessionControl2 c; if (se.GetSession(i, out c) != 0 || c == null) continue;
+          if (c.IsSystemSoundsSession() == 0) continue;            // S_OK = the Windows system-sounds session (S_FALSE = a normal app)
+          int st; c.GetState(out st); if (st == 2) continue;       // expired
           uint pid; c.GetProcessId(out pid); if (pid == 0) continue;
           if (!list.Contains(pid)) list.Add(pid);
         } catch (Exception) {}
       }
       return list;
     }
+
+    static float GainOf(string key) { float g; return gains.TryGetValue(key, out g) ? g : 1f; }   // call under lock(cl)
 
     static void Manage() {
       while (!quit) {
@@ -278,11 +286,12 @@ namespace SC {
             for (int i = caps.Count - 1; i >= 0; i--) {
               CapSrc c = caps[i];
               if (c.Dead || !top.Contains(c.Pid)) { c.Stop = true; caps.RemoveAt(i); }
+              else c.Gain = GainOf(c.Key);
             }
             foreach (uint p in top) {
               bool have = false; foreach (CapSrc c in caps) if (c.Pid == p) { have = true; break; }
               if (have) continue;
-              CapSrc ns = new CapSrc(); ns.Pid = p;
+              CapSrc ns = new CapSrc(); ns.Pid = p; ns.Key = KeyOf(p); ns.Gain = GainOf(ns.Key);
               ns.Th = new Thread(ns.Run); ns.Th.IsBackground = true; ns.Th.Start();
               caps.Add(ns);
             }
@@ -323,6 +332,17 @@ namespace SC {
           if (p[0] == "Q") break;
           if (p[0] == "P" && p.Length > 1) { paused = p[1] == "1"; }
           if (p[0] == "S" && p.Length > 1) { lock (cl) { selfKey = p[1].Length == 0 ? "" : B64(p[1]).ToLowerInvariant(); } }
+          if (p[0] == "G" && p.Length > 1) {
+            Dictionary<string, float> gg = new Dictionary<string, float>();
+            string js = p[1].Length == 0 ? "" : B64(p[1]);
+            foreach (string part in js.Split('\n')) {
+              int tab = part.LastIndexOf('\t'); if (tab <= 0) continue;
+              string k = part.Substring(0, tab).Trim().ToLowerInvariant(); int pc;
+              if (k.Length == 0 || !int.TryParse(part.Substring(tab + 1).Trim(), out pc)) continue;
+              gg[k] = Math.Max(0, Math.Min(100, pc)) / 100f;
+            }
+            lock (cl) { gains = gg; foreach (CapSrc c in caps) c.Gain = GainOf(c.Key); }
+          }
           if (p[0] == "X" && p.Length > 1) {
             HashSet<string> h = new HashSet<string>();
             string js = p[1].Length == 0 ? "" : B64(p[1]);

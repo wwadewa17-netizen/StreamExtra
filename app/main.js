@@ -549,35 +549,7 @@ ipcMain.handle('site:open', async (_e, req) => {
     return { ok: true, mediaId };
   } catch (e) { return { ok: false, error: e.message }; }
 });
-/* ---- التطبيقات المفتوحة: قائمة النوافذ + إظهار / إغلاق / كتم صوتها المحلي (الصوت يرجع عبر الخلاط) ---- */
-function appsSnapshot() {
-  const out = [];
-  for (const [u, w] of sites) {
-    if (!w || w.isDestroyed()) continue;
-    let audible = false;
-    try { audible = w.webContents.isCurrentlyAudible(); } catch (e) {}
-    out.push({ url: u, title: w.getTitle() || '', audible });
-  }
-  return out;
-}
-let lastApps = '';
-setInterval(() => {
-  const s = JSON.stringify(appsSnapshot());
-  if (s !== lastApps) { lastApps = s; send('apps:update', JSON.parse(s)); }
-}, 700);
-ipcMain.handle('apps:list', () => appsSnapshot());
-ipcMain.handle('site:show', (_e, req) => {
-  const w = sites.get(normSite(req && req.url));
-  if (!w || w.isDestroyed()) return { ok: false };
-  if (w.isMinimized()) w.restore();
-  w.show(); w.focus();
-  return { ok: true };
-});
-ipcMain.handle('site:close', (_e, req) => {
-  const w = sites.get(normSite(req && req.url));
-  if (w && !w.isDestroyed()) { w._pruned = true; try { w.close(); } catch (e) {} }
-  return { ok: true };
-});
+/* ---- كتم صوت نافذة موقع محلياً (الصوت يرجع عبر الخلاط) ---- */
 ipcMain.handle('site:mute', (_e, req) => {
   const w = sites.get(normSite(req && req.url));
   if (!w || w.isDestroyed()) return { ok: false };
@@ -607,51 +579,51 @@ namespace SE {
 
   [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IMMDeviceEnumerator {
-    int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-    int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+    [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
   }
   [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IMMDevice {
-    int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
   }
   [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionManager2 {
-    int GetAudioSessionControl(IntPtr a, uint b, out IntPtr c);
-    int GetSimpleAudioVolume(IntPtr a, uint b, out IntPtr c);
-    int GetSessionEnumerator(out IAudioSessionEnumerator e);
+    [PreserveSig] int GetAudioSessionControl(IntPtr a, uint b, out IntPtr c);
+    [PreserveSig] int GetSimpleAudioVolume(IntPtr a, uint b, out IntPtr c);
+    [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator e);
   }
   [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionEnumerator {
-    int GetCount(out int count);
-    int GetSession(int index, out IAudioSessionControl2 session);
+    [PreserveSig] int GetCount(out int count);
+    [PreserveSig] int GetSession(int index, out IAudioSessionControl2 session);
   }
   [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioSessionControl2 {
-    int GetState(out int state);
-    int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
-    int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid ctx);
-    int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
-    int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid ctx);
-    int GetGroupingParam(out Guid g);
-    int SetGroupingParam(ref Guid g, ref Guid ctx);
-    int RegisterAudioSessionNotification(IntPtr n);
-    int UnregisterAudioSessionNotification(IntPtr n);
-    int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
-    int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
-    int GetProcessId(out uint pid);
-    int IsSystemSoundsSession();
-    int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool opt);
+    [PreserveSig] int GetState(out int state);
+    [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+    [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid ctx);
+    [PreserveSig] int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
+    [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid ctx);
+    [PreserveSig] int GetGroupingParam(out Guid g);
+    [PreserveSig] int SetGroupingParam(ref Guid g, ref Guid ctx);
+    [PreserveSig] int RegisterAudioSessionNotification(IntPtr n);
+    [PreserveSig] int UnregisterAudioSessionNotification(IntPtr n);
+    [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+    [PreserveSig] int GetProcessId(out uint pid);
+    [PreserveSig] int IsSystemSoundsSession();
+    [PreserveSig] int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool opt);
   }
   [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface ISimpleAudioVolume {
-    int SetMasterVolume(float level, ref Guid ctx);
-    int GetMasterVolume(out float level);
-    int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
-    int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+    [PreserveSig] int SetMasterVolume(float level, ref Guid ctx);
+    [PreserveSig] int GetMasterVolume(out float level);
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+    [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
   }
   [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   interface IAudioMeterInformation {
-    int GetPeakValue(out float peak);
+    [PreserveSig] int GetPeakValue(out float peak);
   }
 
   public static class Mix {
@@ -697,13 +669,13 @@ namespace SE {
     static List<IAudioSessionControl2> Sessions() {
       List<IAudioSessionControl2> list = new List<IAudioSessionControl2>();
       IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
-      IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+      IMMDevice dev; if (en.GetDefaultAudioEndpoint(0, 1, out dev) != 0 || dev == null) return list;
       Guid iid = typeof(IAudioSessionManager2).GUID; object o;
-      dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+      if (dev.Activate(ref iid, 23, IntPtr.Zero, out o) != 0 || o == null) return list;
       IAudioSessionManager2 mgr = (IAudioSessionManager2)o;
-      IAudioSessionEnumerator se; mgr.GetSessionEnumerator(out se);
+      IAudioSessionEnumerator se; if (mgr.GetSessionEnumerator(out se) != 0 || se == null) return list;
       int cnt; se.GetCount(out cnt);
-      for (int i = 0; i < cnt; i++) { IAudioSessionControl2 c; se.GetSession(i, out c); list.Add(c); }
+      for (int i = 0; i < cnt; i++) { IAudioSessionControl2 c; if (se.GetSession(i, out c) == 0 && c != null) list.Add(c); }
       return list;
     }
 
@@ -877,7 +849,6 @@ ipcMain.handle('mix:set', async (_e, req) => {
     return { ok: true };
   } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
 });
-ipcMain.on('mix:stop', () => { mixStop(); });
 app.on('will-quit', () => { mixStop(); capKill(); });
 
 /* ============ v4.3: التقاط صوت سطح المكتب «لكل تطبيق» (إخفاء دسكورد/متصفح من البث وأنت تسمعه) ============
@@ -893,6 +864,16 @@ const b64 = (s) => Buffer.from(String(s || ''), 'utf8').toString('base64');
 function capHiddenLine(list) {
   const keys = (Array.isArray(list) ? list : []).filter(k => typeof k === 'string' && k && !/[\r\n]/.test(k));
   return 'X|' + b64(keys.join('\n')) + '\n';
+}
+/* v4.8: مستوى كل تطبيق في البث (0-100) — يُرسل للمساعد كأسطر «مفتاح<TAB>نسبة» */
+function capGainLine(map) {
+  const out = [];
+  if (map && typeof map === 'object') for (const k of Object.keys(map)) {
+    const v = Math.round(Number(map[k]));
+    if (!k || /[\r\n\t]/.test(k) || !Number.isFinite(v) || v >= 100) continue;
+    out.push(k + '\t' + Math.max(0, v));
+  }
+  return 'G|' + b64(out.join('\n')) + '\n';
 }
 /* v4.7: تشغيل المساعد (مع الاختيار أن يبدأ «متوقفاً»: يجهّز كل شيء مسبقاً دون التقاط أي صوت، فيصير الإخفاء لحظياً بدل 3-6 ثوانٍ) */
 function capSpawn(paused) {
@@ -935,13 +916,13 @@ ipcMain.handle('cap:start', async (_e, req) => {
   clearTimeout(capIdle); capIdle = null;
   let p = capProc;
   if (p && capPaused) {                                         // مساعد جاهز مسبقاً: نفعّله فوراً
-    try { capGot = false; capPaused = false; p.stdin.write(capHiddenLine(req && req.hidden)); p.stdin.write('P|0\n'); }
+    try { capGot = false; capPaused = false; p.stdin.write(capHiddenLine(req && req.hidden)); p.stdin.write(capGainLine(req && req.gains)); p.stdin.write('P|0\n'); }
     catch (e) { capKill(); return { ok: false, error: String((e && e.message) || e) }; }
   } else {
     capKill();
     const r = capSpawn(false); if (r.error) return { ok: false, error: r.error };
     p = r.p;
-    try { p.stdin.write(capHiddenLine(req && req.hidden)); } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+    try { p.stdin.write(capHiddenLine(req && req.hidden)); p.stdin.write(capGainLine(req && req.gains)); } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
   }
   // ننتظر أول بيانات (تجميع الكود + تشغيل الالتقاط ~ 2-6 ثواني) — لو مات المساعد قبلها نرجع خطأ
   const ok = await new Promise((resolve) => {
@@ -957,7 +938,7 @@ ipcMain.handle('cap:start', async (_e, req) => {
 });
 ipcMain.handle('cap:set', (_e, req) => {
   if (!capProc) return { ok: false };
-  try { capProc.stdin.write(capHiddenLine(req && req.hidden)); return { ok: true }; } catch (e) { return { ok: false }; }
+  try { capProc.stdin.write(capHiddenLine(req && req.hidden)); capProc.stdin.write(capGainLine(req && req.gains)); return { ok: true }; } catch (e) { return { ok: false }; }
 });
 ipcMain.on('cap:stop', () => {
   // v4.7: نوقف الالتقاط فقط ونُبقي المساعد جاهزاً (متوقفاً) ليبدأ الإخفاء التالي فوراً؛ يُغلق تلقائياً بعد 5 دقائق بلا استخدام
@@ -1703,7 +1684,6 @@ async function webCalls(tag, slug, calls) {
 }
 const ownSlugNow = () => ((kick.user && kick.user.slug) || '').toLowerCase();
 /* قناتك أنت (التوقعات لقناتك فقط): الربط الرسمي ← حساب موقع Kick المسجّل ← اسم القناة */
-const myChannelSlug = () => ownSlugNow() || String((webMe && webMe.slug) || '').toLowerCase() || parseSlug(kick.channel) || '';
 /* v3.4: قراءة طازجة لإعدادات الشات (بدون كاش) + تثبيت مؤقت للقيم المطلوبة حتى لا ترجع القراءات القديمة الخيار لوضعه السابق */
 const chatOv = {};
 const CHAT_KEYS = ['slow', 'followers', 'subs', 'emotes', 'account', 'bot'];
@@ -1939,23 +1919,7 @@ ipcMain.handle('kick:cmdWeb', async (_e, req) => {
     return await webCalls('cmd-' + act, slug, calls);
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
 });
-/* ---- التوقعات (Predictions) + إظهار عدد المشاهدات عبر جلسة موقع Kick (مسارات غير موثّقة: كل محاولة تنسجل في ⓘ التشخيص) ---- */
-ipcMain.handle('kick:predict', async (_e, req) => {
-  try {
-    req = req || {}; if (!(await webToken())) return { ok: false, code: 'webLogin' };
-    const slug = myChannelSlug(); if (!slug) return { ok: false, code: 'noChannel' };
-    const bases = ['https://kick.com/api/v2/channels/' + slug + '/predictions', 'https://kick.com/api/internal/v1/channels/' + slug + '/predictions'];
-    const op = String(req.op || 'get'); let calls;
-    if (op === 'create') {
-      const title = String(req.title || '').trim().slice(0, 60); const outs = (Array.isArray(req.outcomes) ? req.outcomes : []).map((x) => String(x).trim().slice(0, 25)).filter(Boolean).slice(0, 8);
-      if (!title || outs.length < 2) return { ok: false, code: 'empty' };
-      const dur = Math.max(30, Math.min(1800, parseInt(req.duration, 10) || 300));
-      calls = bases.flatMap((u) => [{ m: 'POST', u, b: { title, outcomes: outs.map((o) => ({ title: o })), duration: dur } }, { m: 'POST', u, b: { title, outcomes: outs, duration: dur } }, { m: 'POST', u, b: { title, outcomes: outs.map((o) => ({ label: o })), duration: dur } }]);
-    } else if (op === 'cancel') calls = bases.map((u) => ({ m: 'DELETE', u }));
-    else calls = bases.map((u) => ({ m: 'GET', u }));
-    return await webCalls('predict-' + op, slug, calls);
-  } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
-});
+/* ---- إظهار / إخفاء عدد المشاهدات عبر جلسة موقع Kick (مسارات غير موثّقة: كل محاولة تنسجل في ⓘ التشخيص) ---- */
 ipcMain.handle('kick:viewerCount', async (_e, req) => {
   try {
     const slug = ownSlugNow() || chatSlug(); if (!slug) return { ok: false, code: 'noChannel' };
@@ -2262,7 +2226,6 @@ ipcMain.handle('kick:dashTab', (_e, req) => {
   } catch (e) { return { ok: false }; }
 });
 ipcMain.handle('kick:dashStop', () => { dashCloseAll(); dash.slug = ''; dash.tab = ''; return { ok: true }; });
-ipcMain.handle('kick:dashReload', (_e, page) => { const D = dash.wins[page]; try { if (D && D.w && !D.w.isDestroyed()) D.w.webContents.reloadIgnoringCache(); else if (dash.slug) dashOpen(dash.slug, page); } catch (e) {} return { ok: true }; });
 /* قراءة مباشرة لمسارات الموقع المعروفة (احتياط لو الصفحة ما رجعت بيانات): الأول اللي ينجح يُحفظ ويُجرَّب أول مرة جاية */
 ipcMain.handle('kick:dashProbe', async (_e, req) => {
   try {

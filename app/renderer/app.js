@@ -90,7 +90,7 @@ const I18N = {
     mediaErr:'تعذر تشغيل الملف «{n}»: الصيغة غير مدعومة أو الملف تالف، أعد إضافته.',
     eBadMedia:'تم تحميل الملف لكن البرنامج لم يستطع قراءة الصوت منه. جرّب رابطاً آخر.',
     
-    settings:'الإعدادات', cpAlerts:'التنبيهات', soon:'قريباً', cpKickSec:'حساب Kick', cpRowLink:'حساب Kick', cpRowKey:'مفتاح البث', cpKickBtn:'ربط حساب Kick', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
+    settings:'الإعدادات', cpAlerts:'التنبيهات', soon:'قريباً', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
     addScene:'إنشاء مشهد', delScene:'حذف المشهد', dupScene:'تكرار المشهد', renameScene:'إعادة تسمية المشهد', moveUp:'أعلى', moveDown:'أسفل',
     addSource:'إضافة عنصر', delSource:'حذف العنصر', forward:'للأمام', back:'للخلف',
     newSceneTitle:'مشهد جديد', sceneName:'اسم المشهد', create:'إنشاء', cancel:'إلغاء', save:'حفظ', ok:'موافق', newSceneName:'مشهد', copyOf:'نسخة', welcomeScene:'مشهد الترحيب', welcomeText:'مرحبا',
@@ -105,7 +105,7 @@ const I18N = {
     micNote:'التجربة تشغّل المايك على سماعاتك. استخدم سماعات الرأس لتفادي الصدى.',
     deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين. شريط «البث» يتحكم بمستواه عند المشاهدين، وشريط «أنا» يتحكم بمستوى ويندوز عندك (الالتقاط يكون قبل مستوى ويندوز، فتخفض ما تسمعه فقط ويبقى البث عالياً). ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم شريط «أنا» لذلك الصوت أو أوقف صوت سطح المكتب.', deskTestLive:'التجربة غير متاحة أثناء البث، أوقف البث أولاً حتى لا يسمعها المشاهدون.', attachSound:'إضافة صوت لهذا العنصر', attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه عندك («أنا») وعند المشاهدين («البث»).',
     siteNote:'يفتح الموقع في نافذة خاصة وصوتها يصل للبث. سجّل الدخول وشغّل المحتوى من تلك النافذة.',
-    siteUrl:'رابط الموقع', addSiteTitle:'إضافة صوت موقع', siteHint:'مثال: https://www.youtube.com أو أي موقع فيه صوت', openSite:'فتح النافذة / إعادة الاتصال', siteClosed:'تم إغلاق نافذة الموقع',
+    siteUrl:'رابط الموقع', siteHint:'مثال: https://www.youtube.com أو أي موقع فيه صوت', openSite:'فتح النافذة / إعادة الاتصال', siteClosed:'تم إغلاق نافذة الموقع',
     addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من الجهاز', fromLink:'من رابط', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
     linkPh:'https://...', hintAudio:'الصق رابط يوتيوب أو رابط مباشر لملف صوت (mp3, m4a, wav ...)', hintVideo:'الصق رابط يوتيوب أو رابط مباشر لملف فيديو (mp4, webm ...)', hintImage:'الصق رابط مباشر للصورة (png, jpg, gif, webp ...)',
     downloading:'جاري التحميل...', loading:'جاري التحميل...',
@@ -135,17 +135,17 @@ const I18N = {
     streamNote:'هذا المستوى هو الذي يصل للمشاهدين.', 
     tryStop:'إيقاف التجربة', tryNote:'تسمعها أنت فقط ولا تصل للبث.', tryBusy:'المصدر شغال حالياً في البث، أوقفه أولاً لتجربته.',
     resetVol:'إعادة الضبط',
-    ctrlQuick:'تحكم سريع', ctrlScene:'تبديل المشهد', prevScene:'المشهد السابق', nextScene:'المشهد التالي', micLive:'المايك يعمل', micMuted:'المايك مكتوم', micAdd:'إضافة مايك',
+    
     transition:'الانتقال', tr_none:'بدون', tr_fade:'تلاشي', tr_slide:'انزلاق', tr_push:'دفع', tr_zoom:'تكبير', tr_wipe:'مسح', tr_dip:'عبر الأسود',
     trType:'نوع الانتقال بين المشاهد', trDur:'مدة الانتقال', trNote:'يظهر الانتقال في المعاينة وفي البث عند التبديل بين المشاهد (بالضغط أو بالاختصارات). والصوت أيضاً يتبدّل بنعومة إلى مستويات المشهد الجديد.',
-    audioTab:'الصوت', audioRouteT:'صوت التطبيقات المفتوحة', audioRoute:'تمرير صوت نوافذ التطبيقات عبر الخلاط (موصى به)',
-    audioRouteNote:'عند التفعيل يُكتم صوت نافذة التطبيق على جهازك ويُعاد تشغيله من البرنامج، فتخفضه أو ترفعه عندك (شريط «أنا») بشكل منفصل عن المشاهدين (شريط «البث»). إذا لم تسمع شيئاً أو لم يسمع المشاهدون، أوقف هذا الخيار.',
-    audioSceneT:'مستويات الصوت لكل مشهد', audioSceneNote:'كل مشهد يحفظ مستويات صوته الخاصة (البث وأنا) لكل مصدر. اضبط المشهد 1 مثلاً، ثم انتقل إلى المشهد 2 واضبطه بشكل مختلف، وسيتبدّل الصوت تلقائياً عند الانتقال.',
+    audioTab:'الصوت', 
+    
+    
     perScene:'مستويات الصوت محفوظة لهذا المشهد',
-    appsTitle:'التطبيقات المفتوحة', appsPh:'اكتب رابط الموقع، مثل youtube.com', appsOpen:'فتح وإضافة', appsQuick:'تطبيقات سريعة', appsList:'النوافذ المفتوحة الآن',
-    appsEmpty:'لا توجد تطبيقات مفتوحة.\nافتح يوتيوب أو أي موقع من الأعلى.', appsAdd:'إضافة للخلاط', appsAdded:'مضاف ✓', appsShow:'إظهار النافذة', appsClose:'إغلاق', appsPlaying:'يُشغّل صوتاً',
-    appsNote:'تُفتح الصفحات داخل Stream Extra لتتحكم بصوتها: شريط «البث» للمشاهدين وشريط «أنا» لك فقط، ولكل مشهد مستوياته. البرامج المفتوحة خارج Stream Extra (مثل متصفحك) لا يمكن فصل صوتها، لذلك افتح الصفحة من هنا بدلاً منها.',
-    appsAddedToast:'أُضيف ✓ تحكم بصوته من الخلاط', hkPlainWarn:'تنبيه: مفتاح بدون Ctrl/Alt سيُحجز في كل النظام ما دام خيار «تعمل في الخلفية» مفعلاً.',
+    
+    
+    
+    hkPlainWarn:'تنبيه: مفتاح بدون Ctrl/Alt سيُحجز في كل النظام ما دام خيار «تعمل في الخلفية» مفعلاً.',
     hkTitle:'الاختصارات', hkHint:'أضف اختصاراً لتبديل مشهد، أو بدء/إيقاف البث، أو فتح/إغلاق المايك. اضغط على المربع ثم اضغط أي زر في الكيبورد (Esc إلغاء · Backspace حذف).',
     hkGlobal:'تعمل حتى والبرنامج في الخلفية (أثناء اللعب)', hkAdd:'إضافة اختصار', hkPress:'اضغط المفاتيح...', hkEmpty:'لا توجد اختصارات بعد.',
     hkDup:'هذا الاختصار مستخدم لإجراء آخر', hkNeedMod:'استخدم Ctrl أو Alt أو Shift مع المفتاح، أو مفاتيح F1-F24', hkFail:'تعذر تسجيل الاختصار (مستخدم في برنامج آخر): ',
@@ -174,7 +174,7 @@ const I18N = {
     mediaErr:'Could not play “{n}”: the format is unsupported or the file is damaged, add it again.',
     eBadMedia:'The file downloaded but the app could not read audio from it. Try another link.',
     
-    settings:'Settings', cpAlerts:'Alerts', soon:'Soon', cpKickSec:'Kick account', cpRowLink:'Kick account', cpRowKey:'Stream key', cpKickBtn:'Link Kick account', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
+    settings:'Settings', cpAlerts:'Alerts', soon:'Soon', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
     addScene:'Create scene', delScene:'Delete scene', dupScene:'Duplicate scene', renameScene:'Rename scene', moveUp:'Up', moveDown:'Down',
     addSource:'Add source', delSource:'Remove source', forward:'Bring forward', back:'Send backward',
     newSceneTitle:'New scene', sceneName:'Scene name', create:'Create', cancel:'Cancel', save:'Save', ok:'OK', newSceneName:'Scene', copyOf:'Copy', welcomeScene:'Welcome scene', welcomeText:'Welcome',
@@ -189,7 +189,7 @@ const I18N = {
     micNote:'Testing plays the mic on your speakers. Use headphones to avoid echo.',
     deskNote:'Captures all PC audio and sends it to viewers. The “Stream” bar sets its level for viewers; the “Me” bar sets your Windows volume (capture happens before Windows volume, so you lower only what you hear and the stream stays loud). Note: embedded sounds or videos you hear from the app can also be picked up by desktop audio; if viewers hear them twice, mute the “Me” bar of that sound or turn desktop audio off.', deskTestLive:'Test is unavailable while live, stop the stream first so viewers do not hear it.', attachSound:'Add sound to this item', attachSoundNote:'Pick an audio file: it is linked to this item and appears in the mixer. Press ▶ next to it to show the item with the sound, and set its level for you (“Me”) and for viewers (“Stream”).',
     siteNote:'Opens the site in its own window and sends that window\'s sound to the stream. Sign in and play from that window.',
-    siteUrl:'Site link', addSiteTitle:'Add site audio', siteHint:'Example: https://www.youtube.com or any site with sound', openSite:'Open window / reconnect', siteClosed:'The site window was closed',
+    siteUrl:'Site link', siteHint:'Example: https://www.youtube.com or any site with sound', openSite:'Open window / reconnect', siteClosed:'The site window was closed',
     addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device', fromLink:'From link', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
     linkPh:'https://...', hintAudio:'Paste a YouTube link or a direct audio file link (mp3, m4a, wav ...)', hintVideo:'Paste a YouTube link or a direct video file link (mp4, webm ...)', hintImage:'Paste a direct image link (png, jpg, gif, webp ...)',
     downloading:'Downloading...', loading:'Loading...',
@@ -219,17 +219,17 @@ const I18N = {
     streamNote:'This level is what reaches your viewers.', 
     tryStop:'Stop trying', tryNote:'Only you hear it, it does not reach the stream.', tryBusy:'This source is playing on the stream right now, stop it first to try it.',
     resetVol:'Reset',
-    ctrlQuick:'Quick controls', ctrlScene:'Switch scene', prevScene:'Previous scene', nextScene:'Next scene', micLive:'Mic is on', micMuted:'Mic is muted', micAdd:'Add microphone',
+    
     transition:'Transition', tr_none:'None', tr_fade:'Fade', tr_slide:'Slide', tr_push:'Push', tr_zoom:'Zoom', tr_wipe:'Wipe', tr_dip:'Dip to black',
     trType:'Scene transition type', trDur:'Transition duration', trNote:'The transition plays in the preview and on the stream when you switch scenes (by click or hotkey). Audio also fades smoothly to the new scene\'s levels.',
-    audioTab:'Audio', audioRouteT:'Open apps audio', audioRoute:'Route app windows through the mixer (recommended)',
-    audioRouteNote:'When on, the app window is muted on your PC and replayed by Stream Extra, so you can lower or raise it for yourself (the Me bar) separately from viewers (the Stream bar). If you hear nothing, or viewers hear nothing, turn this off.',
-    audioSceneT:'Volumes per scene', audioSceneNote:'Each scene keeps its own volume levels (Stream and Me) for every source. Set Scene 1, then switch to Scene 2 and set it differently; the sound changes automatically when you switch.',
+    audioTab:'Audio', 
+    
+    
     perScene:'Volumes are saved for this scene',
-    appsTitle:'Open apps', appsPh:'Type a site link, e.g. youtube.com', appsOpen:'Open & add', appsQuick:'Quick apps', appsList:'Windows open now',
-    appsEmpty:'No apps are open.\nOpen YouTube or any site above.', appsAdd:'Add to mixer', appsAdded:'Added ✓', appsShow:'Show window', appsClose:'Close', appsPlaying:'Playing sound',
-    appsNote:'Pages open inside Stream Extra so you can control their sound: the Stream bar is for viewers, the Me bar is for you only, and every scene keeps its own levels. Programs opened outside Stream Extra (like your own browser) cannot be separated, so open the page from here instead.',
-    appsAddedToast:'Added ✓ control its volume from the mixer', hkPlainWarn:'Heads up: a key without Ctrl/Alt is reserved system-wide while "Work even in the background" is on.',
+    
+    
+    
+    hkPlainWarn:'Heads up: a key without Ctrl/Alt is reserved system-wide while "Work even in the background" is on.',
     hkTitle:'Hotkeys', hkHint:'Add a hotkey to switch a scene, start/stop the stream, or turn the mic on/off. Click the box, then press any key on your keyboard (Esc cancels · Backspace clears).',
     hkGlobal:'Work even in the background (while gaming)', hkAdd:'Add hotkey', hkPress:'Press the keys...', hkEmpty:'No hotkeys yet.',
     hkDup:'This hotkey is already used by another action', hkNeedMod:'Use Ctrl, Alt or Shift with the key, or F1-F24', hkFail:'Could not register the hotkey (used by another app): ',
@@ -685,6 +685,18 @@ const apxSave = () => LS.set('se_apx', JSON.stringify(apxList));
 let apxNames = {}; try{ apxNames = JSON.parse(LS.get('se_apxn', '{}')) || {}; }catch(e){ apxNames = {}; }
 const apxRemember = (k, name, icon) => { if(!k) return; apxNames[k] = { name:String(name || '').slice(0, 80), icon:(icon && icon.length < 60000) ? icon : '' }; try{ LS.set('se_apxn', JSON.stringify(apxNames)); }catch(e){} };
 const apxHas = k => apxList.includes(k);
+/* v4.8: مستوى كل تطبيق في البث (0-100، الافتراضي 100 ولا يُحفظ). مع «الإخفاء» يشكّلان ما يسمعه المشاهدون من كل تطبيق */
+let apg = {}; try{ const o = JSON.parse(LS.get('se_apg', '{}')) || {}; Object.keys(o).forEach(k => { const v = Math.round(+o[k]); if(k && Number.isFinite(v) && v >= 0 && v < 100) apg[k] = v; }); }catch(e){ apg = {}; }
+const apgSave = () => LS.set('se_apg', JSON.stringify(apg));
+const apgOf = k => apg[k] == null ? 100 : apg[k];
+const apNeedNative = () => apxList.length > 0 || Object.keys(apg).length > 0;
+const apCustomN = () => new Set(apxList.concat(Object.keys(apg))).size;
+function apxPush(){ try{ api.capSet({ hidden:apxList.slice(), gains:Object.assign({}, apg) }); }catch(e){} }
+/* بعد أي تغيير: لو الالتقاط «لكل تطبيق» شغّال نرسل الجديد فوراً، وإلا نبدّل بين «كل الصوت» و«لكل تطبيق» حسب الحاجة */
+function apxApply(){
+  if(deskIsNative()){ if(apNeedNative()) apxPush(); else restartDesk(); }
+  else if(apNeedNative()) restartDesk();
+}
 let pcmNode = null; const pcmReady = new WeakSet();
 if(window.api && api.onCapData) api.onCapData(b => {
   const n = pcmNode; if(!n) return;
@@ -705,7 +717,7 @@ async function openDeskNative(){
   if(!pcmReady.has(m.ctx)){ await m.ctx.audioWorklet.addModule('pcmworklet.js'); pcmReady.add(m.ctx); }
   const node = new AudioWorkletNode(m.ctx, 'se-pcm', { numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2] });
   const dst = m.ctx.createMediaStreamDestination(); node.connect(dst); pcmNode = node;
-  let r = null; try{ r = await api.capStart({ hidden:apxList.slice() }); }catch(e){ r = { ok:false, error:String(e && e.message || e) }; }
+  let r = null; try{ r = await api.capStart({ hidden:apxList.slice(), gains:Object.assign({}, apg) }); }catch(e){ r = { ok:false, error:String(e && e.message || e) }; }
   if(!r || !r.ok){ try{ node.disconnect(); }catch(e){} if(pcmNode === node) pcmNode = null; throw new Error((r && /windows only/i.test(r.error || '')) ? t('dkAppsWin') : t('apxFail') + (r && r.error ? ' — ' + String(r.error).slice(0, 90) : '')); }
   const st = dst.stream; st.__native = { node, dst }; return st;
 }
@@ -718,11 +730,9 @@ function restartDesk(){
 }
 function apxToggle(k){
   apxList = apxHas(k) ? apxList.filter(x => x !== k) : apxList.concat(k); apxSave();
-  if(deskIsNative() && apxList.length) { try{ api.capSet({ hidden:apxList.slice() }); }catch(e){} }   // التطبيق مفتوح أصلاً: تحديث فوري بلا إعادة فتح
-  else restartDesk();                                                                                  // تبديل بين «كل الصوت» و«لكل تطبيق»
-  renderMixerSoon();
+  apxApply(); renderMixerSoon();
 }
-function apxClear(){ apxList = []; apxSave(); restartDesk(); renderMixerSoon(); }
+function apxClear(){ apxList = []; apg = {}; apxSave(); apgSave(); apxApply(); renderMixerSoon(); }
 async function openLive(it){
   if(it.type === 'mic'){
     const a = { echoCancellation:!!it.echo, noiseSuppression:!!it.noise, autoGainControl:!!it.agc };
@@ -731,7 +741,7 @@ async function openLive(it){
     catch(e){ if(!it.deviceId) throw e; delete a.deviceId; return await navigator.mediaDevices.getUserMedia({ audio:a, video:false }); } // الجهاز المحدد غير متوفر: الافتراضي
   }
   if(it.type === 'deskaudio'){
-    if(apxList.length) return await openDeskNative();   // v4.3: لكل تطبيق (بدون التطبيقات المخفية). لا نرجع لالتقاط كل الصوت عند الفشل حتى لا يتسرب صوت مخفي للبث
+    if(apNeedNative()) return await openDeskNative();   // v4.3: لكل تطبيق (بدون التطبيقات المخفية). لا نرجع لالتقاط كل الصوت عند الفشل حتى لا يتسرب صوت مخفي للبث
     let st = null;
     try{ st = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:{ suppressLocalAudioPlayback:true } }); }catch(e){ st = null; }
     if(!st || !st.getAudioTracks().length){
@@ -1116,7 +1126,7 @@ Object.assign(I18N.ar, { muteStr:'كتم الصوت عن البث', unmuteStr:'�
   testStrNoteMic:'تسمع صوتك كما سيسمعه المشاهدون. لا يُرسل شيء للبث الحقيقي. الأفضل سماعات رأس لتفادي الصدى.',
   testDeskNoteStr:'مقطع تجريبي بنفس مستوى البث: تسمع كم سيكون عالياً عند المشاهدين. لا يصل للبث الحقيقي، وغير متاح أثناء البث.',
   testingStr:'التجربة شغالة · المؤشر = مستوى الصوت في البث', streamNote:'هذا المستوى هو الذي يصل للمشاهدين.',
-  deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين، ومستواه يتحكم به شريط «الصوت». لإخفاء ديسكورد أو أي تطبيق عن البث اضغط السهم ثم أيقونة البث بجانب التطبيق. ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم صوت سطح المكتب أو أوقفه.',
+  deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين، ومستواه يتحكم به شريط «الصوت». لخفض أو كتم أي تطبيق عن البث (قوقل كروم بيوتيوب، ديسكورد...) اضغط السهم ثم استخدم المنزلق أو أيقونة البث بجانب التطبيق. ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم صوت سطح المكتب أو أوقفه.',
   attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه من الخلاط.',
   vdMuted:'مكتوم', vdNone:'لا صوت', vdLow:'واطي', vdGood:'ممتاز', vdHigh:'عالي', vdClip:'تشويش',
   vdAdvLow:'الصوت واطي: ارفع شريط «{b}» حتى تصل الذروة للمنطقة الخضراء.', vdAdvGood:'مستوى ممتاز: الذروة داخل المنطقة الخضراء.', vdAdvHigh:'الصوت عالي: خفّض شريط «{b}» قليلاً.', vdAdvClip:'الصوت يتشوّش: خفّض شريط «{b}» حتى لا يصل المؤشر للأحمر.' });
@@ -1127,7 +1137,7 @@ Object.assign(I18N.en, { muteStr:'Mute on stream', unmuteStr:'Unmute on stream',
   testStrNoteMic:'You hear your voice as viewers will. Nothing is sent to the real stream. Headphones recommended to avoid echo.',
   testDeskNoteStr:'A sample clip at the stream level: hear how loud it will be for viewers. It never reaches the real stream and is unavailable while live.',
   testingStr:'Testing · meter = stream volume', streamNote:'This level is what reaches your viewers.',
-  deskNote:'Captures all PC audio and sends it to viewers; the “Volume” bar sets its level. To hide Discord or any app from the stream, press the arrow and then the broadcast icon next to the app. Note: built-in audio or video you hear from the app may also be captured by desktop audio; if viewers hear it twice, mute or stop desktop audio.',
+  deskNote:'Captures all PC audio and sends it to viewers; the “Volume” bar sets its level. To lower or mute any app on the stream (Google Chrome with YouTube, Discord...), press the arrow and use the slider or the broadcast icon next to the app. Note: built-in audio or video you hear from the app may also be captured by desktop audio; if viewers hear it twice, mute or stop desktop audio.',
   attachSoundNote:'Pick a sound file: it is linked to the item and shows in the mixer. Press ▶ next to it to show the item and play the sound; control its level from the mixer.',
   vdMuted:'Muted', vdNone:'No sound', vdLow:'Low', vdGood:'Great', vdHigh:'High', vdClip:'Distorting',
   vdAdvLow:'Too quiet: raise the “{b}” bar until the peaks reach the green zone.', vdAdvGood:'Great level: peaks stay in the green zone.', vdAdvHigh:'A bit loud: lower the “{b}” bar slightly.', vdAdvClip:'Distorting: lower the “{b}” bar so the meter never hits red.' });
@@ -1152,22 +1162,21 @@ function renderMixer(){
   if(!list.length) h = `<div class="empty">${esc(t('noAudio'))}</div>`;
   const sy = $('mixList').scrollTop; $('mixList').innerHTML = h; $('mixList').scrollTop = sy;
   const chip = $('mxScene'); if(chip) chip.innerHTML = ic('film', 12) + '<span>' + esc(sc.name) + '</span>';
-  renderMicBtn();
 }
 /* ================= v4.2: تطبيقات الجهاز المفتوحة تحت «صوت سطح المكتب» (سهم القائمة) =================
    تظهر كل التطبيقات والمتصفحات اللي تشغّل أو فتحت جلسة صوت (قوقل، ديسكورد، ألعاب...) مع مؤشر مستوى، شريط صوت، وكتم.
    التحكم يتم على مستوى التطبيق في ويندوز، فيؤثر على ما تسمعه وعلى ما يلتقطه صوت سطح المكتب للبث. */
-Object.assign(I18N.ar, { dkAppsBtn:'التطبيقات والمواقع المفتوحة', dkAppsHint:'تحكّم بكل برنامج أو متصفح مفتوح. زر الصوت = مستواه عندك في ويندوز. زر البث (الأيقونة اللاسلكية) = «إخفاء من البث»: تسمعه أنت عادي لكن لا يدخل البث (مثلاً ديسكورد وأصحابك).', dkAppsLoad:'جاري قراءة التطبيقات المفتوحة…', dkAppsNone:'لا يوجد تطبيق له صوت الآن. شغّل مقطعاً أو موقعاً وسيظهر هنا تلقائياً.', dkAppsErr:'تعذّر قراءة تطبيقات الجهاز', dkAppsWin:'هذه الميزة تعمل على ويندوز فقط', dkAppPlaying:'يشغّل صوتاً', dkAppIdle:'مفتوح', dkMute:'كتم هذا التطبيق', dkUnmute:'إلغاء كتم هذا التطبيق', dkHide:'إخفاء من البث (تسمعه أنت فقط)', dkShow:'إظهار في البث', dkHiddenTag:'مخفي عن البث · تسمعه أنت فقط', dkClearHid:'إلغاء إخفاء الكل', apxChip:'تطبيقات مخفية عن البث', apxFail:'تعذّر تشغيل الالتقاط لكل تطبيق (يحتاج ويندوز 10 إصدار 2004 أو أحدث)', apxDead:'توقف الالتقاط لكل تطبيق — أعد فتح صوت سطح المكتب', apxOn:'صار صوت {n} مخفياً عن البث وتسمعه أنت فقط', apxOff:'رجع صوت {n} للبث' });
-Object.assign(I18N.en, { dkAppsBtn:'Open apps & sites', dkAppsHint:'Control every app or browser that is open. The speaker button = its Windows level for you. The broadcast button = “Hide from stream”: you still hear it, but it never reaches the stream (e.g. Discord and your friends).', dkAppsLoad:'Reading open apps…', dkAppsNone:'No app has audio right now. Play a clip or a site and it will appear here automatically.', dkAppsErr:'Could not read the apps on this PC', dkAppsWin:'This feature works on Windows only', dkAppPlaying:'Playing audio', dkAppIdle:'Open', dkMute:'Mute this app', dkUnmute:'Unmute this app', dkHide:'Hide from stream (only you hear it)', dkShow:'Show in stream', dkHiddenTag:'Hidden from stream · only you hear it', dkClearHid:'Unhide all', apxChip:'Apps hidden from stream', apxFail:'Per-app capture could not start (needs Windows 10 version 2004 or newer)', apxDead:'Per-app capture stopped — reopen desktop audio', apxOn:'{n} is now hidden from the stream (only you hear it)', apxOff:'{n} is back in the stream' });
+Object.assign(I18N.ar, { dkAppsBtn:'التطبيقات والمواقع المفتوحة', dkAppsHint:'تحكّم بكل برنامج أو متصفح مفتوح (قوقل كروم كله تطبيق واحد: أي تبويب مثل يوتيوب يظهر تحت «Google Chrome»). المنزلق = مستوى هذا التطبيق في البث، أي ما يسمعه المشاهدون فقط. أيقونة البث = كتمه عن البث (تسمعه أنت عادي). أيقونة السماعة = كتمه عندك في ويندوز.', dkStreamVol:'مستوى الصوت في البث', dkAppsLoad:'جاري قراءة التطبيقات المفتوحة…', dkAppsNone:'لا يوجد تطبيق له صوت الآن. شغّل مقطعاً أو موقعاً وسيظهر هنا تلقائياً.', dkAppsErr:'تعذّر قراءة تطبيقات الجهاز', dkAppsWin:'هذه الميزة تعمل على ويندوز فقط', dkAppPlaying:'يشغّل صوتاً', dkAppIdle:'مفتوح', dkMute:'كتم عندي فقط (ويندوز)', dkUnmute:'إلغاء الكتم عندي', dkHide:'كتم عن البث (تسمعه أنت فقط)', dkShow:'إرجاعه للبث', dkHiddenTag:'مكتوم عن البث · تسمعه أنت فقط', dkClearHid:'إرجاع الكل للبث', apxChip:'تطبيقات مخفية عن البث', apxFail:'تعذّر تشغيل الالتقاط لكل تطبيق (يحتاج ويندوز 10 إصدار 2004 أو أحدث)', apxDead:'توقف الالتقاط لكل تطبيق — أعد فتح صوت سطح المكتب', apxOn:'صار صوت {n} مخفياً عن البث وتسمعه أنت فقط', apxOff:'رجع صوت {n} للبث' });
+Object.assign(I18N.en, { dkAppsBtn:'Open apps & sites', dkAppsHint:'Control every app or browser that is open (Google Chrome is one app: any tab such as YouTube shows under “Google Chrome”). The slider = this app\'s level on the stream, i.e. only what viewers hear. The broadcast icon = mute it on the stream (you still hear it). The speaker icon = mute it for you in Windows.', dkStreamVol:'Level on the stream', dkAppsLoad:'Reading open apps…', dkAppsNone:'No app has audio right now. Play a clip or a site and it will appear here automatically.', dkAppsErr:'Could not read the apps on this PC', dkAppsWin:'This feature works on Windows only', dkAppPlaying:'Playing audio', dkAppIdle:'Open', dkMute:'Mute for me only (Windows)', dkUnmute:'Unmute for me', dkHide:'Mute on stream (only you hear it)', dkShow:'Put back on stream', dkHiddenTag:'Muted on stream · only you hear it', dkClearHid:'Put everything back on stream', apxChip:'Apps hidden from stream', apxFail:'Per-app capture could not start (needs Windows 10 version 2004 or newer)', apxDead:'Per-app capture stopped — reopen desktop audio', apxOn:'{n} is now hidden from the stream (only you hear it)', apxOff:'{n} is back in the stream' });
 Object.assign(I18N.ar, {
   dkTip:'ملاحظة: ويندوز يعتبر كل تبويبات المتصفح (قوقل كروم مثلاً) تطبيقاً واحداً، فإخفاؤه يخفي كل مواقعه معاً. لتبث موقعاً وتسمع آخر دون أن يدخل البث، افتح كل واحد في متصفح مختلف (مثل كروم وإيدج).',
-  dkDet:'تنبيه عند ظهور صوت جديد على الجهاز', dkClosed:'غير مفتوح الآن · مخفي عن البث',
-  adTitle:'{n} يشغّل صوتاً الآن', adBody:'هذا الصوت يدخل البث حالياً. تريده أن يبقى عندك فقط؟', adHide:'إخفاء من البث', adKeep:'إبقاؤه في البث', adWarm:'جاري التجهيز…'
+  dkDet:'تنبيه عند ظهور صوت جديد على الجهاز', dkClosed:'غير مفتوح الآن · مكتوم عن البث',
+  adTitle:'{n} يشغّل صوتاً الآن', adBody:'هذا الصوت يدخل البث حالياً. تريده أن يبقى عندك فقط؟ (تقدر تخفض مستواه بعد ذلك من قائمة السهم)', adHide:'كتمه عن البث', adKeep:'إبقاؤه في البث', 
 });
 Object.assign(I18N.en, {
   dkTip:'Note: Windows treats all tabs of a browser (e.g. Google Chrome) as one app, so hiding it hides all its sites together. To stream one site and hear another without it reaching the stream, open each in a different browser (e.g. Chrome and Edge).',
-  dkDet:'Alert when a new sound starts on this PC', dkClosed:'Not open now · hidden from stream',
-  adTitle:'{n} is playing audio', adBody:'This sound is going into the stream right now. Keep it for yourself only?', adHide:'Hide from stream', adKeep:'Keep in stream', adWarm:'Preparing…'
+  dkDet:'Alert when a new sound starts on this PC', dkClosed:'Not open now · muted on stream',
+  adTitle:'{n} is playing audio', adBody:'This sound is going into the stream right now. Keep it for yourself only? (You can lower its level later from the arrow menu.)', adHide:'Mute on stream', adKeep:'Keep in stream', 
 });
 let appsOpenId = null, appsList = [], appsErr = '', appsLoaded = false, appsSig = '', appsPoll = null, appsBusy = false, appsWarm = false;
 const appsHold = {};   // key -> وقت (ms) نمنع فيه تحديث الشريط من القراءة الدورية بعد تحريك المستخدم له
@@ -1179,9 +1188,11 @@ function appSub(a){
   return out.slice(0, 2).join('  •  ');
 }
 const appPkW = pk => pk > 0 ? Math.round(clamp((20 * Math.log10(pk) + 60) / 60, 0, 1) * 100) : 0;
+/* المؤشر يعرض ما يصل للبث: صفر لو مكتوم عندك أو مخفي عن البث، ومضروب بمستوى التطبيق في البث */
+const appStreamPk = a => (a.muted ? 0 : appPkW(a.peak * (apxHas(a.key) ? 0 : apgOf(a.key) / 100)));
 function appRow(a){
-  const sub = appSub(a), v = clamp(Math.round(a.vol), 0, 100), tip = esc(t(a.muted ? 'dkUnmute' : 'dkMute')), hid = apxHas(a.key), htip = esc(t(hid ? 'dkShow' : 'dkHide'));
-  return `<div class="ap ${a.active ? 'live' : ''} ${a.muted ? 'muted' : ''} ${hid ? 'hid' : ''}" data-ak="${esc(a.key)}"><span class="ap-ic">${a.icon ? `<img src="${a.icon}" alt="" draggable="false">` : ic('window', 16)}</span><div class="ap-bd"><div class="ap-nm"><b>${esc(a.name || a.exe)}</b><small>${esc(hid ? t('dkHiddenTag') : (sub || t(a.active ? 'dkAppPlaying' : 'dkAppIdle')))}</small></div><div class="ap-ctl"><input type="range" data-xv min="0" max="100" value="${v}" style="--p:${v}%" aria-label="${esc(a.name || a.exe)}"><output>${v}</output><button class="vbtn xs ${hid ? 'on' : ''}" data-ax="ahide" type="button" title="${htip}" aria-label="${htip}" aria-pressed="${hid}">${ic(hid ? 'radiooff' : 'radio', 15)}</button><button class="vbtn ${a.muted ? 'on' : ''}" data-ax="amute" type="button" title="${tip}" aria-label="${tip}">${ic(a.muted ? 'volumeoff' : 'volume', 15)}</button></div><i class="ap-pk"><u style="width:${appPkW(a.peak)}%"></u></i></div></div>`;
+  const sub = appSub(a), v = apgOf(a.key), tip = esc(t(a.muted ? 'dkUnmute' : 'dkMute')), hid = apxHas(a.key), htip = esc(t(hid ? 'dkShow' : 'dkHide')), vtip = esc(t('dkStreamVol'));
+  return `<div class="ap ${a.active ? 'live' : ''} ${a.muted ? 'muted' : ''} ${hid ? 'hid' : ''}" data-ak="${esc(a.key)}"><span class="ap-ic">${a.icon ? `<img src="${a.icon}" alt="" draggable="false">` : ic('window', 16)}</span><div class="ap-bd"><div class="ap-nm"><b>${esc(a.name || a.exe)}</b><small>${esc(hid ? t('dkHiddenTag') : (sub || t(a.active ? 'dkAppPlaying' : 'dkAppIdle')))}</small></div><div class="ap-ctl"><input type="range" data-xv min="0" max="100" value="${v}" style="--p:${v}%" title="${vtip}" aria-label="${vtip}: ${esc(a.name || a.exe)}"><output>${v}</output><button class="vbtn xs ${hid ? 'on' : ''}" data-ax="ahide" type="button" title="${htip}" aria-label="${htip}" aria-pressed="${hid}">${ic(hid ? 'radiooff' : 'radio', 15)}</button><button class="vbtn ${a.muted ? 'on' : ''}" data-ax="amute" type="button" title="${tip}" aria-label="${tip}">${ic(a.muted ? 'volumeoff' : 'volume', 15)}</button></div><i class="ap-pk"><u style="width:${appStreamPk(a)}%"></u></i></div></div>`;
 }
 function appsInner(){
   let body;
@@ -1189,7 +1200,7 @@ function appsInner(){
   else if(!appsLoaded) body = `<div class="ap-msg"><span class="ap-spin"></span>${esc(t('dkAppsLoad'))}</div>`;
   else if(!appsList.length) body = `<div class="ap-msg">${esc(t('dkAppsNone'))}</div>`;
   else body = appsList.map(appRow).join('');
-  const clr = apxList.length ? `<button class="ap-clr" data-ax="aclear" type="button">${ic('radio', 13)}<span>${esc(t('dkClearHid'))} (${apxList.length})</span></button>` : '';
+  const clr = apCustomN() ? `<button class="ap-clr" data-ax="aclear" type="button">${ic('radio', 13)}<span>${esc(t('dkClearHid'))} (${apCustomN()})</span></button>` : '';
   /* v4.7: التطبيقات المخفية وهي مغلقة الآن تبقى ظاهرة في القائمة (لتقدر تلغي إخفاءها) */
   let closed = '';
   if(appsLoaded && !appsErr){
@@ -1201,7 +1212,7 @@ function appsInner(){
   const det = `<button class="ap-det ${apDetOn() ? 'on' : ''}" data-ax="adet" type="button" role="switch" aria-checked="${apDetOn()}"><i></i><span>${esc(t('dkDet'))}</span></button>`;
   return `<div class="ap-hint">${esc(t('dkAppsHint'))}</div>${det}${clr}<div class="ap-list">${body}${closed}</div><div class="ap-hint ap-tip">${esc(t('dkTip'))}</div>`;
 }
-function appsSigOf(){ return appsErr + '|' + appsLoaded + '|' + apxList.join('\u0003') + '|' + appsList.map(a => a.key + '\u0001' + a.name + '\u0001' + appSub(a) + '\u0001' + (a.icon ? 1 : 0)).join('\u0002'); }
+function appsSigOf(){ return appsErr + '|' + appsLoaded + '|' + apxList.join('\u0003') + '|' + JSON.stringify(apg) + '|' + appsList.map(a => a.key + '\u0001' + a.name + '\u0001' + appSub(a) + '\u0001' + (a.icon ? 1 : 0)).join('\u0002'); }
 function renderApps(force){
   const box = document.querySelector('[data-apps]'); if(!box) return;
   const sig = appsSigOf(), now = Date.now();
@@ -1212,12 +1223,10 @@ function renderApps(force){
   appsList.forEach(a => {
     const row = Array.prototype.find.call(box.querySelectorAll('.ap'), r => r.dataset.ak === a.key); if(!row) return;
     row.classList.toggle('live', !!a.active); row.classList.toggle('muted', !!a.muted);
-    const pk = row.querySelector('.ap-pk u'); if(pk) pk.style.width = (a.muted ? 0 : appPkW(a.peak)) + '%';
+    const pk = row.querySelector('.ap-pk u'); if(pk) pk.style.width = appStreamPk(a) + '%';
     const mb = row.querySelector('[data-ax="amute"]'); if(mb){ mb.classList.toggle('on', !!a.muted); const ico = ic(a.muted ? 'volumeoff' : 'volume', 15); if(mb.dataset.i !== (a.muted ? '1' : '0')){ mb.dataset.i = a.muted ? '1' : '0'; mb.innerHTML = ico; } }
-    if((appsHold[a.key] || 0) < now){
-      const inp = row.querySelector('input[data-xv]'), v = clamp(Math.round(a.vol), 0, 100);
-      if(inp && +inp.value !== v){ inp.value = v; inp.style.setProperty('--p', v + '%'); const o = row.querySelector('output'); if(o) o.textContent = v; }
-    }
+    const inp = row.querySelector('input[data-xv]'), v = apgOf(a.key);
+    if(inp && +inp.value !== v && !inp.matches(':active')){ inp.value = v; inp.style.setProperty('--p', v + '%'); const o = row.querySelector('output'); if(o) o.textContent = v; }
   });
 }
 async function pollApps(){
@@ -1269,8 +1278,13 @@ function pushApp(key, vol, muted){
     const el = e.target; if(!el.matches || !el.matches('input[data-xv]')) return;
     const row = el.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
     const v = clamp(Math.round(+el.value), 0, 100); el.style.setProperty('--p', v + '%'); const o = row.querySelector('output'); if(o) o.textContent = v;
-    a.vol = v; appsHold[a.key] = Date.now() + 1500;
-    if(a.muted && v > 0){ a.muted = false; pushApp(a.key, v, false); renderApps(); } else pushApp(a.key, v, null);
+    if(v >= 100) delete apg[a.key]; else apg[a.key] = v;
+    apgSave();
+    if(deskIsNative()) apxPush();                                  // الالتقاط لكل تطبيق شغّال: يتغير المستوى في البث لحظياً أثناء السحب
+  });
+  dk.addEventListener('change', e => {                             // عند ترك الشريط: لو الالتقاط لم يكن «لكل تطبيق» نبدّله مرة واحدة
+    const el = e.target; if(!el.matches || !el.matches('input[data-xv]')) return;
+    apxApply();
   });
   dk.addEventListener('mouseover', e => { if(appsWarm) return; if(e.target.closest && e.target.closest('.mx-arrow')){ appsWarm = true; try{ api.mixList(); }catch(err){} } });   // تسخين المساعد قبل الضغط
 })();
@@ -1942,7 +1956,7 @@ function applyLook(){
 function applyI18n(){
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
   document.querySelectorAll('[data-tt]').forEach(el => el.title = t(el.dataset.tt));
-  buildBitrate(); renderGo(); renderStatus(); renderChip(); renderMicBtn(); renderHk(); renderTrUi(); $('stTitle').textContent = t(MT[curTab]);
+  buildBitrate(); renderGo(); renderStatus(); renderChip(); renderHk(); renderTrUi(); $('stTitle').textContent = t(MT[curTab]);
   if(window.onSettingsPage) window.onSettingsPage(curTab);
 }
 $('langSeg').onclick = e => { const b = e.target.closest('[data-lang]'); if(!b) return; lang = b.dataset.lang; LS.set('se_lang', lang); applyLook(); applyI18n(); renderAll(); };
@@ -2273,11 +2287,6 @@ function setMic(on){
   const l = micItems(); if(!l.length){ toast(t('noMic')); return; }
   l.forEach(i => { i.muted = !on; applyVol(i); }); renderMixer(); persist(); toast(t(on ? 'micOnToast' : 'micOffToast'), 1800);
 }
-function renderMicBtn(){
-  const b = $('micBtn'); if(!b) return; const l = micItems(), m = micMuted();
-  b.classList.toggle('mic-on', l.length > 0 && !m); b.classList.toggle('mic-off', m);
-  b.querySelector('i').innerHTML = ic(m ? 'micoff' : 'mic'); $('micBtnT').textContent = !l.length ? t('micAdd') : t(m ? 'micMuted' : 'micLive');
-}
 
 
 /* ================= Hotkeys (اختصارات: تبديل مشهد / بدء وإيقاف البث / المايك) ================= */
@@ -2344,7 +2353,6 @@ Object.assign(I18N.en, { hkBasic:'Essentials', hkBasicS:'The keys you need while
   hkHint:'Every action has its own key. Click the box, then press the keys you want (Esc cancels · Backspace clears).', hkNoKey:'No hotkey', hkPress:'Press the keys...',
   toMicOn:'🎤 Mic is live on stream', toMicOff:'🔇 Mic is muted on stream', toDeskOn:'🖥 Desktop audio is live on stream', toDeskOff:'🖥 Desktop audio is muted on stream', toAllOn:'🔊 All audio is live on stream', toAllOff:'🔇 All audio is muted on stream', toVol:'Level', noDesk:'Add a “Desktop audio” source first', toGuides:'Guides', toLock:'Box layout' });
 const HK_BYID = {}; HK_ACTS.forEach(g => g[2].forEach(x => { HK_BYID[x[0]] = x; }));
-const hkTx = (x, i) => lang === 'en' ? x[i + 2] : x[i];   // i: 2=label ar, 3=desc ar (en = +2)
 const hkAllItems = () => S.scenes.flatMap(sc => sc.items.filter(i => i.type !== 'mic' && i.type !== 'deskaudio' && i.type !== 'audio').map(i => ({ it:i, sc })));
 /* v3.1: صفحة اختصارات مبسّطة: «الأساسية» فوق (6 إجراءات فقط) والباقي مطوي تحت «إجراءات إضافية» */
 const HK_BASIC = ['toggle', 'micToggle', 'deskToggle', 'allToggle', 'next', 'prev'];

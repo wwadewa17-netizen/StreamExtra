@@ -5,10 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.7",
+  "version": "4.8",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 4.8",
+      "إصلاح جذري لصوت التطبيقات: قائمة «التطبيقات والمواقع المفتوحة» كانت لا ترى أي تطبيق (كروم، يوتيوب...) بسبب خطأ في الاتصال بواجهة صوت ويندوز، فتظهر «لا يوجد تطبيق له صوت». الآن يظهر «Google Chrome» كتطبيق واحد بكل تبويباته (يوتيوب وغيره) مع اسم الصفحة التي تشغّل الصوت",
+      "تحكم بمستوى كل تطبيق في البث: منزلق 0–100 لما يسمعه المشاهدون فقط، أيقونة البث لكتمه عن البث وأنت تسمعه عادي، وأيقونة السماعة لكتمه عندك في ويندوز. المؤشر يعرض المستوى الذي يصل للبث فعلاً، وزر «إرجاع الكل للبث»",
+      "إصلاح الالتقاط «لكل تطبيق»: كان لا يلتقط أي صوت عند إخفاء تطبيق لنفس السبب، مع رسائل خطأ أوضح",
+      "فحص شامل وتنظيف: حذف بقايا الأنظمة القديمة (بطاقة معاينة معلومات البث، زر المايك السريع، التوقعات، فحص دوري كل 0.7 ثانية لنوافذ المواقع لم تكن الواجهة تستخدمه، قنوات اتصال وتوابع غير مستخدمة، مئات قواعد CSS والنصوص اليتيمة) فتصير الواجهة أخف وأسرع",
+      "الإصدار 4.7 (السابق):",
       "الإصدار 4.7",
       "شاشة تحميل احترافية: عند فتح البرنامج تظهر شاشة بشعار Stream Extra وحركة وشريط تقدّم، وتبقى حتى يجهز كل شيء (الواجهة، المنصة، حالة تسجيل Kick) ثم تختفي بتلاشي ناعم",
       "اختيار المنصة محفوظ: إذا اخترت Kick ثم أغلقت البرنامج وفتحته، يبقى Kick مختاراً وتظهر كل أدوات Kick مباشرة (الشات، النشاط، الإشراف، الجلسة) بدون انتظار، وتظهر شارة «Kick» على مربع «البث المباشر» في الشاشة الرئيسية",
@@ -65,6 +71,12 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.8",
+      "Root fix for app audio: the “Open apps & sites” list never saw any app (Chrome, YouTube...) because of a bug in the connection to the Windows audio API, so it kept saying “No app has audio”. Now “Google Chrome” appears as one app with all its tabs (YouTube and the rest), with the title of the page that is playing",
+      "Per-app level on the stream: a 0–100 slider for what viewers hear only, a broadcast icon to mute it on the stream while you still hear it, and a speaker icon to mute it for you in Windows. The meter shows the level that actually reaches the stream, plus a “Put everything back on stream” button",
+      "Fixed per-app capture: it captured no audio at all once an app was hidden, for the same reason; error messages are clearer too",
+      "Full audit and cleanup: removed leftovers of old systems (stream-info preview card, quick mic button, predictions, a 0.7 s polling of site windows the interface never used, unused IPC channels and helpers, hundreds of orphan CSS rules and texts) so the interface is lighter and faster",
+      "Version 4.7 (previous):",
       "Version 4.7",
       "Professional loading screen: on launch a splash with the Stream Extra logo, animation and a progress bar stays until everything is ready (interface, platform, Kick sign-in state), then fades out smoothly",
       "Platform choice is remembered: choose Kick, close the app and reopen it, and Kick stays selected with all Kick tools (chat, activity, moderation, session) shown right away with no waiting; a “Kick” badge also appears on the “Live stream” tile on the Home screen",
