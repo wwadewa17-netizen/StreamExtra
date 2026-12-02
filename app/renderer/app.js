@@ -2179,7 +2179,7 @@ async function startStream(){
       if(!e.data || e.data.size <= 0) return;
       if(clipMode){ clipChunks.push(e.data); return; }
       /* v4.4: تأخير المتصفح الحقيقي (وقت الوصول - وقت التقاط المقطع) — كان غير محسوب فيظهر 0.8s والتأخير الفعلي دقيقة */
-      try{ if(typeof e.timecode === 'number' && recT0){ const lg = Math.max(0, (performance.now() - recT0) - e.timecode) / 1000; api.sendLag(lg); shedLvl = lg > 2.5 ? 2 : lg > 1.2 ? 1 : (lg < 0.5 ? 0 : shedLvl); } }catch(_){}
+      try{ if(typeof e.timecode === 'number' && recT0){ const lg = Math.max(0, (performance.now() - recT0) - e.timecode) / 1000; api.sendLag(lg); shedLvl = lg > 1.8 ? 2 : lg > 0.9 ? 1 : (lg < 0.4 ? 0 : shedLvl);/* v4.6 */ } }catch(_){}
       api.sendChunk(await e.data.arrayBuffer());
     };
     clipChunks = [];

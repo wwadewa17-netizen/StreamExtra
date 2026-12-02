@@ -49,6 +49,22 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.6
+----
+- Version 4.6.
+- Quality + delay system rebuilt the OBS way (main.js startFfmpeg + streamq.js):
+  * x264 now uses OBS-style parameters in ONE -x264-params string: keyint = fps x keyframe seconds, min-keyint = same, scenecut=0, open-gop=0, real CBR (nal-hrd=cbr, force-cfr=1), aq-mode=2. Low-latency mode: -tune zerolatency + bframes=0, rc-lookahead=0, sync-lookahead=0. "Higher quality" mode: bframes=2, b-adapt=1, rc-lookahead=20 (still short, about 0.7 s at 30 fps).
+  * FLV/RTMP output has no muxing buffer: -muxdelay 0 -muxpreload 0 (+ flush_packets 1, rtmp_live live).
+  * Browser stage (VP8, before ffmpeg) now runs at 2x the stream bitrate (min 7 Mbps for 720p, 12 Mbps for 1080p, max 20 Mbps) so the picture keeps its detail before the final x264 encode.
+  * Shorter queues: ffmpeg stdin cap ~3 s (was ~5 s); the frame shedding starts earlier (queue > 0.7 s -> half frames, > 1.8 s -> quarter; browser lag > 0.9 s / 1.8 s) and goes back to full rate once lag < 0.4 s.
+- Scene-change sound inside the stream (renderer\sfx.js):
+  * When you switch scenes while live (or recording a clip) a soft effect (airy swoosh + two bell notes + low sweep, ~0.7 s) is mixed into the stream so viewers hear it.
+  * It is played on a 2nd sound engine bound to the stream mixer's AudioContext and goes to mixer.master -> limiter -> stream. It is NOT sent to your speakers while live, so "Desktop audio" (system loopback) can never pick it up and double it as an echo.
+  * Not live: the normal local scene sound is used as before. Switching to the scene that is already selected makes no sound.
+  * Settings > General > Sound effects: "Scene-change sound in the stream" (on by default), its level in the stream (default 70%) and a test button (plays it in your headphones only).
+- Not changed: Kick limits (1080p, 60 fps, 8000 kbps), the v4.6 stream copy (save as clip), per-app audio.
+- Note: the viewer-side delay is also decided by Kick's player: keep Kick's low-latency mode ON in the Creator Dashboard and keep the keyframe interval at 2 s.
+
 v4.5
 ----
 - Version 4.5.

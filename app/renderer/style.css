@@ -2773,7 +2773,7 @@ html[dir=ltr] #homeBtn svg{transform:none}
 #sfxCard .rg{display:flex;align-items:center;gap:10px;min-width:0}
 #sfxCard .rg output{min-width:42px;text-align:center;font-weight:800;font-size:12.5px;direction:ltr}
 #sfxCard .sfx-note{color:var(--mut);font-size:12px;line-height:1.6;padding-inline:4px}
-#sfxCard.sfx-off .sfx-vol,#sfxCard.sfx-off .sfx-note,#sfxCard.sfx-off label.k-toggle:last-of-type{opacity:.5}
+#sfxCard.sfx-off .sfx-loc{opacity:.5}
 @media (max-width:560px){#sfxCard .sfx-vol{grid-template-columns:1fr}}
 
 /* ============ v4.3: حجم الواجهة ============ */

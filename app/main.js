@@ -188,7 +188,7 @@ function startDelay(url) {
     if (!isLive) return;
     delay.rate = delay.rate ? delay.rate * 0.6 + delay.inBytes * 0.4 : delay.inBytes; delay.inBytes = 0;
     const pend = (ff && ff.stdin && ff.stdin.writableLength) || 0, pendSec = delay.rate > 0 ? pend / delay.rate : 0;
-    const level = pendSec > 2.5 ? 2 : pendSec > 1 ? 1 : 0;
+    const level = pendSec > 1.8 ? 2 : pendSec > 0.7 ? 1 : 0;   // v4.6: يخفّف أبكر
     if (level !== delay.level) { delay.level = level; send('stream:pressure', { level }); }
     const cpu = sampleCpu(); delay.cpu = delay.cpu ? delay.cpu * 0.6 + cpu * 0.4 : cpu;
     const slow = (delay.speed > 0 && delay.speed < 0.93) || pendSec > 2.5 || delay.over > 0;
@@ -309,6 +309,12 @@ function startFfmpeg(s) {
 
   if (!pendingRec && !recExport) cleanupOldRecs('');
   const recFile = path.join(recTmpDir(), 'StreamExtra-rec-' + Date.now() + '.mkv');
+  const gop = fps * kf;
+  const x264Params = [
+    'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0',
+    ...(cbr ? ['nal-hrd=cbr', 'force-cfr=1'] : []),
+    ...(lowLat ? ['bframes=0', 'rc-lookahead=0', 'sync-lookahead=0', 'aq-mode=2'] : ['bframes=2', 'b-adapt=1', 'rc-lookahead=20', 'aq-mode=2'])
+  ].join(':');
   const args = [
     '-hide_banner', '-loglevel', 'info',
     '-fflags', '+genpts', '-flags', 'low_delay',   // v4.5: حذفنا nobuffer: مع WebM/VP8 كان يخرّب فك الترميز (إطارات تالفة/ساقطة) فتنزل الجودة
@@ -316,14 +322,17 @@ function startFfmpeg(s) {
     '-thread_queue_size', '512',
     '-i', 'pipe:0',
     '-vf', 'scale=' + vw + ':' + vh + ':flags=bicubic,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
-    '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : ['-x264-params', 'rc-lookahead=10']), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
+    '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
     '-pix_fmt', 'yuv420p', '-r', String(fps), '-g', String(fps * kf), '-keyint_min', String(fps * kf), '-sc_threshold', '0',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (cbr ? br : br * 2) + 'k',
-    ...(cbr ? ['-minrate', br + 'k', '-x264-params', 'nal-hrd=cbr:force-cfr=1:rc-lookahead=0:sync-lookahead=0'] : []),
+    ...(cbr ? ['-minrate', br + 'k'] : []),
+    /* v4.6: نفس منطق OBS: CBR حقيقي (nal-hrd) + إطار مفتاحي ثابت كل kf ثانية + بدون كشف مشاهد. وضع التأخير المنخفض: بدون B-frames ولا lookahead. وضع الجودة: B-frames=2 و lookahead قصير (20 إطار) */
+    '-x264-params', x264Params,
     '-af', 'aresample=async=1000:first_pts=0',                         // v4.3: مزامنة الصوت مع الصورة (يعوّض الانجراف الصغير بدون قفزات)
     '-c:a', 'aac', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),
     '-max_muxing_queue_size', '1024',
+    '-muxdelay', '0', '-muxpreload', '0',   // v4.6: بدون تخزين مؤقت في المخرج (أقل تأخير)
     '-flush_packets', '1', '-fps_mode', 'cfr',
     '-flvflags', 'no_duration_filesize',
     '-rtmp_live', 'live', '-f', 'flv', target,
@@ -444,9 +453,9 @@ ipcMain.on('stream:chunk', (_e, buf) => {
   if (!delay.first) delay.first = Date.now();
   const b = Buffer.from(buf);
   delay.inBytes += b.length;
-  /* v4.5: سقف صارم للطابور (≈5 ثواني). قبل كان الطابور بلا حد فيكبر التأخير لدقائق. الآن نتخطّى المقاطع الزائدة (لقطة تتشوّش لثواني بدل تأخير يكبر بدون توقف) */
+  /* v4.5: سقف صارم للطابور (v4.6: ≈3 ثواني). قبل كان الطابور بلا حد فيكبر التأخير لدقائق. الآن نتخطّى المقاطع الزائدة (لقطة تتشوّش لثواني بدل تأخير يكبر بدون توقف) */
   const pend = ff.stdin.writableLength || 0;
-  if (delay.rate > 0 && pend > Math.max(2e6, delay.rate * 5)) { delay.dropped++; return; }
+  if (delay.rate > 0 && pend > Math.max(1.5e6, delay.rate * 3)) { delay.dropped++; return; }   // v4.6: سقف ≈3 ثواني
   try { ff.stdin.write(b); } catch (e) {}
 });
 ipcMain.on('stream:lag', (_e, sec) => { const v = +sec; if (isFinite(v) && v >= 0 && v < 600) delay.lag = delay.lag ? delay.lag * 0.5 + v * 0.5 : v; });

@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-# Stream Extra v4.5 - per-app desktop audio capture.
+# Stream Extra v4.6 - per-app desktop audio capture.
 # Captures every app that has an audio session EXCEPT the apps the user hid from the stream (e.g. Discord / Chrome),
 # using the Windows "process loopback" API (Windows 10 version 2004+). Output: raw float32 stereo 48 kHz PCM on stdout.
 # Input (stdin, one command per line):  S|<base64 self exe key>   X|<base64 json array of hidden keys>   Q

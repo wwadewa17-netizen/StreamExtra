@@ -5,10 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.5",
-  "releaseDate": "2026-12-02",
+  "version": "4.6",
+  "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 4.6",
+      "نظام الجودة والتأخير صار على طريقة OBS: ترميز x264 بنفس إعدادات OBS الاحترافية (CBR حقيقي، إطار مفتاحي كل ثانيتين، Profile High، بدون B-frames في وضع التأخير المنخفض)، ومخرج FLV بدون أي تخزين مؤقت (muxdelay/muxpreload = 0) لأقل تأخير ممكن",
+      "مرحلة المتصفح (VP8) صارت بجودة أعلى (ضعف الـ Bitrate) حتى لا تخسر الصورة تفاصيلها قبل الترميز النهائي، وطابور الإرسال صار أقصر (≈3 ثواني) والتخفيف التلقائي للإطارات يبدأ أبكر حتى ما يتراكم تأخير",
+      "صوت انتقال المشاهد: عند تغيير المشهد يُسمع مؤثر صوتي ناعم (swoosh + رنة) داخل البث نفسه للمشاهدين، ويمر عبر خلاط البث والمحدّد فلا يشوّش على الصوت. الإعدادات ← عام ← مؤثرات الصوت: تشغيل/إيقاف + مستوى صوته في البث",
       "الإصدار 4.5",
       "إصلاح التأخير والجودة: حدود Kick صارت مطبّقة (أقصى 1080p و60 إطار و8000 kbps). خيارات 2K و4K اندحذفت لأنها كانت السبب الرئيسي لتراكم التأخير لدقائق ولا تزيد الجودة عند Kick. الإعداد الافتراضي صار 1080p30 بـ 6000 kbps، والإعدادات القديمة 4K تتحول تلقائياً",
       "الطابور صار له سقف (ما يكبر التأخير بلا حد)، والبرنامج يخفّف عدد الإطارات تلقائياً بأمان لما الجهاز أو الإنترنت ما يلحق، وبعدها يرجع للسرعة الكاملة",
@@ -54,6 +58,10 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.6",
+      "Quality & delay system rebuilt the OBS way: x264 with OBS-style professional settings (true CBR, 2 s keyframes, High profile, no B-frames in low-latency mode) and an FLV output with no muxing buffer (muxdelay/muxpreload = 0) for the lowest possible delay",
+      "The browser stage (VP8) now runs at double the bitrate so the picture keeps its detail before the final encode; the send queue is shorter (~3 s) and automatic frame shedding starts earlier so delay never piles up",
+      "Scene-change sound: switching scenes plays a soft sound effect (swoosh + chime) inside the stream itself so viewers hear it. It goes through the stream mixer and limiter. Settings > General > Sound effects: on/off + its volume in the stream",
       "Version 4.5: delay & quality fix — Kick's real limits are now enforced (max 1080p, 60 fps, 8000 kbps; 2K/4K removed, they caused delay to pile up for minutes without raising quality; default is 1080p30 @ 6000 kbps and old 4K settings migrate automatically); the send queue is capped and the app safely drops frames when the PC or internet cannot keep up; clear messages for PC-bound vs internet-bound problems; ~30 s after going live it reads the quality list viewers see on Kick (e.g. 1080p60 / 720p60), compares it with what you send and warns if lower; better picture (browser stage 1.6x, lighter ffmpeg scale); after the stream ends a dialog asks whether to save it as a high-quality MP4 clip (you pick the location) or delete the copy — recorded with no extra encoding, so no extra load or delay",
       "Version 4.4 (previous):",
       "Version 4.4: chat stays fully visible after the stream ends and resets only when a new stream starts; delay fix — the counter now includes the browser encoding stage, lighter browser encode, low-latency ffmpeg flags, and a warning when your PC cannot keep up with the chosen resolution",
