@@ -5,10 +5,17 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.6",
+  "version": "4.7",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 4.7",
+      "شاشة تحميل احترافية: عند فتح البرنامج تظهر شاشة بشعار Stream Extra وحركة وشريط تقدّم، وتبقى حتى يجهز كل شيء (الواجهة، المنصة، حالة تسجيل Kick) ثم تختفي بتلاشي ناعم",
+      "اختيار المنصة محفوظ: إذا اخترت Kick ثم أغلقت البرنامج وفتحته، يبقى Kick مختاراً وتظهر كل أدوات Kick مباشرة (الشات، النشاط، الإشراف، الجلسة) بدون انتظار، وتظهر شارة «Kick» على مربع «البث المباشر» في الشاشة الرئيسية",
+      "كاشف أصوات الجهاز: أثناء وجود «صوت سطح المكتب» يفحص البرنامج الأصوات الخارجة من الجهاز، وإذا بدأ برنامج أو متصفح بالصوت (مثل قوقل كروم بموقع يشغّل فيديو) تظهر بطاقة: «إخفاء من البث» فتسمعه أنت فقط، أو «إبقاؤه في البث». يمكن إيقاف التنبيه من قائمة السهم",
+      "الإخفاء صار فورياً: يجهّز البرنامج مساعد الالتقاط مسبقاً فلا ينقطع صوت البث ولا ينتظر عدة ثوانٍ عند أول إخفاء. والتطبيقات المخفية تبقى ظاهرة في القائمة حتى وهي مغلقة لتلغي إخفاءها بنقرة، مع ملاحظة توضح أن ويندوز يعتبر كل تبويبات المتصفح تطبيقاً واحداً",
+      "حُذف نظام «حفظ البث كمقطع» بعد انتهاء البث (لا نافذة ولا ملف مؤقت)، فلا يُنشأ أي تسجيل جانبي أثناء البث ويقلّ الحمل على الجهاز والقرص",
+      "الإصدار 4.6 (السابق):",
       "الإصدار 4.6",
       "نظام الجودة والتأخير صار على طريقة OBS: ترميز x264 بنفس إعدادات OBS الاحترافية (CBR حقيقي، إطار مفتاحي كل ثانيتين، Profile High، بدون B-frames في وضع التأخير المنخفض)، ومخرج FLV بدون أي تخزين مؤقت (muxdelay/muxpreload = 0) لأقل تأخير ممكن",
       "مرحلة المتصفح (VP8) صارت بجودة أعلى (ضعف الـ Bitrate) حتى لا تخسر الصورة تفاصيلها قبل الترميز النهائي، وطابور الإرسال صار أقصر (≈3 ثواني) والتخفيف التلقائي للإطارات يبدأ أبكر حتى ما يتراكم تأخير",
@@ -58,6 +65,13 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.7",
+      "Professional loading screen: on launch a splash with the Stream Extra logo, animation and a progress bar stays until everything is ready (interface, platform, Kick sign-in state), then fades out smoothly",
+      "Platform choice is remembered: choose Kick, close the app and reopen it, and Kick stays selected with all Kick tools (chat, activity, moderation, session) shown right away with no waiting; a “Kick” badge also appears on the “Live stream” tile on the Home screen",
+      "Device audio detector: while “Desktop audio” is in the scene, the app watches which apps and browsers make sound. When one starts (e.g. Google Chrome on a site playing a video) a card appears: “Hide from stream” so only you hear it, or “Keep in stream”. You can turn the alert off from the arrow menu",
+      "Hiding is now instant: the capture helper is prepared in advance, so stream audio no longer drops or waits several seconds on the first hide. Hidden apps stay in the list even while closed so you can unhide them with one click, with a note that Windows treats all tabs of a browser as one app",
+      "Removed the “Save the stream as a clip” system that appeared after the stream ended (no dialog, no temporary file), so no side recording is made during the stream and CPU/disk load is lower",
+      "Version 4.6 (previous):",
       "Version 4.6",
       "Quality & delay system rebuilt the OBS way: x264 with OBS-style professional settings (true CBR, 2 s keyframes, High profile, no B-frames in low-latency mode) and an FLV output with no muxing buffer (muxdelay/muxpreload = 0) for the lowest possible delay",
       "The browser stage (VP8) now runs at double the bitrate so the picture keeps its detail before the final encode; the send queue is shorter (~3 s) and automatic frame shedding starts earlier so delay never piles up",

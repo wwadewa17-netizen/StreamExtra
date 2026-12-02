@@ -541,39 +541,6 @@ Object.assign(I18N.en, {
 });
 api.onPressure(p => { pressLvl = (p && p.level) || 0; });
 
-/* v4.6: بعد انتهاء البث: خيار حفظ البث كمقطع MP4 (جودة عالية) أو تجاهله */
-Object.assign(I18N.ar, {
-  rcT:'حفظ البث كمقطع؟', rcInfo:'انتهى البث وتم تسجيل نسخة منه على جهازك. تقدر تحفظها كمقطع MP4 بجودة عالية (H.264 · CRF 18 · صوت 192 kbps)، أو تتجاهلها وتنحذف.',
-  rcMeta:'المدة: {d} · الحجم قبل التحويل: {s}', rcNote:'التحويل يستغرق وقتاً حسب طول البث وقوة الجهاز، ولا يؤثر على جودة البث نفسه.',
-  rcSave:'حفظ كمقطع', rcNo:'لا، احذفها', rcProg:'جاري تحويل المقطع... {p}%', rcWait:'لا تغلق البرنامج حتى يخلص التحويل.', rcCancel:'إلغاء التحويل',
-  rcDone:'✔ تم حفظ المقطع: {f}', rcFail:'تعذر حفظ المقطع: {e}', rcDel:'تم حذف نسخة البث'
-});
-Object.assign(I18N.en, {
-  rcT:'Save the stream as a clip?', rcInfo:'The stream ended and a copy was recorded on your PC. Save it as a high-quality MP4 (H.264 · CRF 18 · 192 kbps audio), or skip it and it will be deleted.',
-  rcMeta:'Length: {d} · Size before conversion: {s}', rcNote:'Conversion takes a while depending on the stream length and your PC, and does not affect the stream itself.',
-  rcSave:'Save as clip', rcNo:'No, delete it', rcProg:'Converting clip... {p}%', rcWait:'Do not close the app until the conversion finishes.', rcCancel:'Cancel conversion',
-  rcDone:'✔ Clip saved: {f}', rcFail:'Could not save the clip: {e}', rcDel:'Stream copy deleted'
-});
-let recBusy = false;
-function recAsk(p){
-  const d = fmt(Math.max(0, p.durSec || 0)), sz = p.size > 1e9 ? (p.size / 1e9).toFixed(2) + ' GB' : Math.round(p.size / 1e6) + ' MB';
-  dlg({ title:t('rcT'), body:`<div>${esc(t('rcInfo'))}</div><div class="note" style="margin-top:10px" dir="auto">${esc(t('rcMeta', { d, s:sz }))}</div><div class="note" style="margin-top:6px">${esc(t('rcNote'))}</div>`, actions:[
-    { label:t('rcSave'), kind:'primary', cb:() => { recSaveFlow(p); return false; } },
-    { label:t('rcNo'), cb:async () => { await api.recDiscard(); toast(t('rcDel'), 3000); } }
-  ] });
-}
-async function recSaveFlow(p){
-  if(recBusy) return; recBusy = true;
-  dlg({ title:t('rcT'), body:`<div id="rcPct">${esc(t('rcProg', { p:0 }))}</div><div class="note" style="margin-top:8px">${esc(t('rcWait'))}</div>`, actions:[ { label:t('rcCancel'), cb:() => { api.recCancel(); return false; } } ] });
-  const r = await api.recSave(); recBusy = false;
-  closeDlg();
-  if(r && r.ok){ toast(t('rcDone', { f:r.file }), 9000); }
-  else if(r && r.canceled){ recAsk(p); }          // ألغى اختيار الملف أو التحويل: يرجع له الخيار
-  else if(r && r.error === 'gone'){ toast(t('rcFail', { e:'—' }), 6000); }
-  else { toast(t('rcFail', { e:(r && r.error) || '' }), 9000); recAsk(p); }
-}
-api.onRecProgress(p => { const el = document.getElementById('rcPct'); if(el && p) el.textContent = t('rcProg', { p:p.pct }); });
-api.onRecReady(p => { if(p && !recBusy) recAsk(p); });
 api.onHealth(p => {
   if(!live || !p) return;
   const res = (p.h || '') + 'p' + (p.fps || '');
@@ -715,6 +682,8 @@ function dropVideoTracks(st){ st.getVideoTracks().forEach(x => { x.stop(); st.re
    على حدة (مساعد audiocap.ps1) ويستثني المخفية، بدل التقاط صوت الجهاز كله. صوت التطبيق المخفي يبقى في سماعاتك فقط. */
 let apxList = []; try{ apxList = (JSON.parse(LS.get('se_apx', '[]')) || []).filter(k => typeof k === 'string' && k); }catch(e){ apxList = []; }
 const apxSave = () => LS.set('se_apx', JSON.stringify(apxList));
+let apxNames = {}; try{ apxNames = JSON.parse(LS.get('se_apxn', '{}')) || {}; }catch(e){ apxNames = {}; }
+const apxRemember = (k, name, icon) => { if(!k) return; apxNames[k] = { name:String(name || '').slice(0, 80), icon:(icon && icon.length < 60000) ? icon : '' }; try{ LS.set('se_apxn', JSON.stringify(apxNames)); }catch(e){} };
 const apxHas = k => apxList.includes(k);
 let pcmNode = null; const pcmReady = new WeakSet();
 if(window.api && api.onCapData) api.onCapData(b => {
@@ -1190,6 +1159,16 @@ function renderMixer(){
    التحكم يتم على مستوى التطبيق في ويندوز، فيؤثر على ما تسمعه وعلى ما يلتقطه صوت سطح المكتب للبث. */
 Object.assign(I18N.ar, { dkAppsBtn:'التطبيقات والمواقع المفتوحة', dkAppsHint:'تحكّم بكل برنامج أو متصفح مفتوح. زر الصوت = مستواه عندك في ويندوز. زر البث (الأيقونة اللاسلكية) = «إخفاء من البث»: تسمعه أنت عادي لكن لا يدخل البث (مثلاً ديسكورد وأصحابك).', dkAppsLoad:'جاري قراءة التطبيقات المفتوحة…', dkAppsNone:'لا يوجد تطبيق له صوت الآن. شغّل مقطعاً أو موقعاً وسيظهر هنا تلقائياً.', dkAppsErr:'تعذّر قراءة تطبيقات الجهاز', dkAppsWin:'هذه الميزة تعمل على ويندوز فقط', dkAppPlaying:'يشغّل صوتاً', dkAppIdle:'مفتوح', dkMute:'كتم هذا التطبيق', dkUnmute:'إلغاء كتم هذا التطبيق', dkHide:'إخفاء من البث (تسمعه أنت فقط)', dkShow:'إظهار في البث', dkHiddenTag:'مخفي عن البث · تسمعه أنت فقط', dkClearHid:'إلغاء إخفاء الكل', apxChip:'تطبيقات مخفية عن البث', apxFail:'تعذّر تشغيل الالتقاط لكل تطبيق (يحتاج ويندوز 10 إصدار 2004 أو أحدث)', apxDead:'توقف الالتقاط لكل تطبيق — أعد فتح صوت سطح المكتب', apxOn:'صار صوت {n} مخفياً عن البث وتسمعه أنت فقط', apxOff:'رجع صوت {n} للبث' });
 Object.assign(I18N.en, { dkAppsBtn:'Open apps & sites', dkAppsHint:'Control every app or browser that is open. The speaker button = its Windows level for you. The broadcast button = “Hide from stream”: you still hear it, but it never reaches the stream (e.g. Discord and your friends).', dkAppsLoad:'Reading open apps…', dkAppsNone:'No app has audio right now. Play a clip or a site and it will appear here automatically.', dkAppsErr:'Could not read the apps on this PC', dkAppsWin:'This feature works on Windows only', dkAppPlaying:'Playing audio', dkAppIdle:'Open', dkMute:'Mute this app', dkUnmute:'Unmute this app', dkHide:'Hide from stream (only you hear it)', dkShow:'Show in stream', dkHiddenTag:'Hidden from stream · only you hear it', dkClearHid:'Unhide all', apxChip:'Apps hidden from stream', apxFail:'Per-app capture could not start (needs Windows 10 version 2004 or newer)', apxDead:'Per-app capture stopped — reopen desktop audio', apxOn:'{n} is now hidden from the stream (only you hear it)', apxOff:'{n} is back in the stream' });
+Object.assign(I18N.ar, {
+  dkTip:'ملاحظة: ويندوز يعتبر كل تبويبات المتصفح (قوقل كروم مثلاً) تطبيقاً واحداً، فإخفاؤه يخفي كل مواقعه معاً. لتبث موقعاً وتسمع آخر دون أن يدخل البث، افتح كل واحد في متصفح مختلف (مثل كروم وإيدج).',
+  dkDet:'تنبيه عند ظهور صوت جديد على الجهاز', dkClosed:'غير مفتوح الآن · مخفي عن البث',
+  adTitle:'{n} يشغّل صوتاً الآن', adBody:'هذا الصوت يدخل البث حالياً. تريده أن يبقى عندك فقط؟', adHide:'إخفاء من البث', adKeep:'إبقاؤه في البث', adWarm:'جاري التجهيز…'
+});
+Object.assign(I18N.en, {
+  dkTip:'Note: Windows treats all tabs of a browser (e.g. Google Chrome) as one app, so hiding it hides all its sites together. To stream one site and hear another without it reaching the stream, open each in a different browser (e.g. Chrome and Edge).',
+  dkDet:'Alert when a new sound starts on this PC', dkClosed:'Not open now · hidden from stream',
+  adTitle:'{n} is playing audio', adBody:'This sound is going into the stream right now. Keep it for yourself only?', adHide:'Hide from stream', adKeep:'Keep in stream', adWarm:'Preparing…'
+});
 let appsOpenId = null, appsList = [], appsErr = '', appsLoaded = false, appsSig = '', appsPoll = null, appsBusy = false, appsWarm = false;
 const appsHold = {};   // key -> وقت (ms) نمنع فيه تحديث الشريط من القراءة الدورية بعد تحريك المستخدم له
 const appsSend = {};   // key -> { timer, vol, muted }
@@ -1211,7 +1190,16 @@ function appsInner(){
   else if(!appsList.length) body = `<div class="ap-msg">${esc(t('dkAppsNone'))}</div>`;
   else body = appsList.map(appRow).join('');
   const clr = apxList.length ? `<button class="ap-clr" data-ax="aclear" type="button">${ic('radio', 13)}<span>${esc(t('dkClearHid'))} (${apxList.length})</span></button>` : '';
-  return `<div class="ap-hint">${esc(t('dkAppsHint'))}</div>${clr}<div class="ap-list">${body}</div>`;
+  /* v4.7: التطبيقات المخفية وهي مغلقة الآن تبقى ظاهرة في القائمة (لتقدر تلغي إخفاءها) */
+  let closed = '';
+  if(appsLoaded && !appsErr){
+    apxList.filter(k => !appsList.some(a => a.key === k)).forEach(k => {
+      const n = apxNames[k] || {}, nm = n.name || k.split(/[\\/]/).pop() || k;
+      closed += `<div class="ap hid closed" data-ak="${esc(k)}"><span class="ap-ic">${n.icon ? `<img src="${n.icon}" alt="" draggable="false">` : ic('window', 16)}</span><div class="ap-bd"><div class="ap-nm"><b>${esc(nm)}</b><small>${esc(t('dkClosed'))}</small></div><div class="ap-ctl"><span class="ap-sp"></span><button class="vbtn xs on" data-ax="ahide" type="button" title="${esc(t('dkShow'))}" aria-label="${esc(t('dkShow'))}" aria-pressed="true">${ic('radiooff', 15)}</button></div></div></div>`;
+    });
+  }
+  const det = `<button class="ap-det ${apDetOn() ? 'on' : ''}" data-ax="adet" type="button" role="switch" aria-checked="${apDetOn()}"><i></i><span>${esc(t('dkDet'))}</span></button>`;
+  return `<div class="ap-hint">${esc(t('dkAppsHint'))}</div>${det}${clr}<div class="ap-list">${body}${closed}</div><div class="ap-hint ap-tip">${esc(t('dkTip'))}</div>`;
 }
 function appsSigOf(){ return appsErr + '|' + appsLoaded + '|' + apxList.join('\u0003') + '|' + appsList.map(a => a.key + '\u0001' + a.name + '\u0001' + appSub(a) + '\u0001' + (a.icon ? 1 : 0)).join('\u0002'); }
 function renderApps(force){
@@ -1244,6 +1232,7 @@ async function pollApps(){
   renderApps();
 }
 function openApps(id){
+  appsWarmCap();
   appsOpenId = id; appsList = []; appsLoaded = false; appsErr = ''; appsSig = '';
   renderMixer(); pollApps(); clearInterval(appsPoll); appsPoll = setInterval(pollApps, 650);
 }
@@ -1262,10 +1251,14 @@ function pushApp(key, vol, muted){
     const b = e.target.closest('[data-ax]'); if(!b) return; const ax = b.dataset.ax;
     if(ax === 'toggle'){ const row = b.closest('[data-id]'); if(!row) return; if(appsOpenId === row.dataset.id) closeApps(); else openApps(row.dataset.id); return; }
     if(ax === 'ahide'){
-      const row = b.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
-      const wasH = apxHas(a.key); apxToggle(a.key); renderApps(true);
-      toast((wasH ? '🔊 ' : '🎧 ') + t(wasH ? 'apxOff' : 'apxOn', { n:a.name || a.exe }), 3200); return;
+      const row = b.closest('.ap'); if(!row) return;
+      const a = appsList.find(x => x.key === row.dataset.ak) || { key:row.dataset.ak, name:(apxNames[row.dataset.ak] || {}).name || '', exe:'' };
+      if(!a.key) return;
+      const wasH = apxHas(a.key); if(!wasH) apxRemember(a.key, a.name || a.exe, a.icon);
+      apxToggle(a.key); renderApps(true);
+      toast((wasH ? '🔊 ' : '🎧 ') + t(wasH ? 'apxOff' : 'apxOn', { n:a.name || a.exe || t('dkAppIdle') }), 3200); return;
     }
+    if(ax === 'adet'){ apDetSet(!apDetOn()); renderApps(true); return; }
     if(ax === 'aclear'){ apxClear(); renderApps(true); return; }
     if(ax === 'amute'){
       const row = b.closest('.ap'), a = row && appsList.find(x => x.key === row.dataset.ak); if(!a) return;
@@ -1281,6 +1274,55 @@ function pushApp(key, vol, muted){
   });
   dk.addEventListener('mouseover', e => { if(appsWarm) return; if(e.target.closest && e.target.closest('.mx-arrow')){ appsWarm = true; try{ api.mixList(); }catch(err){} } });   // تسخين المساعد قبل الضغط
 })();
+/* ================= v4.7: كاشف أصوات الجهاز =================
+   أثناء وجود «صوت سطح المكتب» في المشهد، يفحص البرنامج كل ~1.5 ثانية التطبيقات والمتصفحات التي تُصدر صوتاً على الجهاز.
+   إذا بدأ تطبيق جديد بالصوت (مثلاً قوقل كروم بموقع يشغّل فيديو) تظهر بطاقة صغيرة: «إخفاء من البث» (تسمعه أنت فقط) أو «إبقاؤه في البث».
+   يُسأل مرة واحدة لكل تطبيق في الجلسة. يمكن إيقاف التنبيه من قائمة السهم. لإزالة الميزة: احذف هذه الكتلة. */
+const apDetOn = () => LS.get('se_apdet', '1') !== '0';
+function apDetSet(v){ LS.set('se_apdet', v ? '1' : '0'); if(!v) apAlertClose(); }
+let apWarmed = false;
+function appsWarmCap(){ if(apWarmed || !(window.api && api.capWarm)) return; apWarmed = true; try{ api.capWarm().then(r => { if(!r || !r.ok) apWarmed = false; }).catch(() => { apWarmed = false; }); }catch(e){ apWarmed = false; } }
+const apDet = { busy:false, since:{}, asked:new Set(), cur:null, timer:null };
+function apAlertClose(){ const el = document.getElementById('apAlert'); if(el){ el.classList.remove('in'); const e2 = el; setTimeout(() => { if(e2.parentNode && !e2.classList.contains('in')) e2.remove(); }, 260); } apDet.cur = null; clearTimeout(apDet.timer); }
+function apAlertShow(a){
+  if(apDet.cur) return;                                         // بطاقة واحدة في كل مرة
+  apDet.cur = a.key; apDet.asked.add(a.key);
+  appsWarmCap();                                                // نجهّز الالتقاط لكل تطبيق مسبقاً حتى يكون الإخفاء فورياً
+  let el = document.getElementById('apAlert'); if(el) el.remove();
+  el = document.createElement('div'); el.id = 'apAlert'; el.setAttribute('role', 'alert');
+  const nm = a.name || a.exe || '', sub = appSub(a);
+  el.innerHTML = `<span class="aa-ic">${a.icon ? `<img src="${a.icon}" alt="" draggable="false">` : ic('volume', 20)}<i class="aa-wave"><u></u><u></u><u></u></i></span>
+    <div class="aa-bd"><b>${esc(t('adTitle', { n:nm }))}</b>${sub ? `<small dir="auto">${esc(sub)}</small>` : ''}<p>${esc(t('adBody'))}</p>
+    <div class="aa-act"><button type="button" class="aa-hide">${ic('radiooff', 15)}<span>${esc(t('adHide'))}</span></button><button type="button" class="aa-keep">${esc(t('adKeep'))}</button></div></div>
+    <button type="button" class="aa-x" aria-label="×">${ic('x', 14)}</button>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
+  const hide = el.querySelector('.aa-hide');
+  hide.onclick = () => {
+    if(!apxHas(a.key)){ apxRemember(a.key, nm, a.icon); apxToggle(a.key); }
+    toast('🎧 ' + t('apxOn', { n:nm }), 3200); apAlertClose(); if(appsOpenId != null) renderApps(true);
+  };
+  el.querySelector('.aa-keep').onclick = apAlertClose; el.querySelector('.aa-x').onclick = apAlertClose;
+  apDet.timer = setTimeout(apAlertClose, 20000);
+  try{ if(window.SFX && SFX.play) SFX.play('notify'); }catch(e){}
+}
+async function apDetTick(){
+  if(apDet.busy || !(window.api && api.mixList) || !apDetOn() || document.hidden) return;
+  if(!liveCaps.desk && !deskIsNative()) { apDet.since = {}; return; }      // لا يوجد صوت سطح مكتب في المشهد: لا شيء يتسرّب للبث
+  apDet.busy = true;
+  try{
+    const r = await api.mixList(); if(!r || !r.ok) return;
+    const now = Date.now(), seen = {};
+    r.list.forEach(a => {
+      const loud = a.peak > 0.004 && !a.muted; seen[a.key] = 1;
+      if(!loud){ delete apDet.since[a.key]; return; }
+      if(!apDet.since[a.key]) apDet.since[a.key] = now;
+      if(now - apDet.since[a.key] >= 1200 && !apxHas(a.key) && !apDet.asked.has(a.key)) apAlertShow(a);
+    });
+    Object.keys(apDet.since).forEach(k => { if(!seen[k]) delete apDet.since[k]; });
+  }catch(e){}
+  finally{ apDet.busy = false; }
+}
+if(window.api && api.mixList) setInterval(apDetTick, 1500);
 const _mbuf = new Float32Array(512), _dbPk = {}, _vdPk = {};
 /* حكم مستوى الصوت (للبث): [صنف, نص, نصيحة] حسب أعلى ذروة حديثة */
 function vdOf(pk, muted){

@@ -49,6 +49,16 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.7
+----
+- Version 4.7.
+- Removed the v4.6 "save the stream as a clip" system completely (main.js: the second ffmpeg output + rec:* handlers; app.js: the dialog; preload.js: the rec* APIs). ffmpeg now has ONE output (Kick). Leftover temp files StreamExtra-rec-*.mkv from v4.6 are deleted at startup.
+- Loading screen (renderer\boot.js + #boot / #bootCss in index.html): shown from the very first paint, waits for fonts, the logo, the first paint and Platform.ready, minimum 1.3 s, hard cap 6 s, then fades out.
+- Platform persistence (renderer\platform.js): se_platform was already saved, but the Kick UI stayed hidden until the account check finished (several seconds). Now the signed-in state is cached too (se_kin) and the Kick panel shows immediately on start; the real check corrects it afterwards. Platform.ready (promise) tells the loading screen when the state is settled. The Home "Live stream" tile shows a "Kick" badge.
+- Device audio detector (app.js, "v4.7: كاشف أصوات الجهاز"): while Desktop audio is in the scene, the mixer helper is polled every ~1.5 s; when an app has been audible for 1.2 s and is not hidden yet, a card offers "Hide from stream" / "Keep in stream" (asked once per app per session). Switch in the arrow menu (se_apdet).
+- Instant hide: audiocap.ps1 can start PAUSED (env SE_CAP_PAUSED=1, commands P|1 / P|0) so the slow PowerShell compile happens in advance (cap:warm, when the arrow is opened or an alert appears). cap:stop now pauses the helper instead of killing it (closed after 5 min idle). Hidden apps that are closed stay listed (names saved in se_apxn) so they can be unhidden.
+- Limit (Windows): all tabs of one browser share one audio session, so hiding Chrome hides every Chrome site. To separate two sites use two different browsers (e.g. Chrome + Edge).
+
 v4.6
 ----
 - Version 4.6.

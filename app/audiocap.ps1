@@ -1,8 +1,9 @@
 $ErrorActionPreference = 'Stop'
-# Stream Extra v4.6 - per-app desktop audio capture.
+# Stream Extra v4.7 - per-app desktop audio capture.
 # Captures every app that has an audio session EXCEPT the apps the user hid from the stream (e.g. Discord / Chrome),
 # using the Windows "process loopback" API (Windows 10 version 2004+). Output: raw float32 stereo 48 kHz PCM on stdout.
-# Input (stdin, one command per line):  S|<base64 self exe key>   X|<base64 json array of hidden keys>   Q
+# Input (stdin, one command per line):  S|<base64 self exe key>   X|<base64 hidden keys, one per line>   P|1 (pause: no capture, no output)  P|0 (resume)   Q
+# v4.7: the helper can be started PAUSED (env SE_CAP_PAUSED=1) so the slow C# compile is done in advance; hiding an app then starts instantly.
 Add-Type -TypeDefinition @"
 using System;
 using System.Collections.Generic;
@@ -207,6 +208,7 @@ namespace SC {
     static HashSet<string> hidden = new HashSet<string>();
     static string selfKey = "";
     static volatile bool quit = false;
+    static volatile bool paused = Environment.GetEnvironmentVariable("SE_CAP_PAUSED") == "1";
 
     static string KeyOf(uint pid) {
       IntPtr h = OpenProcess(0x1000, false, pid);
@@ -251,6 +253,10 @@ namespace SC {
 
     static void Manage() {
       while (!quit) {
+        if (paused) {
+          lock (cl) { for (int i = caps.Count - 1; i >= 0; i--) { caps[i].Stop = true; caps.RemoveAt(i); } }
+          Thread.Sleep(120); continue;
+        }
         try {
           List<uint> pids = SessionPids();
           HashSet<string> hid; string self;
@@ -291,6 +297,7 @@ namespace SC {
       Stopwatch sw = Stopwatch.StartNew(); long sent = 0;
       while (!quit) {
         Thread.Sleep(4);
+        if (paused) { sent = (long)(sw.Elapsed.TotalSeconds * 48000.0); continue; }     // paused: send nothing, keep the clock in step (no burst on resume)
         long want = (long)(sw.Elapsed.TotalSeconds * 48000.0) - sent;
         if (want < 960) continue;
         int fr = (int)(Math.Min(want, 9600) / 960) * 960;
@@ -314,6 +321,7 @@ namespace SC {
         try {
           string[] p = line.Split('|');
           if (p[0] == "Q") break;
+          if (p[0] == "P" && p.Length > 1) { paused = p[1] == "1"; }
           if (p[0] == "S" && p.Length > 1) { lock (cl) { selfKey = p[1].Length == 0 ? "" : B64(p[1]).ToLowerInvariant(); } }
           if (p[0] == "X" && p.Length > 1) {
             HashSet<string> h = new HashSet<string>();

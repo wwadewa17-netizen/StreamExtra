@@ -39,21 +39,43 @@
   });
 
   /* ---------- الحالة ---------- */
+  /* v4.7: اختيار المنصة محفوظ دائماً (se_platform). وحالة «مسجَّل الدخول» تُحفظ أيضاً (se_kin) فتظهر لوحة Kick فوراً
+     عند إعادة فتح البرنامج بدل انتظار فحص الحساب (كان يبقى كل ما يخص Kick مخفياً عدة ثوانٍ). بعد انتهاء الفحص الحقيقي تُصحَّح الحالة إن تغيّرت. */
+  const KEY_IN = 'se_kin';
   let plat = '';
   try { plat = (LS.get(KEY, '') === 'kick') ? 'kick' : ''; } catch (e) {}
+  let cachedIn = false; try { cachedIn = LS.get(KEY_IN, '') === '1'; } catch (e) {}
   let linked = false;       // حساب Kick الرسمي (OAuth)
-  const loggedIn = () => {
+  let settled = false;      // انتهى الفحص الحقيقي لحالة الدخول؟
+  const T_START = Date.now();
+  const realIn = () => {
     let wl = false, cfg = false;
     try { wl = !!(window.KX && KX.ctx && KX.ctx.wl && KX.ctx.wl()); } catch (e) {}
     try { cfg = !!(window.KX && KX.ctx && KX.ctx.cfg && KX.ctx.cfg() && KX.ctx.cfg().connected); } catch (e) {}
     return linked || wl || cfg;
   };
+  const loggedIn = () => realIn() || (!settled && cachedIn);
   const inClip = () => !!(window.HomeMode && HomeMode.get() === 'clip');   // v4.1: وضع تصوير مقطع: لا Kick
   const showKick = () => plat === 'kick' && loggedIn() && !inClip();
 
+  let readyRes; const ready = new Promise(r => { readyRes = r; });
+  function settleCheck() {
+    // مستقرة: عندما نتأكد أنه مسجَّل، أو لا توجد حالة محفوظة تحتاج تأكيداً، أو بعد 4 ثوانٍ من فحص بلا نتيجة إيجابية (kick.js يحمّل حالته بعد قليل)
+    if (!settled && (realIn() || (polled && (plat !== 'kick' || !cachedIn)) || (polled && Date.now() - T_START > 4000))) {
+      settled = true;
+      const r = realIn();
+      if (r !== cachedIn) { cachedIn = r; try { LS.set(KEY_IN, r ? '1' : ''); } catch (e) {} }
+    } else if (settled) {
+      const r = realIn();
+      if (r !== cachedIn) { cachedIn = r; try { LS.set(KEY_IN, r ? '1' : ''); } catch (e) {} }
+    }
+    if (settled && readyRes) { readyRes(true); readyRes = null; }
+  }
+
+  let polled = false;
   async function pollLinked() {
-    try { const st = await api.kickLinkState(); linked = !!(st && st.connected); } catch (e) {}
-    apply();
+    try { const st = await api.kickLinkState(); linked = !!(st && st.connected); polled = true; } catch (e) { polled = true; }
+    settleCheck(); apply();
   }
 
   /* ---------- تطبيق الحالة على الواجهة ---------- */
@@ -69,12 +91,23 @@
       if (on && i < 0) ADD_VISUAL.push('chat'); else if (!on && i >= 0) ADD_VISUAL.splice(i, 1);
     } catch (e) {}
     const dot = $p('platDot'); if (dot) dot.hidden = plat === 'kick';
+    paintChip();
     const sig = [plat, on, loggedIn()].join('|');
     if (sig !== lastSig) {
       lastSig = sig;
       try { window.dispatchEvent(new Event('resize')); } catch (e) {}
       if (curTab === 'platform') render();
     }
+  }
+
+  /* شارة المنصة المختارة على مربع «البث المباشر» في الشاشة الرئيسية */
+  function paintChip() {
+    const card = document.querySelector('#homeOv .hm-live'); if (!card) return;
+    let chip = card.querySelector('.hm-plat');
+    if (plat !== 'kick') { if (chip) chip.remove(); return; }
+    const txt = 'Kick' + (loggedIn() ? ' · ' + t('platLogged') : '');
+    if (!chip) { chip = document.createElement('em'); chip.className = 'hm-plat'; card.appendChild(chip); }
+    if (chip.dataset.t !== txt) { chip.dataset.t = txt; chip.innerHTML = '<i></i><span></span>'; chip.querySelector('span').textContent = txt; }
   }
 
   function choose(p) {
@@ -151,13 +184,13 @@
 
   // ترجمة وأيقونات العناصر الجديدة + تحديث الصفحة عند تغيير اللغة
   const _apply = applyI18n;
-  applyI18n = function () { _apply(); try { if (curTab === 'platform') render(); } catch (e) {} };
+  applyI18n = function () { _apply(); try { if (curTab === 'platform') render(); paintChip(); } catch (e) {} };
   try { paintIcons(); applyI18n(); } catch (e) {}
 
   apply(); render();
   pollLinked();
   window.addEventListener('homemode', apply);
-  setInterval(apply, 1500);
+  setInterval(() => { settleCheck(); apply(); }, 700);
   setInterval(pollLinked, 4000);
-  window.Platform = { get: () => plat, set: choose, kickVisible: showKick };
+  window.Platform = { get: () => plat, set: choose, kickVisible: showKick, ready };
 })();

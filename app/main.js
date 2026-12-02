@@ -227,66 +227,10 @@ function normalizeIngest(rawUrl, rawKey) {
   return { url: proto + '://' + host + (port ? ':' + port : '') + (segs.length ? '/' + segs.join('/') : ''), key };
 }
 
-/* ---------- v4.6: نسخة محلية من البث (تُعرض للمستخدم بعد الإيقاف: حفظ كمقطع MP4 أو حذف) ----------
-   ffmpeg يكتب مخرجاً ثانياً بـ -c copy من فيديو المتصفح (بت ريت أعلى من اللي يروح لـ Kick) بدون أي ترميز إضافي، فما يزيد حمل ولا تأخير.
-   عند الحفظ نحوّله لـ MP4 (H.264 CRF 18 + AAC 192k) بعد انتهاء البث لما المعالج فاضي. */
-let recInfo = null, pendingRec = null, recExport = null;
-const recTmpDir = () => app.getPath('temp');
-function cleanupOldRecs(except) {
-  try { fs.readdirSync(recTmpDir()).filter((f) => /^StreamExtra-rec-\d+\.mkv$/.test(f)).forEach((f) => { const fp = path.join(recTmpDir(), f); if (fp !== except) { try { fs.unlinkSync(fp); } catch (e) {} } }); } catch (e) {}
+/* v4.7: حُذف نظام «حفظ البث كمقطع». ننظّف فقط ملفات النسخ المؤقتة القديمة (StreamExtra-rec-*.mkv) التي خلّفتها نسخة 4.6 */
+function cleanupOldRecs() {
+  try { const d = app.getPath('temp'); fs.readdirSync(d).filter((f) => /^StreamExtra-rec-\d+\.mkv$/.test(f)).forEach((f) => { try { fs.unlinkSync(path.join(d, f)); } catch (e) {} }); } catch (e) {}
 }
-function finishRec(ri) {
-  try {
-    const st = fs.existsSync(ri.file) ? fs.statSync(ri.file) : null;
-    if (!st || st.size < 500000) { try { fs.unlinkSync(ri.file); } catch (e) {} return; }
-    pendingRec = { ...ri, size: st.size, durSec: ri.t0 ? Math.round((ri.t1 - ri.t0) / 1000) : 0 };
-    send('rec:ready', { size: st.size, durSec: pendingRec.durSec, fps: ri.fps });
-  } catch (e) {}
-}
-ipcMain.handle('rec:save', async () => {
-  const ri = pendingRec;
-  if (!ri || !fs.existsSync(ri.file)) return { ok: false, error: 'gone' };
-  if (recExport) return { ok: false, error: 'busy' };
-  const d = new Date(), z = (n) => String(n).padStart(2, '0');
-  const stamp = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '_' + z(d.getHours()) + '-' + z(d.getMinutes());
-  const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, {
-    title: 'Stream Extra — حفظ البث كمقطع',
-    defaultPath: path.join(app.getPath('videos') || app.getPath('desktop'), 'StreamExtra-' + stamp + '.mp4'),
-    filters: [{ name: 'MP4', extensions: ['mp4'] }]
-  });
-  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
-  const out = /\.mp4$/i.test(r.filePath) ? r.filePath : r.filePath + '.mp4';
-  return await new Promise((resolve) => {
-    const fps = ri.fps === 60 ? 60 : 30;
-    const args = ['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y', '-fflags', '+genpts', '-i', ri.file,
-      '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-r', String(fps), '-fps_mode', 'cfr', '-g', String(fps * 2),
-      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-      '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', out];
-    let p, err = '', canceled = false;
-    try { p = spawn(ffmpegPath(), args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
-    catch (e) { return resolve({ ok: false, error: e.message }); }
-    recExport = { p, out, cancel: () => { canceled = true; try { p.kill(); } catch (e) {} } };
-    p.stdout.on('data', (b) => {
-      const m = /out_time_(?:us|ms)=(\d+)/g; let x, last = null; const txt = b.toString();
-      while ((x = m.exec(txt))) last = x;
-      if (last && ri.durSec > 0) send('rec:progress', { pct: Math.max(0, Math.min(99, Math.round((+last[1] / 1e6) / ri.durSec * 100))) });
-    });
-    p.stderr.on('data', (b) => { err = (err + b.toString()).slice(-600); });
-    p.on('error', (e) => { recExport = null; resolve({ ok: false, error: e.message }); });
-    p.on('close', (code) => {
-      recExport = null;
-      if (canceled) { try { fs.unlinkSync(out); } catch (e) {} return resolve({ ok: false, canceled: true, cancelled: true }); }
-      if (code === 0 && fs.existsSync(out)) {
-        try { fs.unlinkSync(ri.file); } catch (e) {}
-        pendingRec = null;
-        try { shell.showItemInFolder(out); } catch (e) {}
-        resolve({ ok: true, file: out, size: fs.statSync(out).size });
-      } else { try { fs.unlinkSync(out); } catch (e) {} resolve({ ok: false, error: err || ('ffmpeg ' + code) }); }
-    });
-  });
-});
-ipcMain.handle('rec:cancel', () => { if (recExport) recExport.cancel(); return { ok: true }; });
-ipcMain.handle('rec:discard', () => { if (pendingRec) { try { fs.unlinkSync(pendingRec.file); } catch (e) {} pendingRec = null; } return { ok: true }; });
 
 function startFfmpeg(s) {
   if (ff) return { ok: false, error: 'البث شغال أصلاً' };
@@ -307,8 +251,6 @@ function startFfmpeg(s) {
   const cbr = s.rc !== 'vbr';
   const lowLat = parseInt(s.ll, 10) !== 0;
 
-  if (!pendingRec && !recExport) cleanupOldRecs('');
-  const recFile = path.join(recTmpDir(), 'StreamExtra-rec-' + Date.now() + '.mkv');
   const gop = fps * kf;
   const x264Params = [
     'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0',
@@ -335,8 +277,7 @@ function startFfmpeg(s) {
     '-muxdelay', '0', '-muxpreload', '0',   // v4.6: بدون تخزين مؤقت في المخرج (أقل تأخير)
     '-flush_packets', '1', '-fps_mode', 'cfr',
     '-flvflags', 'no_duration_filesize',
-    '-rtmp_live', 'live', '-f', 'flv', target,
-    '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-f', 'matroska', recFile   // v4.6: نسخة محلية بدون ترميز إضافي
+    '-rtmp_live', 'live', '-f', 'flv', target
   ];
 
   let started = false;
@@ -351,7 +292,6 @@ function startFfmpeg(s) {
     return { ok: false, error: 'تعذر تشغيل ffmpeg: ' + e.message };
   }
   isLive = true; stopDelay();
-  recInfo = { file: recFile, fps, t0: 0, t1: 0 };
   delay.want = { br, fps, w: vw, h: vh };
   ff.stdin.on('error', () => {});
   const meas = { inW: 0, inH: 0, outW: 0, outH: 0, codec: '', outFps: 0, fps: 0, kbps: 0, drop: 0, dup: 0, speed: 0, frames: 0, want: { w: vw, h: vh, fps, br } };
@@ -383,7 +323,6 @@ function startFfmpeg(s) {
     if (!started && /frame=\s*\d+/.test(txt)) {
       started = true;
       send('stream:status', { state: 'live' });
-      if (recInfo) recInfo.t0 = Date.now();
       startDelay(url);
       scheduleVerify({ w: vw, h: vh, fps });
     }
@@ -392,7 +331,6 @@ function startFfmpeg(s) {
     send('stream:status', { state: 'error', message: 'خطأ ffmpeg: ' + e.message });
   });
   ff.on('close', (code) => {
-    if (recInfo) { const ri = recInfo; recInfo = null; ri.t1 = Date.now(); setTimeout(() => finishRec(ri), 700); }
     const wasLive = isLive;
     ff = null; isLive = false; stopDelay();
     if (wasLive) {
@@ -945,8 +883,9 @@ app.on('will-quit', () => { mixStop(); capKill(); });
 /* ============ v4.3: التقاط صوت سطح المكتب «لكل تطبيق» (إخفاء دسكورد/متصفح من البث وأنت تسمعه) ============
    مساعد PowerShell (audiocap.ps1) يلتقط صوت كل تطبيق على حدة بواجهة ويندوز Process Loopback ويستثني التطبيقات المخفية عن البث،
    ثم يمزج الباقي ويرسله PCM (float32 ستيريو 48kHz) إلى الواجهة. صوت التطبيق المخفي يبقى في سماعاتك فقط. */
-let capProc = null, capErr = '';
+let capProc = null, capErr = '', capPaused = false, capGot = false, capIdle = null;
 function capKill() {
+  clearTimeout(capIdle); capIdle = null; capPaused = false;
   const p = capProc; capProc = null;
   if (p) { try { p.stdin.write('Q\n'); } catch (e) {} setTimeout(() => { try { p.kill(); } catch (e) {} }, 400); }
 }
@@ -955,45 +894,63 @@ function capHiddenLine(list) {
   const keys = (Array.isArray(list) ? list : []).filter(k => typeof k === 'string' && k && !/[\r\n]/.test(k));
   return 'X|' + b64(keys.join('\n')) + '\n';
 }
-ipcMain.handle('cap:start', async (_e, req) => {
-  if (process.platform !== 'win32') return { ok: false, error: 'windows only' };
-  capKill();
+/* v4.7: تشغيل المساعد (مع الاختيار أن يبدأ «متوقفاً»: يجهّز كل شيء مسبقاً دون التقاط أي صوت، فيصير الإخفاء لحظياً بدل 3-6 ثوانٍ) */
+function capSpawn(paused) {
   let script = path.join(__dirname, 'audiocap.ps1');
   try {
-    if (!fs.existsSync(script)) return { ok: false, error: 'audiocap.ps1 missing' };
+    if (!fs.existsSync(script)) return { error: 'audiocap.ps1 missing' };
     const copy = path.join(dataDir, 'audiocap.ps1');            // نسخة في AppData (مسار بلا مسافات/أحرف خاصة) لتفادي مشاكل التشغيل
     fs.writeFileSync(copy, '\ufeff' + fs.readFileSync(script, 'utf8'), 'utf8'); script = copy;
   } catch (e) {}
   const exe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   let p;
-  try { p = spawn(exe, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); }
-  catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
-  capProc = p; capErr = '';
+  try { p = spawn(exe, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, SE_CAP_PAUSED: paused ? '1' : '0' } }); }
+  catch (e) { return { error: String((e && e.message) || e) }; }
+  capProc = p; capErr = ''; capGot = false; capPaused = !!paused;
   p.stderr.setEncoding('utf8'); p.stderr.on('data', d => { capErr = (capErr + d).slice(-600); });
   p.stdin.on('error', () => {});
-  let got = false, carry = Buffer.alloc(0);
+  let carry = Buffer.alloc(0);
   p.stdout.on('data', (d) => {
     if (capProc !== p) return;
-    got = true;
+    capGot = true;
     let b = carry.length ? Buffer.concat([carry, d]) : d;
     const usable = b.length - (b.length % 8);                   // إطار = 2 قناة × 4 بايت
     carry = usable < b.length ? Buffer.from(b.subarray(usable)) : Buffer.alloc(0);
-    if (usable > 0) send('cap:data', Buffer.from(b.subarray(0, usable)));
+    if (usable > 0 && !capPaused) send('cap:data', Buffer.from(b.subarray(0, usable)));
   });
-  p.on('error', (e) => { if (capProc === p) { capProc = null; send('cap:state', { state: 'dead', error: String((e && e.message) || e) }); } });
-  p.on('exit', () => { if (capProc === p) { capProc = null; send('cap:state', { state: 'dead', error: capErr.trim().slice(0, 240) }); } });
-  try {
-    p.stdin.write('S|' + b64((process.execPath || '').toLowerCase()) + '\n');
-    p.stdin.write(capHiddenLine(req && req.hidden));
-  } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
-  // ننتظر أول بيانات (تجميع الكود + تشغيل الالتقاط ~ 2-6 ثواني) — لو مات المساعد قبلها نرجع خطأ ليرجع البرنامج للطريقة العادية
+  p.on('error', (e) => { if (capProc === p) { capProc = null; capPaused = false; send('cap:state', { state: 'dead', error: String((e && e.message) || e) }); } });
+  p.on('exit', () => { if (capProc === p) { capProc = null; capPaused = false; send('cap:state', { state: 'dead', error: capErr.trim().slice(0, 240) }); } });
+  try { p.stdin.write('S|' + b64((process.execPath || '').toLowerCase()) + '\n'); } catch (e) { return { error: String((e && e.message) || e) }; }
+  return { p };
+}
+ipcMain.handle('cap:warm', () => {
+  if (process.platform !== 'win32') return { ok: false, error: 'windows only' };
+  if (capProc) return { ok: true, warm: true };
+  const r = capSpawn(true); if (r.error) return { ok: false, error: r.error };
+  clearTimeout(capIdle); capIdle = setTimeout(() => { if (capPaused) capKill(); }, 300000);   // لا يبقى جاهزاً للأبد: 5 دقائق بلا استخدام ثم يُغلق
+  return { ok: true };
+});
+ipcMain.handle('cap:start', async (_e, req) => {
+  if (process.platform !== 'win32') return { ok: false, error: 'windows only' };
+  clearTimeout(capIdle); capIdle = null;
+  let p = capProc;
+  if (p && capPaused) {                                         // مساعد جاهز مسبقاً: نفعّله فوراً
+    try { capGot = false; capPaused = false; p.stdin.write(capHiddenLine(req && req.hidden)); p.stdin.write('P|0\n'); }
+    catch (e) { capKill(); return { ok: false, error: String((e && e.message) || e) }; }
+  } else {
+    capKill();
+    const r = capSpawn(false); if (r.error) return { ok: false, error: r.error };
+    p = r.p;
+    try { p.stdin.write(capHiddenLine(req && req.hidden)); } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  }
+  // ننتظر أول بيانات (تجميع الكود + تشغيل الالتقاط ~ 2-6 ثواني) — لو مات المساعد قبلها نرجع خطأ
   const ok = await new Promise((resolve) => {
     const t0 = Date.now();
     const iv = setInterval(() => {
-      if (got) { clearInterval(iv); resolve(true); }
+      if (capGot) { clearInterval(iv); resolve(true); }
       else if (capProc !== p) { clearInterval(iv); resolve(false); }
       else if (Date.now() - t0 > 20000) { clearInterval(iv); resolve(false); }
-    }, 80);
+    }, 60);
   });
   if (!ok) { const er = capErr.trim().slice(0, 240) || 'no audio helper'; if (capProc === p) capKill(); return { ok: false, error: er }; }
   return { ok: true };
@@ -1002,7 +959,12 @@ ipcMain.handle('cap:set', (_e, req) => {
   if (!capProc) return { ok: false };
   try { capProc.stdin.write(capHiddenLine(req && req.hidden)); return { ok: true }; } catch (e) { return { ok: false }; }
 });
-ipcMain.on('cap:stop', () => { capKill(); });
+ipcMain.on('cap:stop', () => {
+  // v4.7: نوقف الالتقاط فقط ونُبقي المساعد جاهزاً (متوقفاً) ليبدأ الإخفاء التالي فوراً؛ يُغلق تلقائياً بعد 5 دقائق بلا استخدام
+  const p = capProc; if (!p) return;
+  try { capPaused = true; p.stdin.write('P|1\n'); clearTimeout(capIdle); capIdle = setTimeout(() => { if (capPaused) capKill(); }, 300000); }
+  catch (e) { capKill(); }
+});
 
 /* ============ اختصارات عامة (تشتغل حتى والبرنامج في الخلفية أثناء اللعب) ============ */
 ipcMain.handle('hotkeys:set', (_e, list) => {
@@ -2579,6 +2541,7 @@ else app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.
 
 app.whenReady().then(() => {
   if (!gotSingleLock) return;
+  cleanupOldRecs();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'));
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media'); // يعرض أسماء المايكات
   // صوت سطح المكتب: التقاط صوت النظام (loopback) عبر getDisplayMedia
@@ -2591,5 +2554,5 @@ app.whenReady().then(() => {
   createWindow();
 });
 app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
-app.on('before-quit', () => { quitting = true; isLive = false; try { bridgeStop(); } catch (e) {} try { dashCloseAll(); } catch (e) {} try { kwClose(); } catch (e) {} try { if (recJob && recJob.out) recJob.out.end(); } catch (e) {} for (const w of sites.values()) { try { w.destroy(); } catch (e) {} } if (ff) { try { ff.kill(); } catch (e) {} } });
+app.on('before-quit', () => { quitting = true; isLive = false; try { bridgeStop(); } catch (e) {} try { dashCloseAll(); } catch (e) {} try { kwClose(); } catch (e) {} for (const w of sites.values()) { try { w.destroy(); } catch (e) {} } if (ff) { try { ff.kill(); } catch (e) {} } });
 app.on('window-all-closed', () => app.quit());

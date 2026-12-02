@@ -2792,3 +2792,47 @@ html[dir=ltr] #homeBtn svg{transform:none}
 .ap-clr svg{width:13px;height:13px}
 .mx-hid{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac-t);font-size:10.5px;font-weight:800;flex:none}
 .mx-hid svg{width:12px;height:12px}
+
+
+/* ================= v4.7: شارة المنصة على مربع «البث المباشر» ================= */
+.hm-card .hm-plat{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:4px 12px;border-radius:99px;font-style:normal;font-size:12px;font-weight:700;
+  color:var(--ac-t,var(--ac));background:rgba(var(--ac-rgb),.13);border:1px solid rgba(var(--ac-rgb),.4)}
+.hm-card .hm-plat i{width:7px;height:7px;border-radius:50%;background:#53fc18;box-shadow:0 0 8px #53fc18aa}
+
+
+/* ================= v4.7: كاشف أصوات الجهاز + قائمة التطبيقات ================= */
+#apAlert{position:fixed;z-index:9500;bottom:26px;inset-inline-start:26px;width:min(380px,calc(100vw - 32px));display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 16px;
+  background:var(--menu,var(--panel));color:var(--txt);border:1px solid var(--ac);border-radius:14px;
+  box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 28px rgba(var(--ac-rgb),.32);opacity:0;transform:translateY(14px) scale(.98);transition:opacity .25s ease,transform .25s cubic-bezier(.2,.9,.3,1.1)}
+#apAlert.in{opacity:1;transform:none}
+html[data-theme=light] #apAlert{box-shadow:0 18px 44px rgba(24,24,27,.28),0 0 20px rgba(var(--ac-rgb),.2)}
+#apAlert .aa-ic{position:relative;flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--ac-rgb),.14);border:1px solid rgba(var(--ac-rgb),.4);color:var(--ac-t,var(--ac))}
+#apAlert .aa-ic img{width:28px;height:28px;object-fit:contain}
+#apAlert .aa-wave{position:absolute;bottom:-5px;inset-inline-end:-5px;display:flex;align-items:flex-end;gap:2px;height:14px;padding:3px 4px;border-radius:7px;background:var(--ac);}
+#apAlert .aa-wave u{display:block;width:2px;border-radius:2px;background:#fff;animation:aaBar .9s ease-in-out infinite}
+#apAlert .aa-wave u:nth-child(1){height:5px}
+#apAlert .aa-wave u:nth-child(2){height:9px;animation-delay:.18s}
+#apAlert .aa-wave u:nth-child(3){height:6px;animation-delay:.36s}
+@keyframes aaBar{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1.15)}}
+#apAlert .aa-bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#apAlert .aa-bd b{font-size:14px;font-weight:700}
+#apAlert .aa-bd small{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#apAlert .aa-bd p{margin:2px 0 8px;font-size:12px;line-height:1.55;color:var(--mut)}
+#apAlert .aa-act{display:flex;gap:8px;flex-wrap:wrap}
+#apAlert .aa-act button{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);transition:.15s}
+#apAlert .aa-act button:hover{background:var(--panel3)}
+#apAlert .aa-act .aa-hide{background:linear-gradient(180deg,var(--ac-g1,var(--ac)),var(--ac-g2,var(--ac-d)));border-color:var(--ac-b,var(--ac));color:#fff}
+#apAlert .aa-act .aa-hide:hover{filter:brightness(1.1);background:linear-gradient(180deg,var(--ac-g1,var(--ac)),var(--ac-g2,var(--ac-d)))}
+#apAlert .aa-act svg{width:15px;height:15px}
+#apAlert .aa-x{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;border:0;background:transparent;color:var(--mut);cursor:pointer}
+#apAlert .aa-x:hover{background:var(--hov);color:var(--txt)}
+
+.ap-det{display:flex;align-items:center;gap:9px;width:100%;margin:2px 0 8px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:11.5px;font-weight:600;cursor:pointer;text-align:start}
+.ap-det:hover{background:var(--panel3)}
+.ap-det i{flex:none;position:relative;width:28px;height:16px;border-radius:99px;background:var(--line2);transition:background .2s}
+.ap-det i::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.ap-det.on i{background:var(--ac)}
+.ap-det.on i::after{inset-inline-start:14px}
+.ap-tip{margin:10px 2px 2px;padding:8px 10px;border-radius:9px;background:var(--panel2);border:1px dashed var(--line2)}
+.ap.closed{opacity:.8}
+.ap.closed .ap-sp{flex:1}
