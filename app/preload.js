@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('api', {
   stopStream: () => ipcRenderer.invoke('stream:stop'),
   saveClip: (buf) => ipcRenderer.invoke('clip:save', buf),
   sendChunk: (buf) => ipcRenderer.send('stream:chunk', buf),
+  sendLag: (sec) => ipcRenderer.send('stream:lag', sec),
   onStatus: (cb) => ipcRenderer.on('stream:status', (_e, p) => cb(p)),
   listCapture: (type) => ipcRenderer.invoke('capture:list', type),
   fetchMedia: (req) => ipcRenderer.invoke('media:fetch', req),

@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.4
+----
+- Version 4.4.
+- Chat after the stream: the whole chat stays visible when the stream ends (a "Stream ended" line is added and the log is saved immediately, also on app close). It is reset only when a new stream starts (app start, or a new Kick session), including the in-scene chat element.
+- Delay fix. The old counter showed ~0.8 s while the real delay could grow past a minute: it only measured ffmpeg's backlog, not the browser stage (VP8 encoding of the 4K canvas) that runs BEFORE ffmpeg. Now: (1) the browser stage lag is measured (MediaRecorder timecode vs. real time) and added to the counter; (2) the browser VP8 stage no longer uses 2x bitrate / 14-24 Mbps floors (now 1.3x, 7-16 Mbps floor, max 40 Mbps) so 4K does not choke; (3) slices are 100 ms instead of 250 ms; (4) ffmpeg: nobuffer + low_delay, small probe/analyze, rc-lookahead=0, flush_packets, smaller queues, rtmp_live; (5) the counter turns orange/red and a warning appears when the delay keeps growing (PC cannot keep up -> lower resolution/bitrate or faster preset).
+- Tip for the lowest delay: 1080p/30 or 1080p/60, 6000-8000 kbps CBR, ultrafast, keyframe 2 s, "Low latency" mode, and Kick's low-latency mode on in the Creator Dashboard (viewer-side delay is decided by Kick's player).
+
 v4.3
 ----
 - Version 4.3.

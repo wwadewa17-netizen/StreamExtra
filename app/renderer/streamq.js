@@ -89,7 +89,7 @@
   const SQ = window.SQ = {
     dims: r => { const d = RES[parseInt(r, 10)] || RES[720]; return [d[0], d[1]]; },
     /* الفيديو يمر بمرحلتين: المتصفح (VP8) ← ffmpeg (x264 → Kick). نعطي المرحلة الأولى ضعف الـ Bitrate (وحد أدنى حسب الدقة) حتى لا تخسر الصورة جودتها قبل الترميز النهائي */
-    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 8e6 ? 24e6 : px >= 3.6e6 ? 14e6 : px >= 2e6 ? 10e6 : 6e6; return Math.max(floor, Math.min(80e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 2))); },
+    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 8e6 ? 16e6 : px >= 3.6e6 ? 10e6 : px >= 2e6 ? 7e6 : 4e6; return Math.max(floor, Math.min(40e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 1.3))); },   /* v4.4: كان x2 وحد أدنى كبير → المتصفح يتأخر في ترميز 4K */
     last: null, onStart(i){ SQ.last = i; },
     rec: (r, f) => REC[r] && REC[r][f] || 4500,
     buildBitrate, paint, set, DEFS

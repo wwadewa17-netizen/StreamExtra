@@ -5,10 +5,13 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.3",
+  "version": "4.4",
   "releaseDate": "2026-12-02",
   "notes": {
     "ar": [
+      "الإصدار 4.4",
+      "الشات: يبقى ظاهر كامل بعد انتهاء البث (مع سطر «انتهى البث») ويُحفظ فوراً، ويُصفَّر فقط عند بدء بث جديد (يشمل شات المشهد)",
+      "إصلاح التأخير: العدّاد القديم كان يظهر 0.8 ثانية بينما التأخير الفعلي يكبر لأكثر من دقيقة لأنه ما كان يحسب مرحلة ترميز المتصفح. الآن العدّاد يشمل كل المراحل، وتم تخفيف ترميز المتصفح وتسريع إعدادات ffmpeg، وتظهر رسالة تحذير إذا الجهاز ما لحق الدقة المختارة",
       "الإصدار 4.3",
       "صوتيات دسكورد وأي برنامج: في قائمة «صوت سطح المكتب» (السهم) صار لكل تطبيق زر «إخفاء من البث». تسمع أصحابك في دسكورد عادي، لكن صوتهم لا يدخل البث أبداً، وتبقى نافذة دسكورد ظاهرة في الصورة. التقاط منفصل لكل تطبيق (ويندوز 10 إصدار 2004 فما فوق)",
       "البرنامج كله يتناسب مع حجم الشاشة تلقائياً (لابتوب، 2K، 4K، شاشة عامودية) مع خيار «حجم الواجهة» في الإعدادات ← عام",
@@ -44,6 +47,7 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.4: chat stays fully visible after the stream ends and resets only when a new stream starts; delay fix — the counter now includes the browser encoding stage, lighter browser encode, low-latency ffmpeg flags, and a warning when your PC cannot keep up with the chosen resolution",
       "Version 4.3",
       "Discord and per-app audio: in the Desktop audio menu (arrow) every app now has a “Hide from stream” button. You hear your friends on Discord normally, but their voices never reach the stream, while the Discord window stays visible in the picture. Per-app capture (Windows 10 version 2004+)",
       "The whole app now scales to the screen size automatically (laptop, 2K, 4K, vertical screen) with an “Interface size” option in Settings > General",

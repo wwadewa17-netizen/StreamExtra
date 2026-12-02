@@ -42,7 +42,7 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 20000, res: 2160, fps: 30, enc: 'ultrafast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.3: الافتراضي 4K
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 20000, res: 2160, fps: 30, enc: 'ultrafast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.4: الافتراضي 4K
 
 function loadSettings() {
   const r = loadPersist('settings.json');
@@ -75,11 +75,11 @@ function ffmpegPath() {
 /* ---------- قياس تأخير البث (من البرنامج حتى سيرفر Kick) ----------
    التأخير = نصف ثانية تقريباً لتجميع المقاطع + تراكم ffmpeg (الوقت الحقيقي - وقت الفيديو الخارج) + زمن الاتصال بسيرفر Kick (RTT).
    ما يشمل مشغّل Kick عند المشاهد (يختلف حسب وضع Kick: منخفض التأخير أو عادي). */
-const SLICE_SEC = 0.25;
-let delay = { first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0 };
+const SLICE_SEC = 0.1;
+let delay = { first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0 };
 function stopDelay() {
   clearInterval(delay.timer); clearInterval(delay.rttTimer);
-  delay = { first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0 };
+  delay = { first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0 };
   send('stream:delay', { sec: null });
 }
 function measureRtt() {
@@ -103,9 +103,11 @@ function startDelay(url) {
     if (!delay.first || !delay.outSec) return;
     const elapsed = (Date.now() - delay.first) / 1000;
     const backlog = Math.max(0, elapsed - delay.outSec);
-    const raw = SLICE_SEC + backlog + (delay.rtt != null ? delay.rtt / 1000 : 0);
-    delay.ema = delay.ema == null ? raw : delay.ema * 0.7 + raw * 0.3;
-    send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, rtt: delay.rtt });
+    /* v4.4: + تأخير المتصفح (ترميز VP8) + الطابور داخل نود قبل ffmpeg */
+    const raw = SLICE_SEC + delay.lag + backlog + (delay.rtt != null ? delay.rtt / 1000 : 0);
+    delay.ema = delay.ema == null ? raw : delay.ema * 0.5 + raw * 0.5;
+    delay.over = delay.ema > 8 ? delay.over + 1 : 0;
+    send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, rtt: delay.rtt, lag: delay.lag, back: backlog, warn: delay.over >= 6 });
   }, 1000);
 }
 
@@ -153,20 +155,22 @@ function startFfmpeg(s) {
 
   const args = [
     '-hide_banner', '-loglevel', 'info',
-    '-fflags', '+genpts',
-    '-thread_queue_size', '1024',
+    '-fflags', '+genpts+nobuffer', '-flags', 'low_delay',
+    '-probesize', '500000', '-analyzeduration', '500000',   // v4.4: ما ينتظر تحليل طويل ولا يخزّن مقدماً
+    '-thread_queue_size', '512',
     '-i', 'pipe:0',
     '-vf', 'scale=' + vw + ':' + vh + ':flags=lanczos,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
-    '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
+    '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : ['-x264-params', 'rc-lookahead=10']), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
     '-pix_fmt', 'yuv420p', '-r', String(fps), '-g', String(fps * kf), '-keyint_min', String(fps * kf), '-sc_threshold', '0',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (cbr ? br : br * 2) + 'k',
-    ...(cbr ? ['-minrate', br + 'k', '-x264-params', 'nal-hrd=cbr:force-cfr=1'] : []),
+    ...(cbr ? ['-minrate', br + 'k', '-x264-params', 'nal-hrd=cbr:force-cfr=1:rc-lookahead=0:sync-lookahead=0'] : []),
     '-af', 'aresample=async=1000:first_pts=0',                         // v4.3: مزامنة الصوت مع الصورة (يعوّض الانجراف الصغير بدون قفزات)
     '-c:a', 'aac', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),
-    '-max_muxing_queue_size', '2048',
+    '-max_muxing_queue_size', '1024',
+    '-flush_packets', '1', '-fps_mode', 'cfr',
     '-flvflags', 'no_duration_filesize',
-    '-f', 'flv', target
+    '-rtmp_live', 'live', '-f', 'flv', target
   ];
 
   let started = false;
@@ -276,6 +280,7 @@ ipcMain.handle('stream:start', (_e, s) => startFfmpeg(s));
 ipcMain.on('stream:chunk', (_e, buf) => {
   if (ff && ff.stdin.writable) { if (!delay.first) delay.first = Date.now(); try { ff.stdin.write(Buffer.from(buf)); } catch (e) {} }
 });
+ipcMain.on('stream:lag', (_e, sec) => { const v = +sec; if (isFinite(v) && v >= 0 && v < 600) delay.lag = delay.lag ? delay.lag * 0.5 + v * 0.5 : v; });
 ipcMain.handle('stream:stop', () => { stopFfmpeg(); return { ok: true }; });
 
 /* v4.1: وضع «تصوير مقطع» — حفظ التسجيل كملف على الجهاز (بدون بث) */

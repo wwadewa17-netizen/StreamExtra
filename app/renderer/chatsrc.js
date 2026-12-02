@@ -133,5 +133,5 @@
     ctx.restore();
   }
 
-  window.SEChatSrc = { push, draw, parse, channel: () => channel, setChannel: s => { if(s) channel = String(s).toLowerCase(); }, count: () => msgs.length };
+  window.SEChatSrc = { clear: () => { msgs.length = 0; }, push, draw, parse, channel: () => channel, setChannel: s => { if(s) channel = String(s).toLowerCase(); }, count: () => msgs.length };
 })();

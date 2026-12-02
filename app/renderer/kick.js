@@ -180,7 +180,7 @@
     kTokT: 'حسابي مربوط بـ Google أو Apple ولا يدخل؟', kTokHelp: 'Google وApple ما بيسمحوا بالدخول من داخل أي برنامج. افتح kick.com في متصفحك العادي وسجّل دخول، ثم F12 ← Application ← Cookies ← kick.com ← انسخ قيمة session_token والصقها هنا (مرة وحدة فقط).', kTokBtn: 'حفظ', kTokBad: 'القيمة غير صالحة.',
     kNeedLoginSend: 'سجّل دخولك أولاً (الإعدادات ← Kick ← تسجيل الدخول).',
     kSyncReadOnly: 'قراءة فقط · للإرسال سجّل دخولك من ⚙', kkLogged: 'تم تسجيل الدخول ✔', kkNotLogged: 'غير مسجّل',
-    kNewStream: '— بدأ بث جديد: تم تصفير الشات —', kNewStreamApp: '— بدأت بث جديد: تم تصفير الشات —', kRestored: '— سجل الشات المحفوظ من البث السابق —',
+    kStreamEnd: '— انتهى البث: الشات محفوظ كامل، ويُصفَّر عند بدء بث جديد —', kNewStream: '— بدأ بث جديد: تم تصفير الشات —', kNewStreamApp: '— بدأت بث جديد: تم تصفير الشات —', kRestored: '— سجل الشات المحفوظ من البث السابق —',
     kLoginT: 'سجّل دخول حسابك لتتمكن من الكتابة', kLoginBtn: 'تسجيل الدخول',
     kAdvT: 'خيارات متقدمة (مش ضرورية)', kAdvNote: 'ما تحتاجها: تسجيل الدخول فوق يكفي لكل شي. هذا فقط لمن يريد ربط تطبيق مطوّر Kick الرسمي (إحصائيات وإشراف عبر API).',
     kSaveChat: 'حفظ'
@@ -193,7 +193,7 @@
     kTokT: 'Account linked to Google or Apple and cannot sign in?', kTokHelp: 'Google and Apple do not allow sign-in inside apps. Open kick.com in your normal browser and sign in, then F12 → Application → Cookies → kick.com → copy the session_token value and paste it here (one time only).', kTokBtn: 'Save', kTokBad: 'Invalid value.',
     kNeedLoginSend: 'Sign in to your Kick account first (Settings → Kick link → Sign in).',
     kSyncReadOnly: 'Read only · sign in from ⚙ to send', kkLogged: 'Signed in ✔', kkNotLogged: 'Not signed in',
-    kNewStream: '— New stream started: chat was reset —', kNewStreamApp: '— You started a new stream: chat was reset —', kRestored: '— Saved chat log from the previous stream —',
+    kStreamEnd: '— Stream ended: the whole chat is kept and resets when a new stream starts —', kNewStream: '— New stream started: chat was reset —', kNewStreamApp: '— You started a new stream: chat was reset —', kRestored: '— Saved chat log from the previous stream —',
     kLoginT: 'Sign in to your account to chat', kLoginBtn: 'Sign in',
     kAdvT: 'Advanced options (not needed)', kAdvNote: 'You do not need this: the sign-in above is enough for everything. Only for linking Kick\'s official developer app (official stats and API moderation).',
     kSaveChat: 'Save'
@@ -413,7 +413,12 @@ body{color:${txt}!important}
     K.log.forEach(m => { try{ addMsg(Object.assign({ __restore: 1 }, m)); }catch(e){} });
     return K.log.length;
   }
+  /* v4.4: عند انتهاء البث يبقى الشات ظاهر كامل (ما يتمسح)، نحفظ السجل فوراً ونضيف سطر «انتهى البث». التصفير فقط عند بدء بث جديد */
+  function flushLog(){ clearTimeout(logT); try{ LS.set(LOG_KEY, JSON.stringify({ slug: K.logSlug, list: K.log })); }catch(e){} }
+  window.KChatEnd = () => { try{ flushLog(); if(K.want && chatEl().querySelector('.k-msg')) sys(t('kStreamEnd')); }catch(e){} };
+  window.addEventListener('beforeunload', flushLog);
   function resetChat(reason){
+    try{ if(window.SEChatSrc && SEChatSrc.clear) SEChatSrc.clear(); }catch(e){}
     K.log = []; K.logSlug = localSlug(); K.lastReset = Date.now(); K.seen.clear(); K.pending = []; K.newCount = 0; K.divider = null;
     try{ LS.set(LOG_KEY, JSON.stringify({ slug: K.logSlug, list: [] })); }catch(e){}
     const el = chatEl(); if(el) el.innerHTML = ''; const b = $('kNewBtn'); if(b) b.hidden = true;

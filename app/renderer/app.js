@@ -245,8 +245,8 @@ const I18N = {
 };
 Object.assign(I18N.ar, { undoDone: 'تم التراجع', redoDone: 'تمت الإعادة', undoNone: 'لا يوجد شي للتراجع عنه', redoNone: 'لا يوجد شي لإعادته' });
 Object.assign(I18N.en, { undoDone: 'Undone', redoDone: 'Redone', undoNone: 'Nothing to undo', redoNone: 'Nothing to redo' });
-Object.assign(I18N.ar, { delayL: 'التأخير', delayTip: 'تأخير البث من البرنامج حتى سيرفر Kick (تجميع + ترميز + شبكة). مشغّل Kick عند المشاهد يضيف عليه حسب وضع Kick.' });
-Object.assign(I18N.en, { delayL: 'Delay', delayTip: 'Stream delay from the app to the Kick server (buffering + encoding + network). Kick\'s own player adds more on the viewer side.' });
+Object.assign(I18N.ar, { delayWarn: '⚠️ التأخير يزيد: الجهاز ما يلحق ترميز هالدقة. نزّل الدقة (مثلاً 1080p) أو الـ Bitrate أو اختر preset أسرع.', delayL: 'التأخير', delayTip: 'تأخير البث من البرنامج حتى سيرفر Kick (تجميع + ترميز + شبكة). مشغّل Kick عند المشاهد يضيف عليه حسب وضع Kick.' });
+Object.assign(I18N.en, { delayWarn: '⚠️ Delay is growing: this PC cannot keep up with this resolution. Lower the resolution (e.g. 1080p) or bitrate, or use a faster preset.', delayL: 'Delay', delayTip: 'Stream delay from the app to the Kick server (buffering + encoding + network). Kick\'s own player adds more on the viewer side.' });
 let lang = LS.get('se_lang', 'ar');
 const t = (k, o) => { let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; if(o) for(const x in o) s = s.replace('{' + x + '}', o[x]); return s; };
 const MAIN_MAP = [['البث شغال أصلاً','mAlready'],['لازم تدخل رابط','mNeedKey'],['ملف ffmpeg.exe غير موجود','mNoFf'],['تعذر تشغيل ffmpeg','mFfFail'],['خطأ ffmpeg','mFfErr'],['انقطع الاتصال مع Kick','mDisc']];
@@ -498,14 +498,16 @@ function renderFrame(){
   if(p >= 1) trans = null;
 }
 /* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (720p→4K) بعد كل إطار */
-let frameMs = 33, outHook = null;
+let frameMs = 33, outHook = null, recT0 = 0;
 (function loop(){ const t0 = performance.now(); try{ renderFrame(); if(outHook) outHook(); }catch(e){} setTimeout(loop, Math.max(1, frameMs - (performance.now() - t0))); })();
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
 function setDelay(p){
   const v = p && p.sec != null ? p.sec.toFixed(1) + ' s' : '—';
   $('delayV').textContent = v;
-  $('delay').title = t('delayTip') + (p && p.rtt != null ? ' · RTT ' + p.rtt + ' ms' : '');
+  $('delay').title = t('delayTip') + (p && p.rtt != null ? ' · RTT ' + p.rtt + ' ms' : '') + (p && p.lag != null ? ' · ' + (p.lag).toFixed(1) + 's browser' : '') + (p && p.back != null ? ' · ' + (p.back).toFixed(1) + 's ffmpeg' : '');
+  const b = $('delayV'); if(b){ b.style.color = p && p.sec > 8 ? '#ff5d5d' : p && p.sec > 4 ? '#ffb020' : ''; }
+  if(p && p.warn && !setDelay._w){ setDelay._w = 1; try{ toast(t('delayWarn'), 9000); }catch(_){} setTimeout(() => { setDelay._w = 0; }, 60000); }
 }
 api.onDelay(setDelay);
 
@@ -2093,9 +2095,16 @@ async function startStream(){
     if(audio) outStream.addTrack(audio);
     const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
     rec = new MediaRecorder(outStream, { mimeType:mime, videoBitsPerSecond:window.SQ ? SQ.vbps(settings.bitrate, dim) : 5000000, audioBitsPerSecond:192000 });
-    rec.ondataavailable = async e => { if(!e.data || e.data.size <= 0) return; if(clipMode) clipChunks.push(e.data); else api.sendChunk(await e.data.arrayBuffer()); };
+    rec.ondataavailable = async e => {
+      if(!e.data || e.data.size <= 0) return;
+      if(clipMode){ clipChunks.push(e.data); return; }
+      /* v4.4: تأخير المتصفح الحقيقي (وقت الوصول - وقت التقاط المقطع) — كان غير محسوب فيظهر 0.8s والتأخير الفعلي دقيقة */
+      try{ if(typeof e.timecode === 'number' && recT0) api.sendLag(Math.max(0, (performance.now() - recT0) - e.timecode) / 1000); }catch(_){}
+      api.sendChunk(await e.data.arrayBuffer());
+    };
     clipChunks = [];
-    rec.start(clipMode ? 1000 : 250);
+    recT0 = performance.now();
+    rec.start(clipMode ? 1000 : 100);   // v4.4: مقاطع 100ms بدل 250ms
     live = true; renderGo(); $('go').disabled = false;
     if(clipMode){   // تسجيل محلي: ما في ffmpeg ولا Kick، فنشغّل العدّاد والحالة من هنا
       document.body.classList.add('live'); setStatus('clipRec'); t0 = Date.now(); renderChip();
@@ -2116,7 +2125,7 @@ async function stopClip(){
   else if(res && res.canceled){ setStatus('ready'); toast(t('clipCanceled'), 4000); }
   else { setStatus('ready'); toast('❌ ' + ((res && res.error) || '')); }
 }
-async function stopStream(){ if(clipMode){ await stopClip(); return; } await api.stopStream(); cleanup(); setStatus('stoppedMsg'); }
+async function stopStream(){ if(clipMode){ await stopClip(); return; } await api.stopStream(); cleanup(); setStatus('stoppedMsg'); try{ if(window.KChatEnd) KChatEnd(); }catch(e){} }
 
 $('go').onclick = () => { if(busy && !live) return; live ? stopStream() : startStream(); };
 
@@ -2126,7 +2135,9 @@ api.onStatus(p => {
     try{ if(window.KChatReset) KChatReset('app'); }catch(e){}
     clearInterval(tInt); tInt = setInterval(() => setTimer(fmt((Date.now() - t0) / 1000 | 0)), 500);
   } else if(p.state === 'stopped' || p.state === 'error'){
+    const wasLive = live && !clipMode;
     if(live || busy){ cleanup(); }
+    if(wasLive){ try{ if(window.KChatEnd) KChatEnd(); }catch(e){} }   // v4.4: الشات يبقى كامل بعد البث
     const m = tm(p.message);
     if(m) setStatusRaw('⚠ ' + m); else setStatus('stoppedMsg');
     if(m) toast(m, 6000);
