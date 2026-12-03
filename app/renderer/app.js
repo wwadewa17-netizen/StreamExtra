@@ -245,8 +245,8 @@ const I18N = {
 };
 Object.assign(I18N.ar, { undoDone: 'تم التراجع', redoDone: 'تمت الإعادة', undoNone: 'لا يوجد شي للتراجع عنه', redoNone: 'لا يوجد شي لإعادته' });
 Object.assign(I18N.en, { undoDone: 'Undone', redoDone: 'Redone', undoNone: 'Nothing to undo', redoNone: 'Nothing to redo' });
-Object.assign(I18N.ar, { delayWarn: '⚠️ التأخير يزيد: الجهاز ما يلحق ترميز هالدقة. نزّل الدقة (مثلاً 1080p) أو الـ Bitrate أو اختر preset أسرع.', delayL: 'التأخير', delayTip: 'تقدير تأخير المشاهد = (المتصفح + الترميز + الإرسال إلى Kick) + عمر أحدث بيانات في قائمة Kick (يُقاس كل 3 ثوانٍ بساعة سيرفر Kick ويُمرَّر متوسطه). لا يشمل مخزن مشغّل Kick عند المشاهد (يحدده Kick نفسه، عادة 1–3 ثوانٍ في وضع التأخير المنخفض).', delayApp: 'البرنامج ← Kick: ', delayEdge: 'حافة قائمة Kick: ', delayAhead: '⚠ الإخراج سبق الزمن الحقيقي' });
-Object.assign(I18N.en, { delayWarn: '⚠️ Delay is growing: this PC cannot keep up with this resolution. Lower the resolution (e.g. 1080p) or bitrate, or use a faster preset.', delayL: 'Delay', delayTip: 'Estimated viewer delay = (browser + encoding + upload to Kick) + age of the newest data in Kick\'s playlist (sampled every 3 s using Kick\'s server clock and averaged). It does not include the viewer\'s own player buffer, which Kick controls (usually 1–3 s in low-latency mode).', delayApp: 'App → Kick: ', delayEdge: 'Kick playlist edge: ', delayAhead: '⚠ Output ahead of real time' });
+Object.assign(I18N.ar, { delayWarn: '⚠️ التأخير يزيد: الجهاز ما يلحق ترميز هالدقة. نزّل الدقة (مثلاً 1080p) أو الـ Bitrate أو اختر preset أسرع.', delayL: 'التأخير', delayTip: 'تقدير تأخير المشاهد = (المتصفح + الترميز + الإرسال إلى Kick) + عمر أحدث بيانات في قائمة Kick (يُقاس كل 3 ثوانٍ بساعة سيرفر Kick ويُمرَّر متوسطه). لا يشمل مخزن مشغّل Kick عند المشاهد (يحدده Kick نفسه، عادة 1–3 ثوانٍ في وضع التأخير المنخفض).', delayApp: 'البرنامج ← Kick: ', delayEdge: 'حافة قائمة Kick: ', delayAhead: '⚠ الإخراج سبق الزمن الحقيقي', delayFps: 'الإطارات المرسلة فعلاً إلى Kick: ' });
+Object.assign(I18N.en, { delayWarn: '⚠️ Delay is growing: this PC cannot keep up with this resolution. Lower the resolution (e.g. 1080p) or bitrate, or use a faster preset.', delayL: 'Delay', delayTip: 'Estimated viewer delay = (browser + encoding + upload to Kick) + age of the newest data in Kick\'s playlist (sampled every 3 s using Kick\'s server clock and averaged). It does not include the viewer\'s own player buffer, which Kick controls (usually 1–3 s in low-latency mode).', delayApp: 'App → Kick: ', delayEdge: 'Kick playlist edge: ', delayAhead: '⚠ Output ahead of real time', delayFps: 'Frames actually sent to Kick: ' });
 let lang = LS.get('se_lang', 'ar');
 const t = (k, o) => { let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; if(o) for(const x in o) s = s.replace('{' + x + '}', o[x]); return s; };
 const MAIN_MAP = [['البث شغال أصلاً','mAlready'],['لازم تدخل رابط','mNeedKey'],['ملف ffmpeg.exe غير موجود','mNoFf'],['تعذر تشغيل ffmpeg','mFfFail'],['خطأ ffmpeg','mFfErr'],['انقطع الاتصال مع Kick','mDisc']];
@@ -514,14 +514,19 @@ function emitFrame(){
    فيبقى المتوسط 30.000 / 60.000 تماماً ويعوّض أي تأخير لحظي تلقائياً. */
 loopNext = performance.now();
 /* v5.5: كان المؤقت setTimeout وحده. في ويندوز دقته ~15.6ms فكان معدل 60fps يهبط إلى ~50 (Kick كانت تعرض 720p50). الآن حلقتان تتناوبان: requestAnimationFrame (مزامنة مع الشاشة، دقيق) + setInterval 4ms احتياطي لأن rAF يتوقف إذا كانت النافذة مخفية. الإطار يُرسم مرة واحدة فقط عند حلول موعده (loopNext مطلق بلا انجراف). */
+let previewTick = 0;
 function frameTick(tol){
   const now = performance.now();
   if(now < loopNext - tol) return;
-  try{ renderFrame(); if(outHook) outHook(); emitFrame(); }catch(e){}
+  try{
+    /* v5.6: أثناء البث بدقة أعلى من المعاينة (1080p) كان المشهد يُرسم مرتين كل إطار (معاينة 720p + خرج 1080p) = حمل معالج مضاعف يهبط معه معدل الإطارات (Kick كانت تعرض 720p48). الآن المعاينة تُحدَّث كل إطار ثانٍ فقط، أما الخرج المبثوث فيُرسم كل إطار. */
+    if(outHook && live && !trans && (previewTick++ & 1)){ frames++; outHook(); emitFrame(); }
+    else { renderFrame(); if(outHook) outHook(); emitFrame(); }
+  }catch(e){}
   loopNext += frameMs;
   if(loopNext < now - frameMs * 2) loopNext = now;   // تأخرنا كثيراً (انشغال/تجميد): نبدأ من جديد بدل إغراق بإطارات متلاحقة
 }
-(function rafLoop(){ frameTick(frameMs * 0.45); requestAnimationFrame(rafLoop); })();
+(function rafLoop(){ frameTick(frameMs * 0.45); requestAnimationFrame(rafLoop); })();   // الاستدعاء الأول قد يسبق تعريف بعض المتغيرات؛ الجسم داخل try فلا يضرّ
 setInterval(() => frameTick(1), 4);
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
@@ -532,6 +537,7 @@ function setDelay(p){
   const tip = [t('delayTip')];
   if(p && p.sec != null) tip.push(t('delayApp') + p.sec.toFixed(1) + 's' + (p.rtt != null ? ' (RTT ' + p.rtt + ' ms)' : '') + (p.lag != null ? ' · ' + p.lag.toFixed(1) + 's browser' : '') + (p.back != null ? ' · ' + p.back.toFixed(1) + 's ffmpeg' : ''));
   if(p && p.edge != null) tip.push(t('delayEdge') + p.edge.toFixed(1) + 's');
+  if(p && p.outFps != null) tip.push(t('delayFps') + p.outFps.toFixed(0) + ' fps');
   if(p && p.ahead > 1) tip.push(t('delayAhead') + ' +' + p.ahead.toFixed(1) + 's');
   $('delay').title = tip.join('\n');
   const b = $('delayV'); if(b){ b.style.color = val != null && val > 10 ? '#ff5d5d' : val != null && val > 5 ? '#ffb020' : ''; }
@@ -545,6 +551,9 @@ Object.assign(I18N.ar, {
   vLowSlow:' السبب غالباً: الجهاز أو الإنترنت ما عم يلحق (سرعة الترميز {speed}x). نزّل الدقة أو الـ Bitrate.',
   vLowKick:' البرنامج يرسل الدقة المطلوبة فعلاً، لكن Kick هي من تحدد الجودات التي تعرضها لقناتك. حسب تقارير المستخدمين قد يكون ظهور 1080p مرتبطاً بالقناة (عدد المشاهدين/التفاعل) وليس بإعدادات الترميز، وإذا كانت قناتك مستوفية الشروط تواصل مع دعم Kick. انتظر دقيقة ثم أعد الفحص.',
   vNo:'ما قدرت أتحقق من قائمة الجودة عند Kick الآن. تأكد أنك مسجّل دخول موقع Kick من الإعدادات ← Kick.',
+  hFps:'⚠️ Kick تستلم فقط {rate} إطار/ث بدل {fps}، لذلك يرى المشاهدون {h}p{rate}. {why} جرّب 720p60 أو 1080p30، أو أغلق البرامج الثقيلة، أو اختر preset أسرع.',
+  hFpsCpu:'السبب: المعالج مشغول ({cpu}%).',
+  hFpsOther:'السبب غالباً: كرت الشاشة أو المتصفح لا يلحق رسم المشهد بدقة البث.',
   hCpu:'⚠️ الجهاز ما عم يلحق ترميز {res} (المعالج {cpu}%). نزّل الدقة أو الإطارات (مثلاً 1080p30 أو 720p60) أو اختر preset أسرع. البرنامج يخفّف الإطارات تلقائياً حتى ما يكبر التأخير.',
   hNet:'⚠️ الإنترنت ما عم يلحق يرسل {want} kbps (المرسل فعلياً حوالي {kbps} kbps). نزّل الـ Bitrate إلى {sug} kbps تقريباً أو شغّل 30 إطار، وتأكد أن سرعة الرفع أعلى من الـ Bitrate بـ 30% على الأقل.'
 });
@@ -554,6 +563,9 @@ Object.assign(I18N.en, {
   vLowSlow:' Likely cause: your PC or internet cannot keep up (encode speed {speed}x). Lower the resolution or bitrate.',
   vLowKick:' The app is sending the requested resolution, but Kick decides which qualities it offers for your channel. User reports suggest 1080p availability may be tied to the channel (viewers/engagement), not to encoder settings; if your channel qualifies, contact Kick support. Wait a minute and check again.',
   vNo:'Could not check Kick\'s quality list right now. Make sure you are signed in to the Kick website in Settings > Kick.',
+  hFps:'⚠️ Kick is receiving only {rate} fps instead of {fps}, so viewers see {h}p{rate}. {why} Try 720p60 or 1080p30, close heavy programs, or use a faster preset.',
+  hFpsCpu:'Cause: the CPU is busy ({cpu}%).',
+  hFpsOther:'Likely cause: the GPU or browser cannot keep up with drawing the scene at stream resolution.',
   hCpu:'⚠️ Your PC cannot keep up with {res} (CPU {cpu}%). Lower the resolution or frame rate (e.g. 1080p30 or 720p60) or use a faster preset. The app is dropping frames automatically so the delay does not keep growing.',
   hNet:'⚠️ Your internet cannot keep up with {want} kbps (actually sent about {kbps} kbps). Lower the bitrate to about {sug} kbps or use 30 fps, and make sure your upload speed is at least 30% above the bitrate.'
 });
@@ -562,6 +574,7 @@ api.onPressure(p => { pressLvl = (p && p.level) || 0; });
 api.onHealth(p => {
   if(!live || !p) return;
   const res = (p.h || '') + 'p' + (p.fps || '');
+  if(p.kind === 'fps'){ toast(t('hFps', { rate: p.rate, fps: p.fps, h: p.h, why: t((p.cpu || 0) > 85 ? 'hFpsCpu' : 'hFpsOther', { cpu: p.cpu }) }), 16000); return; }
   toast(p.kind === 'cpu' ? t('hCpu', { res, cpu: p.cpu }) : t('hNet', { want: p.want, kbps: p.kbps, sug: p.suggest || Math.max(1500, Math.round((p.want || 6000) * 0.6 / 500) * 500) }), 14000);
 });
 api.onVerify(p => {

@@ -128,7 +128,7 @@ function ffmpegPath() {
    (2) من سيرفر Kick حتى حافة قائمة التشغيل التي يقرأها المشاهد (EXT-X-PROGRAM-DATE-TIME) كل 10 ثوانٍ: قياس مستقل من جهة Kick نفسها.
    المجموع = تقدير تأخير المشاهد (من دون مخزن المشغّل نفسه الذي تحدده Kick). */
 const SLICE_SEC = 0.05;
-const newDelay = () => ({ edge: null, edgeTimer: null, aheadN: 0, ahead: 0, liveAt: 0, first: 0, outSec: 0, rtt: null, mediaUri: null, mediaAt: 0, edgeBusy: false, skew: null, edgeEma: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
+const newDelay = () => ({ edge: null, edgeTimer: null, aheadN: 0, ahead: 0, liveAt: 0, first: 0, outSec: 0, rtt: null, outRate: 0, fpsLowN: 0, lastFpsWarn: 0, mediaUri: null, mediaAt: 0, edgeBusy: false, skew: null, edgeEma: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
 let delay = newDelay();
 let cpuPrev = null;
 function sampleCpu() {   // نسبة استخدام المعالج الكلية (0..1) — نفرّق فيها بين «الجهاز ما لحق» و«الإنترنت ما لحق»
@@ -283,7 +283,7 @@ function startDelay(url) {
     delay.over = delay.ema > 8 ? delay.over + 1 : 0;
     const edge = delay.edge != null ? delay.edge : null;
     const total = edge != null ? delay.ema + Math.max(0, edge) : null;
-    send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, total: total != null ? Math.round(total * 10) / 10 : null, edge: edge != null ? Math.round(edge * 10) / 10 : null, rtt: delay.rtt, lag: delay.lag, back: backlog, ahead, warn: delay.over >= 6 });
+    send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, total: total != null ? Math.round(total * 10) / 10 : null, edge: edge != null ? Math.round(edge * 10) / 10 : null, rtt: delay.rtt, lag: delay.lag, back: backlog, ahead, outFps: delay.outRate > 0 ? Math.round(delay.outRate * 10) / 10 : null, warn: delay.over >= 6 });
   }, 1000);
   /* v5.2: قياس مستقل من جهة Kick: عمر أحدث بيانات في قائمة التشغيل التي يقرأها المشاهد */
   const pollEdge = async () => {
@@ -310,6 +310,9 @@ function startDelay(url) {
     const level = pressSec > 1.0 ? 2 : pressSec > 0.4 ? 1 : 0;   // v5.3: يخفّف أبكر (قبل 1.8 / 0.7) كي لا يتراكم تأخير
     if (level !== delay.level) { delay.level = level; send('stream:pressure', { level }); }
     const cpu = sampleCpu(); delay.cpu = delay.cpu ? delay.cpu * 0.6 + cpu * 0.4 : cpu;
+    /* v5.6: إن كانت الإطارات المرسلة أقل من المطلوب بوضوح لمدة 20 ثانية نخبر المستخدم بالسبب (يرى المشاهد 720p48 مثلاً) */
+    { const wf = (delay.want || {}).fps; delay.fpsLowN = (warm && wf && delay.outRate > 0 && delay.outRate < wf * 0.92) ? delay.fpsLowN + 1 : 0;
+      if (delay.fpsLowN >= 20 && Date.now() - delay.lastFpsWarn > 120000) { delay.lastFpsWarn = Date.now(); const w = delay.want || {}; send('stream:health', { kind: 'fps', rate: Math.round(delay.outRate), fps: w.fps, h: w.h, cpu: Math.round(delay.cpu * 100) }); } }
     const slow = (delay.speed > 0 && delay.speed < 0.93) || pendSec > 2.5 || delay.over > 0;
     delay.slowN = slow ? delay.slowN + 1 : Math.max(0, delay.slowN - 2);
     if (delay.slowN >= 10 && Date.now() - delay.lastHealth > 60000) {
@@ -377,7 +380,7 @@ function startFfmpeg(s) {
   delay.want = { br, fps, w: vw, h: vh };
   ff.stdin.on('error', () => {});
   const meas = { inW: 0, inH: 0, outW: 0, outH: 0, codec: '', outFps: 0, fps: 0, kbps: 0, drop: 0, dup: 0, speed: 0, frames: 0, want: { w: vw, h: vh, fps, br } };
-  let hdr = '', lastStat = 0;
+  let hdr = '', lastStat = 0, rateAt = 0; const rs = [];
   const sendStats = (force) => {
     const now = Date.now(); if (!force && now - lastStat < 900) return; lastStat = now;
     send('stream:stats', { ...meas });
@@ -401,6 +404,8 @@ function startFfmpeg(s) {
     const tm = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/g; let mt, last = null;
     while ((mt = tm.exec(txt))) last = mt;
     if (last) delay.outSec = (+last[1]) * 3600 + (+last[2]) * 60 + parseFloat(last[3]);
+    /* v5.6: الإطارات المرسلة فعلاً لكل ثانية من وقت الفيديو = الرقم الذي تقيسه Kick وتعرضه بجانب الدقة (مثل 720p48). نقيسه من frame= وtime= */
+    { const nm = Date.now(); if (nm - rateAt >= 1000 && delay.outSec > 0 && meas.frames > 0) { rateAt = nm; rs.push([delay.outSec, meas.frames]); if (rs.length > 8) rs.shift(); if (rs.length >= 4) { const a = rs[0], b = rs[rs.length - 1], dt = b[0] - a[0]; if (dt > 2) { delay.outRate = (b[1] - a[1]) / dt; meas.outRate = delay.outRate; } } } }
     txt.split(/\r|\n/).filter(l => l && !/^\s*frame=/.test(l) && !/Last message repeated/i.test(l)).forEach(l => { lastLines.push(l.trim()); if (lastLines.length > 12) lastLines.shift(); });
     if (!started && /frame=\s*\d+/.test(txt)) {
       started = true; delay.liveAt = Date.now();

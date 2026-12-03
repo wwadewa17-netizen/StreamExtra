@@ -98,7 +98,7 @@
   const SQ = window.SQ = {
     dims: r => { const d = RES[parseInt(r, 10)] || RES[720]; return [d[0], d[1]]; },
     /* الفيديو يمر بمرحلتين: المتصفح (VP8) ← ffmpeg (x264 → Kick). نعطي المرحلة الأولى ضعف الـ Bitrate (وحد أدنى حسب الدقة) حتى لا تخسر الصورة جودتها قبل الترميز النهائي */
-    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 2e6 ? 18e6 : 10e6; return Math.max(floor, Math.min(32e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 3))); },   /* v5.0: مرحلة المتصفح (VP8) بثلاثة أضعاف الـ Bitrate وحد أدنى 10/18 Mbps: المسار محلي فلا يكلّف إنترنت، ويمنع خسارة الجودة قبل الترميز النهائي */
+    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, f60 = (typeof settings !== 'undefined' && +settings.fps === 60), floor = px >= 2e6 ? (f60 ? 12e6 : 18e6) : (f60 ? 8e6 : 10e6); return Math.max(floor, Math.min(32e6, Math.round((parseInt(br, 10) || 3500) * 1000 * (f60 ? 2 : 3)))); },   /* v5.6: عند 60 إطار نخفّض مرحلة VP8 المحلية (2× بدل 3×) لتخفيف المعالج حتى لا يهبط معدل الإطارات */   /* v5.0: مرحلة المتصفح (VP8) بثلاثة أضعاف الـ Bitrate وحد أدنى 10/18 Mbps: المسار محلي فلا يكلّف إنترنت، ويمنع خسارة الجودة قبل الترميز النهائي */
     last: null, onStart(i){ SQ.last = i; },
     rec: (r, f) => REC[r] && REC[r][f] || 4500,
     buildBitrate, paint, set, DEFS

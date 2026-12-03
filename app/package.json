@@ -5,10 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "5.5",
+  "version": "5.6",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 5.6",
+      "سبب أرجح لظهور 720p48 بدل 60: عند بث 1080p كان المشهد يُرسم مرتين في كل إطار (معاينة 720p + خرج 1080p) فيزيد حمل المعالج ويهبط معدل الإطارات. الآن المعاينة تُحدَّث كل إطار ثانٍ فقط والخرج المبثوث يُرسم كل إطار",
+      "مرحلة VP8 المحلية عند 60 إطار صارت 2× من الـ Bitrate بدل 3× (حد أدنى 12 Mbps لـ 1080p) لتخفيف المعالج؛ جودة الصورة النهائية تحددها مرحلة x264 إلى Kick",
+      "قياس الإطارات المرسلة فعلاً إلى Kick (وهو الرقم الذي تعرضه Kick بجانب الدقة): يظهر في تلميح عدّاد التأخير، وإذا بقي أقل من المطلوب بوضوح 20 ثانية يظهر تنبيه يشرح السبب (المعالج أم رسم المشهد) والحل. اختُبر القياس مع ffmpeg: دخل 48 إطار يُقاس 48.0",
+      "ملاحظة: رقم الدقة 1080p عند المشاهدين تقرره Kick لكل قناة؛ البرنامج يرسل 1920×1080 فعلاً",
+      "الإصدار 5.5 (السابق):",
       "الإصدار 5.5",
       "إطارات 60 أدق: مؤقّت رسم المشهد كان setTimeout وحده، ودقته في ويندوز ~15.6ms فتصل الإطارات متفاوتة (فجوات حتى 31ms). صار يعمل بـ requestAnimationFrame (مزامنة مع الشاشة) مع مؤقّت احتياطي يعمل إذا كانت النافذة مخفية. في المحاكاة: الفجوة القصوى 31ms ← 18ms والانحراف 3.9ms ← 0.6ms عند 60fps. هذا يساعد Kick على قياس 60 إطار بدل أرقام مثل 50 (كانت تعرض 720p50)، لكن إن كان الجهاز نفسه لا يلحق 60 إطار فسيبقى الرقم أقل: خفّض الدقة أو راقب المعالج",
       "ظهور رقم الدقة 1080p عند المشاهدين تقرره Kick لكل قناة ولا يمكن فرضه من الترميز، فيظهر الآن 720p مع رقم الإطارات الحقيقي",
@@ -113,6 +119,12 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 5.6",
+      "Likely cause of 720p48 instead of 60: when streaming 1080p the scene was drawn twice per frame (720p preview + 1080p output), raising CPU load and dropping the frame rate. The preview now updates every second frame and the broadcast output is drawn every frame",
+      "The local VP8 stage at 60 fps is now 2× the bitrate instead of 3× (minimum 12 Mbps for 1080p) to lighten the CPU; final picture quality is set by the x264 stage sent to Kick",
+      "Measures the frames actually sent to Kick (the number Kick shows next to the resolution): shown in the delay counter tooltip, and if it stays clearly below the target for 20 s a warning explains the cause (CPU or scene drawing) and the fix. Tested with ffmpeg: a 48 fps input measures 48.0",
+      "Note: whether viewers see the 1080p number is decided by Kick per channel; the app does send 1920×1080",
+      "Version 5.5 (previous):",
       "Version 5.5",
       "More accurate 60 fps: the scene draw timer was setTimeout alone, with ~15.6 ms resolution on Windows, so frames arrived unevenly (gaps up to 31 ms). It now runs on requestAnimationFrame (synced to the display) with a backup timer for when the window is hidden. In simulation: max gap 31 ms → 18 ms and jitter 3.9 ms → 0.6 ms at 60 fps. This helps Kick measure 60 fps instead of values like 50 (it showed 720p50), but if the PC itself cannot deliver 60 frames the number stays lower: lower the resolution or watch the CPU",
       "Whether viewers see the 1080p number is decided by Kick per channel and cannot be forced from the encoder, so it shows 720p with the real frame rate",

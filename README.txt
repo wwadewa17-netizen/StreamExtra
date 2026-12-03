@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.6
+----
+- Version 5.6. Preview drawn every 2nd frame while live at 1080p (was drawing the scene twice per frame). VP8 local stage 2x bitrate at 60 fps. Measures frames actually sent to Kick (frame=/time=), shows it in the delay tooltip and warns after 20 s if below target.
+
 v5.5
 ----
 - Version 5.5. Draw loop: requestAnimationFrame + 4 ms backup timer instead of setTimeout only (Windows ~15.6 ms timer granularity gave uneven frames; Kick showed 720p50). Simulated max gap 31->18 ms, jitter 3.9->0.6 ms at 60 fps.
