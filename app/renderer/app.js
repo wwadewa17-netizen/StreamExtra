@@ -513,13 +513,16 @@ function emitFrame(){
    (30.3 بدل 30) فيحذف إطاراً كل ~3 ثواني (وفي 60fps يكرر/يحذف كل <1 ثانية) = رعشة دورية ظاهرة. الآن الموعد التالي مطلق (loopNext += 1000/fps)
    فيبقى المتوسط 30.000 / 60.000 تماماً ويعوّض أي تأخير لحظي تلقائياً. */
 loopNext = performance.now();
-(function loop(){
-  try{ renderFrame(); if(outHook) outHook(); emitFrame(); }catch(e){}
+/* v5.5: كان المؤقت setTimeout وحده. في ويندوز دقته ~15.6ms فكان معدل 60fps يهبط إلى ~50 (Kick كانت تعرض 720p50). الآن حلقتان تتناوبان: requestAnimationFrame (مزامنة مع الشاشة، دقيق) + setInterval 4ms احتياطي لأن rAF يتوقف إذا كانت النافذة مخفية. الإطار يُرسم مرة واحدة فقط عند حلول موعده (loopNext مطلق بلا انجراف). */
+function frameTick(tol){
   const now = performance.now();
+  if(now < loopNext - tol) return;
+  try{ renderFrame(); if(outHook) outHook(); emitFrame(); }catch(e){}
   loopNext += frameMs;
   if(loopNext < now - frameMs * 2) loopNext = now;   // تأخرنا كثيراً (انشغال/تجميد): نبدأ من جديد بدل إغراق بإطارات متلاحقة
-  setTimeout(loop, Math.max(0, loopNext - now));
-})();
+}
+(function rafLoop(){ frameTick(frameMs * 0.45); requestAnimationFrame(rafLoop); })();
+setInterval(() => frameTick(1), 4);
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
 function setDelay(p){

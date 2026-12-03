@@ -5,10 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "5.4",
+  "version": "5.5",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 5.5",
+      "إطارات 60 أدق: مؤقّت رسم المشهد كان setTimeout وحده، ودقته في ويندوز ~15.6ms فتصل الإطارات متفاوتة (فجوات حتى 31ms). صار يعمل بـ requestAnimationFrame (مزامنة مع الشاشة) مع مؤقّت احتياطي يعمل إذا كانت النافذة مخفية. في المحاكاة: الفجوة القصوى 31ms ← 18ms والانحراف 3.9ms ← 0.6ms عند 60fps. هذا يساعد Kick على قياس 60 إطار بدل أرقام مثل 50 (كانت تعرض 720p50)، لكن إن كان الجهاز نفسه لا يلحق 60 إطار فسيبقى الرقم أقل: خفّض الدقة أو راقب المعالج",
+      "ظهور رقم الدقة 1080p عند المشاهدين تقرره Kick لكل قناة ولا يمكن فرضه من الترميز، فيظهر الآن 720p مع رقم الإطارات الحقيقي",
+      "الإصدار 5.4 (السابق):",
       "الإصدار 5.4",
       "تأكدنا باختبار ffmpeg أن 1080p60 يخرج فعلاً بدقة 1920×1080 و60 إطار (Level 4.2). أما ظهور خيار 1080p عند المشاهدين فتقرره Kick لكل قناة (حسب تقارير المستخدمين يرتبط بالتفاعل وعدد المشاهدين) ولا يمكن فرضه من الترميز. رسالة الفحص بعد بدء البث صارت تشرح ذلك",
       "تنبيه في إعدادات الجودة: 1080p مع 30 إطار يظهر 1080p30 فقط، لعرض 1080p60 اختر 60 إطار",
@@ -109,6 +113,10 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 5.5",
+      "More accurate 60 fps: the scene draw timer was setTimeout alone, with ~15.6 ms resolution on Windows, so frames arrived unevenly (gaps up to 31 ms). It now runs on requestAnimationFrame (synced to the display) with a backup timer for when the window is hidden. In simulation: max gap 31 ms → 18 ms and jitter 3.9 ms → 0.6 ms at 60 fps. This helps Kick measure 60 fps instead of values like 50 (it showed 720p50), but if the PC itself cannot deliver 60 frames the number stays lower: lower the resolution or watch the CPU",
+      "Whether viewers see the 1080p number is decided by Kick per channel and cannot be forced from the encoder, so it shows 720p with the real frame rate",
+      "Version 5.4 (previous):",
       "Version 5.4",
       "Verified with ffmpeg that 1080p60 really leaves as 1920×1080 at 60 fps (Level 4.2). Whether viewers get a 1080p option is decided by Kick per channel (user reports tie it to engagement/viewers) and cannot be forced from the encoder. The post-start check message now explains this",
       "Quality settings note: 1080p at 30 fps only offers 1080p30; choose 60 fps for 1080p60",

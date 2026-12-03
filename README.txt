@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.5
+----
+- Version 5.5. Draw loop: requestAnimationFrame + 4 ms backup timer instead of setTimeout only (Windows ~15.6 ms timer granularity gave uneven frames; Kick showed 720p50). Simulated max gap 31->18 ms, jitter 3.9->0.6 ms at 60 fps.
+
 v5.4
 ----
 - Version 5.4. 1080p60 verified locally (1920x1080, 60 fps, level 4.2). Kick decides per channel whether viewers get a 1080p option; the post-start check message explains it. UI note: 1080p30 only offers 1080p30.
