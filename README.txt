@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v4.9
+----
+- Version 4.9.
+- Loading screen removed (boot.js, #boot and #bootCss deleted from index.html). The app opens directly on the Home screen (body starts with class hm-open).
+- Main window: maximized BEFORE the UI loads and shown only after did-finish-load + UIScale.settle() (uiscale.js), so there is no studio flash and no size jump after opening. 5 s safety timer.
+- Home screen CSS is fluid (clamp / vmin) for all screen sizes.
+
 v4.8
 ----
 - Version 4.8.

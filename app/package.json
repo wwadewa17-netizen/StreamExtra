@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.8",
+  "version": "4.9",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 4.9",
+      "حذف شاشة التحميل: يفتح البرنامج مباشرة على الشاشة الرئيسية (المربعات الثلاثة) بدون انتظار",
+      "لا تظهر واجهة البث قبل الشاشة الرئيسية بعد الآن، وتظهر النافذة جاهزة من أول لحظة",
+      "حجم الواجهة يُضبط قبل ظهور النافذة فلا يتغير الحجم بعد الفتح، ومناسب لكل الشاشات (عريضة، صغيرة، عامودية، 2K و4K)",
+      "الإصدار 4.8 (السابق):",
       "الإصدار 4.8",
       "إصلاح جذري لصوت التطبيقات: قائمة «التطبيقات والمواقع المفتوحة» كانت لا ترى أي تطبيق (كروم، يوتيوب...) بسبب خطأ في الاتصال بواجهة صوت ويندوز، فتظهر «لا يوجد تطبيق له صوت». الآن يظهر «Google Chrome» كتطبيق واحد بكل تبويباته (يوتيوب وغيره) مع اسم الصفحة التي تشغّل الصوت",
       "تحكم بمستوى كل تطبيق في البث: منزلق 0–100 لما يسمعه المشاهدون فقط، أيقونة البث لكتمه عن البث وأنت تسمعه عادي، وأيقونة السماعة لكتمه عندك في ويندوز. المؤشر يعرض المستوى الذي يصل للبث فعلاً، وزر «إرجاع الكل للبث»",
@@ -71,6 +76,11 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 4.9",
+      "Loading screen removed: the app opens straight on the Home screen (the three tiles) with no waiting",
+      "The studio no longer flashes before the Home screen, and the window appears ready from the first moment",
+      "The interface size is set before the window is shown, so nothing resizes after opening; fits every screen (wide, small, portrait, 2K and 4K)",
+      "Version 4.8 (previous):",
       "Version 4.8",
       "Root fix for app audio: the “Open apps & sites” list never saw any app (Chrome, YouTube...) because of a bug in the connection to the Windows audio API, so it kept saying “No app has audio”. Now “Google Chrome” appears as one app with all its tabs (YouTube and the rest), with the title of the page that is playing",
       "Per-app level on the stream: a 0–100 slider for what viewers hear only, a broadcast icon to mute it on the stream while you still hear it, and a speaker icon to mute it for you in Windows. The meter shows the level that actually reaches the stream, plus a “Put everything back on stream” button",

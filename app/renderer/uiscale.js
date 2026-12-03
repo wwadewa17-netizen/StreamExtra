@@ -68,6 +68,8 @@
   }
   buildCard();
   apply();
-  setTimeout(apply, 400); setTimeout(apply, 1500);                            // بعد أن يتكبّر الإطار (maximize) عند الفتح
-  window.UIScale = { get: () => cur, apply: soon };
+  setTimeout(apply, 400);                            // بعد أن يتكبّر الإطار (maximize) عند الفتح
+  /* يضبط الحجم فوراً (بدون انتظار) ثم يعيد الحساب مرة بعد استقرار حجم النافذة — يستدعيه main.js قبل إظهار النافذة */
+  function settle() { return new Promise(res => { try { apply(); } catch (e) {} setTimeout(() => { try { apply(); } catch (e) {} res(cur); }, 90); }); }
+  window.UIScale = { get: () => cur, apply: soon, settle };
 })();

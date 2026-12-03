@@ -2408,6 +2408,16 @@ body.hm-open #homeOv{display:flex;animation:hmIn .25s ease}
 .hm-pill{position:absolute;top:12px;inset-inline-end:12px;font-style:normal;padding:3px 11px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--g2);border:1px solid var(--line)}
 #homeBtn i{display:inline-grid;place-items:center}
 #homeBtn svg{fill:none;stroke:currentColor;stroke-width:2}
+/* v4.9: الشاشة الرئيسية تتكيّف مع كل الأحجام (شاشات عريضة/صغيرة/عامودية) */
+#homeOv{padding:clamp(12px,3vmin,32px)}
+.hm-wrap{margin:auto}
+.hm-wrap h1{font-size:clamp(20px,3.4vmin,32px)}
+.hm-wrap p{font-size:clamp(13px,1.9vmin,16px);margin-bottom:clamp(16px,4vmin,34px)}
+.hm-brand{margin-bottom:clamp(12px,3vmin,24px)}
+.hm-grid{gap:clamp(10px,2vmin,20px)}
+.hm-card{min-height:clamp(170px,30vmin,260px);padding:clamp(16px,3vmin,28px) 18px}
+@media (max-width:980px) and (min-width:761px){.hm-card small{font-size:12.5px}}
+@media (max-height:620px) and (min-width:761px){.hm-card{min-height:150px}.hm-ic{width:54px;height:54px}.hm-card small{display:none}}
 /* وضع تصوير مقطع: لا Kick ولا اختيار منصة ولا تنبيهات */
 body.mode-clip #cpPlat,body.mode-clip #cpAlerts{display:none!important}
 

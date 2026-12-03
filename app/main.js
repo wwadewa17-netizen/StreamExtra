@@ -2493,7 +2493,14 @@ function createWindow() {
     attachPopupRules(wc);
     wc.on('will-navigate', (e, url) => { if (!hostOk(url, LOGIN_HOST)) e.preventDefault(); });
   });
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  /* v4.9: تكبير النافذة قبل تحميل الواجهة، وعدم إظهارها إلا بعد ضبط حجم الواجهة وظهور الشاشة الرئيسية — فلا قفزة بالحجم ولا وميض */
+  try { win.maximize(); } catch (e) {}
+  let shown = false;
+  const showWin = () => { if (shown || !win || win.isDestroyed()) return; shown = true; try { win.maximize(); } catch (e) {} win.show(); };
+  win.webContents.once('did-finish-load', () => {
+    win.webContents.executeJavaScript('(async()=>{try{if(window.UIScale&&UIScale.settle)await UIScale.settle()}catch(e){}return 1})()', true).catch(() => {}).then(() => setTimeout(showWin, 60));
+  });
+  setTimeout(showWin, 5000);                                   // سقف أمان
   win.on('closed', () => app.quit());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: firstRunQuery() });
 }
