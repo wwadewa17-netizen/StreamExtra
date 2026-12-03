@@ -5,10 +5,12 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "5.8",
+  "version": "5.9",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 5.9",
+      "تنبيه المتابعة صار فورياً: البرنامج يفحص منصة Kick كل ثانية بحثاً عن متابع جديد، ويعرض اسم حسابه في التنبيه بدل كلمة «متابع جديد» (التأخير الكبير كان بسبب انتظار فحص الأسماء كل 45 ثانية)",
       "الإصدار 5.8",
       "إصلاح ظهور تنبيه المتابعة للمشاهدين: كان المتابع الذي يصل أولاً من قائمة النشاط يُسجَّل بصمت فيُعتبر حدث المتابعة اللحظي بعده مكرراً ولا يظهر تنبيهه. الآن يظهر التنبيه في البث في الحالتين، ومن غير انتظار طويل (9 ثوانٍ كحد أقصى للمتابع بلا اسم). كما لم يعد المتابعون بلا اسم يحجبون بعضهم",
       "زر جديد «تجربة على البث» يعرض التنبيه للمشاهدين فعلاً (للتأكد أنه يظهر عندهم)، بينما «تجربة (عندي فقط)» تبقى خاصة بك",
@@ -136,6 +138,8 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 5.9",
+      "Follow alert is now near-instant: the app checks Kick every second for a new follower and shows the account name in the alert instead of the generic \"New follower\" text (the long delay came from waiting for a 45-second name check)",
       "Version 5.8",
       "Fixed the follow alert not reaching viewers: a follower that first arrived silently from the activity list made the later live follow event look like a duplicate, so no alert was shown. The alert now shows in the stream in both cases, without a long wait (9 s max for a follower with no name yet). Nameless followers no longer block each other",
       "New \"Test on stream\" button really shows the alert to viewers (to confirm it appears for them), while \"Test (me only)\" stays private",

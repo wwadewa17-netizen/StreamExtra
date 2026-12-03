@@ -188,14 +188,16 @@
   /* آخر وقت وصل فيه متابع جديد (للاحتياط لو زاد العدد بدون أي حدث) */
   const FA = { t: 0 };
     function askNames() {
-    [1200, 4000, 8000, 16000, 30000].forEach(ms => setTimeout(() => {
+    [400, 1500, 3500, 8000, 16000, 30000].forEach(ms => setTimeout(() => {
       if (act.some(a => a.type === 'follow' && !a.user && !a.demo && Date.now() - a.ts < 150000)) probe('activity');
     }, ms));
   }
   /* v5.7/5.8: تنبيه المتابعة داخل البث. حدث حقيقي حديث فقط (آخر دقيقتين)؛ أحداث التجربة تظهر في المعاينة فقط. بلا اسم: ننتظر وصول الاسم ثم نعرض «متابع جديد» كاحتياط */
+  let FQUIET = false;   // v5.9: القراءة الأولى للمتابعين القدامى تُسجَّل بصمت (بدون تنبيه)
   function alertFollow(a) {
     try {
       if (!window.SEAlerts || !a || a.type !== 'follow' || a.alerted) return;
+      if (FQUIET) { a.alerted = 1; return; }
       if (Date.now() - (a.ts || 0) > 120000) return;
       if (!a.user && !a.demo) return;
       a.alerted = 1; SEAlerts.fire(a.user, { test: !!a.demo });
@@ -229,7 +231,7 @@
     save(); paintAct();
     if (it.type === 'follow') {
       if (it.user || it.demo) alertFollow(it);
-      else setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 9000);
+      else setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 6000);
     }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
@@ -429,6 +431,7 @@
       const r = normItem(it, i); if (!r) return;
       if (r.kind === 'act') {
         if (r.v.type === 'follow' && r.v.user && enrichFollow(r.v.user, r.v.ts)) return;   // v2.5: ربط الاسم بمتابع وصل بلا اسم
+        if (r.approx && r.v.type === 'follow' && r.v.user && act.some(a => a.type === 'follow' && String(a.user || '').toLowerCase() === r.v.user.toLowerCase())) return;   // v5.9: عنصر بلا توقيت وهذا المتابع معروف → لا نعيد تنبيهه
         if (!dupAct(r.v)) { act.push(r.v); ca = true; if (r.v.type === 'follow' && r.v.user && Date.now() - (r.v.ts || 0) < 90000) alertFollow(r.v); }   // v5.8: متابع جديد وصل من قائمة النشاط → تنبيه البث
       }
       else if (!dupMod(r.v)) { mod.push(r.v); cm = true; }
@@ -446,6 +449,30 @@
     try { const r = await api.kickDashProbe({ slug, kind }); if (r && r.ok) { ingest(r.data, kind); noteLogin(false); } else if (r && r.code === 'webLogin') noteLogin(true); }
     catch (e) {} finally { probing[kind] = false; }
   }
+  /* v5.9: مراقب المتابعين — يفحص Kick كل ثانية (بدل كل 45 ثانية) ويعرض اسم حساب المتابع في التنبيه.
+     أول قراءة تُسجَّل بصمت (المتابعون القدامى)، وبعدها أي متابع جديد يطلع تنبيهه فوراً باسمه. */
+  const FW = { slug: '', base: false, t: null };
+  function followWatchTick() {
+    clearTimeout(FW.t);
+    const st = X.ctx && X.ctx.stats && X.ctx.stats(); const slug = ((st && st.slug) || lastSlug || '').toLowerCase();
+    const next = ms => { FW.t = setTimeout(followWatchTick, ms); };
+    if (!slug || DM.on || !linkedNow()) { next(2000); return; }
+    if (FW.slug !== slug) { FW.slug = slug; FW.base = false; }
+    const first = !FW.base;
+    (async () => {
+      if (probing.follow) return;
+      probing.follow = true;
+      try {
+        const r = await api.kickDashProbe({ slug, kind: 'follow' });
+        if (r && r.ok) {
+          if (first) { FQUIET = true; try { ingest(r.data, 'follow'); } finally { FQUIET = false; } FW.base = true; }
+          else ingest(r.data, 'follow');
+          noteLogin(false);
+        } else if (r && r.code === 'webLogin') noteLogin(true);
+      } catch (e) {} finally { probing.follow = false; }
+    })().then(() => next(st && st.live === false ? 4000 : 1000), () => next(2000));
+  }
+  setTimeout(followWatchTick, 1500);
   let curTab = 'chat', tabT = null;
   X.tab = function (tb) {
     curTab = tb; clearInterval(tabT); tabT = null;
@@ -766,7 +793,8 @@
       /* احتياط: لو زاد عدد المتابعين ولم يصل أي حدث (WebSocket مقطوع) نعرض الأليرت بعد 12 ثانية بدون اسم */
       if (!DM.on && prev != null && st.followers > prev && st.followers - prev <= 5) {
         const n = st.followers, t0 = Date.now();
-        setTimeout(() => { if (FA.t < t0) addAct({ type: 'follow', user: '', key: 'fn:' + n }); }, 6000);
+        probe('follow');   // v5.9: زاد العدد → اجلب اسم المتابع فوراً
+        setTimeout(() => { if (FA.t < t0) addAct({ type: 'follow', user: '', key: 'fn:' + n }); }, 4000);
       }
     }
     paintSession(); paintChannel(); paintModNeed();

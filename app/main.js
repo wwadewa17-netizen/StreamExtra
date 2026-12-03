@@ -2321,7 +2321,7 @@ ipcMain.handle('kick:dashProbe', async (_e, req) => {
     const cached = (kick.web && kick.web[slug]) || {}; const room = cached.chatroomId || kick.chatroomManual || 0, cid = cached.channelId || 0;
     const K = 'https://kick.com'; const v2 = K + '/api/v2/channels/' + slug, v1i = K + '/api/internal/v1/channels/' + slug;
     let calls = [];
-    if (kind === 'activity') {
+    if (kind === 'activity' || kind === 'follow') {   // v5.9: 'follow' = نفس مسارات النشاط لكن بذاكرة مستقلة (يُفحص كل ثانية)
       calls = [{ m: 'GET', u: v1i + '/events' }, { m: 'GET', u: K + '/api/v2/channels/feed-activities' }, { m: 'GET', u: v2 + '/feed-activities' }, { m: 'GET', u: v2 + '/subscribers/last' }]
         .concat(room ? [{ m: 'GET', u: K + '/api/internal/v1/chatrooms/' + room + '/events' }] : []);
     } else if (kind === 'mod') {

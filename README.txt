@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.9
+----
+- Version 5.9. Follow alert is near-instant: the app now checks Kick every second for a new follower and shows the follower's account name in the alert (instead of "New follower"). Version bumped to 5.9.
+
 v5.8
 ----
 - Version 5.8. Follow alert fixed for viewers (silent activity-list follows no longer swallow the live event; nameless followers no longer block each other; faster fallback). New "Test on stream" button. New package 3 "From scratch" (background / image / border / glow / icon / 3 text layers / starting presets). Sounds: 8 built-in + upload your own (mp3/wav/ogg), plays into the stream. Decoration removed; names use 2 fonts (Arabic names / English names). Coming soon: Edit & Montage studio (disabled preview inside the Alerts panel).
