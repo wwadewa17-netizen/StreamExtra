@@ -49,6 +49,13 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.0
+----
+- Version 5.0.
+- Startup: <html> gets class "pre" in the head; style.css hides everything except #homeOv while it is set; an inline script after uiscale.js re-applies i18n, builds Home and removes "pre" (4 s safety timer). Fixes the studio (with raw keys like gdBtnApp / platPick) flashing before the Home screen.
+- Quality: x264 default preset faster; REC bitrates 720p30 6000, 720p60 8000, 1080p 8000; extra x264 params (ref, weightp, deblock=-1:-1); browser VP8 stage = 3x bitrate (min 10 Mbps @720p, 18 Mbps @1080p, max 32). One-time settings migration (q50.flag): old veryfast/superfast/ultrafast -> faster, low bitrates raised.
+- Latency: MediaRecorder slices 50 ms (SLICE_SEC 0.05), -bufsize = 0.6 x bitrate in low-latency mode, -thread_type slice for the VP8 decoder.
+
 v4.9
 ----
 - Version 4.9.

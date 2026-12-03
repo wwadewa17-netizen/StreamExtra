@@ -12,11 +12,11 @@
   /* v4.5: حدود Kick (1080p60 وأقصى 8000 kbps). 2K و4K محذوفة لأن Kick ترفضها/تخنقها فيكبر التأخير ولا تزيد الجودة */
   const UI_RES = [720, 1080];
   const LADDER = [1500, 2500, 3500, 4500, 6000, 8000];
-  const REC = { 720: { 30: 4500, 60: 6000 }, 1080: { 30: 6000, 60: 8000 } };
+  const REC = { 720: { 30: 6000, 60: 8000 }, 1080: { 30: 8000, 60: 8000 } };   /* v5.0: بتات أعلى = صورة أنظف (أقصى ما تقبله Kick) */
   const ENC = ['ultrafast', 'superfast', 'veryfast', 'faster'];
   const PRESETS = [
-    { k: 'light',    res: 720,  fps: 30, enc: 'veryfast',  ic: 'zap' },
-    { k: 'balanced', res: 1080, fps: 30, enc: 'veryfast',  ic: 'check' },
+    { k: 'light',    res: 720,  fps: 30, enc: 'faster',    ic: 'zap' },
+    { k: 'balanced', res: 1080, fps: 30, enc: 'faster',    ic: 'check' },
     { k: 'pro',      res: 1080, fps: 60, enc: 'superfast', ic: 'star' },
     { k: 'smooth',   res: 720,  fps: 60, enc: 'veryfast',  ic: 'spark' }
   ];
@@ -82,7 +82,7 @@
     sqNoteUp: 'The scene is truly rendered at the stream resolution ({w}×{h}) — text and shapes are sharp, and the camera/screen are captured at that resolution when your device supports it. Low-resolution images/videos keep their own detail. After you go live, see the real measurements in "Review & measure".'
   });
 
-  const DEFS = { bitrate: 6000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };
+  const DEFS = { bitrate: 8000, res: 1080, fps: 30, enc: 'faster', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };
   const ABR = [96, 128, 160, 192, 256], KF = [1, 2, 3, 4];
   const $r = () => (parseInt($('resSel').value, 10) === 1080 ? 1080 : 720);
   const $f = () => parseInt($('fpsSel').value, 10) === 60 ? 60 : 30;
@@ -92,7 +92,7 @@
   const SQ = window.SQ = {
     dims: r => { const d = RES[parseInt(r, 10)] || RES[720]; return [d[0], d[1]]; },
     /* الفيديو يمر بمرحلتين: المتصفح (VP8) ← ffmpeg (x264 → Kick). نعطي المرحلة الأولى ضعف الـ Bitrate (وحد أدنى حسب الدقة) حتى لا تخسر الصورة جودتها قبل الترميز النهائي */
-    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 2e6 ? 12e6 : 7e6; return Math.max(floor, Math.min(20e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 2))); },   /* v4.6: مرحلة المتصفح بضعف الـ Bitrate (وحد أدنى 7/12 Mbps) حتى لا تخسر الصورة تفاصيلها قبل ترميز x264 النهائي */
+    vbps: (br, dim) => { const px = dim ? dim[0] * dim[1] : 921600, floor = px >= 2e6 ? 18e6 : 10e6; return Math.max(floor, Math.min(32e6, Math.round((parseInt(br, 10) || 3500) * 1000 * 3))); },   /* v5.0: مرحلة المتصفح (VP8) بثلاثة أضعاف الـ Bitrate وحد أدنى 10/18 Mbps: المسار محلي فلا يكلّف إنترنت، ويمنع خسارة الجودة قبل الترميز النهائي */
     last: null, onStart(i){ SQ.last = i; },
     rec: (r, f) => REC[r] && REC[r][f] || 4500,
     buildBitrate, paint, set, DEFS

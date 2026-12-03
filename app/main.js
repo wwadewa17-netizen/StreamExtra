@@ -42,7 +42,7 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 6000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'faster', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
 
 /* v4.5: حدود Kick الفعلية (AWS IVS): أقصى 1080p و60 إطار و8000 kbps. أي شي فوق هذا يخلّي Kick يرفض/يخنق البث فيتراكم التأخير ولا تزيد الجودة */
 const KICK_LIMITS = { res: 1080, fps: 60, kbps: 8000 };
@@ -63,6 +63,15 @@ function loadSettings() {
   if (!fs.existsSync(flag)) {
     if (over) { s.res = 1080; s.fps = 30; s.bitrate = 6000; s.enc = 'veryfast'; }
     try { fs.writeFileSync(flag, '1'); } catch (e) {}
+  }
+  /* v5.0: ترحيل مرة واحدة إلى إعدادات الجودة الجديدة (ترميز أفضل + 8000 kbps لـ 1080p) */
+  const flag50 = path.join(dataDir, 'q50.flag');
+  if (!fs.existsSync(flag50)) {
+    if (s.enc === 'veryfast' || s.enc === 'superfast' || s.enc === 'ultrafast') s.enc = 'faster';
+    if ((parseInt(s.res, 10) || 1080) >= 1080 && (parseInt(s.bitrate, 10) || 0) < 8000) s.bitrate = 8000;
+    else if ((parseInt(s.bitrate, 10) || 0) < 6000) s.bitrate = 6000;
+    try { fs.writeFileSync(flag50, '1'); } catch (e) {}
+    r.restored = true;
   }
   const c = clampKick(s);
   const changed = c.res !== s.res || c.fps !== s.fps || c.bitrate !== s.bitrate;
@@ -89,7 +98,7 @@ function ffmpegPath() {
 /* ---------- قياس تأخير البث (من البرنامج حتى سيرفر Kick) ----------
    التأخير = نصف ثانية تقريباً لتجميع المقاطع + تراكم ffmpeg (الوقت الحقيقي - وقت الفيديو الخارج) + زمن الاتصال بسيرفر Kick (RTT).
    ما يشمل مشغّل Kick عند المشاهد (يختلف حسب وضع Kick: منخفض التأخير أو عادي). */
-const SLICE_SEC = 0.1;
+const SLICE_SEC = 0.05;
 const newDelay = () => ({ first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
 let delay = newDelay();
 let cpuPrev = null;
@@ -244,7 +253,7 @@ function startFfmpeg(s) {
   const [vw, vh] = SQ_DIM[res];
   const br = Math.min(40000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
   const fps = parseInt(s.fps, 10) === 60 ? 60 : 30;
-  const enc = ['ultrafast', 'superfast', 'veryfast', 'faster'].includes(s.enc) ? s.enc : 'veryfast';
+  const enc = ['ultrafast', 'superfast', 'veryfast', 'faster'].includes(s.enc) ? s.enc : 'faster';
   const abr = [96, 128, 160, 192, 256].includes(parseInt(s.abr, 10)) ? parseInt(s.abr, 10) : 128;
   const ach = parseInt(s.ach, 10) === 1 ? 1 : 2;
   const kf = Math.min(4, Math.max(1, parseInt(s.kf, 10) || 2));
@@ -253,13 +262,14 @@ function startFfmpeg(s) {
 
   const gop = fps * kf;
   const x264Params = [
-    'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0',
+    'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0', 'ref=' + (lowLat ? 2 : 3), 'weightp=' + (lowLat ? 1 : 2), 'deblock=-1:-1', 'sliced-threads=' + (lowLat ? 1 : 0),
     ...(cbr ? ['nal-hrd=cbr', 'force-cfr=1'] : []),
     ...(lowLat ? ['bframes=0', 'rc-lookahead=0', 'sync-lookahead=0', 'aq-mode=2'] : ['bframes=2', 'b-adapt=1', 'rc-lookahead=20', 'aq-mode=2'])
   ].join(':');
   const args = [
     '-hide_banner', '-loglevel', 'info',
-    '-fflags', '+genpts', '-flags', 'low_delay',   // v4.5: حذفنا nobuffer: مع WebM/VP8 كان يخرّب فك الترميز (إطارات تالفة/ساقطة) فتنزل الجودة
+    '-fflags', '+genpts', '-flags', 'low_delay', '-thread_type', 'slice',   // v5.0: فك VP8 بدون تأخير الخيوط (frame threading)
+      // v4.5: حذفنا nobuffer: مع WebM/VP8 كان يخرّب فك الترميز (إطارات تالفة/ساقطة) فتنزل الجودة
     '-probesize', '500000', '-analyzeduration', '500000',   // v4.4: ما ينتظر تحليل طويل ولا يخزّن مقدماً
     '-thread_queue_size', '512',
     '-i', 'pipe:0',
@@ -267,7 +277,8 @@ function startFfmpeg(s) {
     '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
     '-pix_fmt', 'yuv420p', '-r', String(fps), '-g', String(fps * kf), '-keyint_min', String(fps * kf), '-sc_threshold', '0',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (cbr ? br : br * 2) + 'k',
+    '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (lowLat ? Math.round(br * 0.6) : (cbr ? br : br * 2)) + 'k',   // v5.0: مخزن VBV أصغر في وضع التأخير المنخفض = أقل تأخير مع بقاء CBR مقبولاً عند Kick
+    
     ...(cbr ? ['-minrate', br + 'k'] : []),
     /* v4.6: نفس منطق OBS: CBR حقيقي (nal-hrd) + إطار مفتاحي ثابت كل kf ثانية + بدون كشف مشاهد. وضع التأخير المنخفض: بدون B-frames ولا lookahead. وضع الجودة: B-frames=2 و lookahead قصير (20 إطار) */
     '-x264-params', x264Params,

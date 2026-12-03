@@ -1945,7 +1945,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ================= Settings & language ================= */
-let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:6000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:2, ll:1, abr:160, ach:2 };
+let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:8000, res:1080, fps:30, enc:'faster', rc:'cbr', kf:2, ll:1, abr:160, ach:2 };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }
@@ -2240,7 +2240,7 @@ async function startStream(){
     };
     clipChunks = [];
     recT0 = performance.now();
-    rec.start(clipMode ? 1000 : 100);   // v4.4: مقاطع 100ms بدل 250ms
+    rec.start(clipMode ? 1000 : 50);   // v5.0: مقاطع 50ms
     live = true; renderGo(); $('go').disabled = false;
     if(clipMode){   // تسجيل محلي: ما في ffmpeg ولا Kick، فنشغّل العدّاد والحالة من هنا
       document.body.classList.add('live'); setStatus('clipRec'); t0 = Date.now(); renderChip();

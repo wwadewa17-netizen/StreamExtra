@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "4.9",
+  "version": "5.0",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 5.0",
+      "جودة بث أعلى: ترميز أفضل افتراضياً (faster بدل veryfast) و8000 kbps لدقة 1080p، ومرحلة المتصفح (VP8) بثلاثة أضعاف الـ Bitrate كي لا تفقد الصورة تفاصيلها قبل الترميز النهائي",
+      "تأخير أقل: مقاطع 50ms بدل 100ms، مخزن VBV أصغر في وضع التأخير المنخفض، وفك ترميز الإدخال بدون تأخير الخيوط",
+      "لا تظهر واجهة البث قبل الشاشة الرئيسية إطلاقاً: يفتح البرنامج مباشرة على المربعات الثلاثة",
+      "الإصدار 4.9 (السابق):",
       "الإصدار 4.9",
       "حذف شاشة التحميل: يفتح البرنامج مباشرة على الشاشة الرئيسية (المربعات الثلاثة) بدون انتظار",
       "لا تظهر واجهة البث قبل الشاشة الرئيسية بعد الآن، وتظهر النافذة جاهزة من أول لحظة",
@@ -76,6 +81,11 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 5.0",
+      "Higher stream quality: better encoder preset by default (faster instead of veryfast) and 8000 kbps for 1080p; the browser (VP8) stage now gets 3x the bitrate so the picture keeps its detail before the final encode",
+      "Lower delay: 50 ms chunks instead of 100 ms, a smaller VBV buffer in low-latency mode, and input decoding without frame-thread delay",
+      "The studio never shows before the Home screen: the app opens straight on the three tiles",
+      "Version 4.9 (previous):",
       "Version 4.9",
       "Loading screen removed: the app opens straight on the Home screen (the three tiles) with no waiting",
       "The studio no longer flashes before the Home screen, and the window appears ready from the first moment",
