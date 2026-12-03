@@ -191,6 +191,15 @@
       if (act.some(a => a.type === 'follow' && !a.user && !a.demo && Date.now() - a.ts < 150000)) probe('activity');
     }, ms));
   }
+  /* v5.7: تنبيه المتابعة داخل البث. حدث حقيقي حديث فقط (آخر دقيقتين)؛ أحداث التجربة تظهر في المعاينة فقط. بلا اسم: ننتظر وصول الاسم ثم نعرض «متابع جديد» كاحتياط */
+  function alertFollow(a) {
+    try {
+      if (!window.SEAlerts || !a || a.type !== 'follow' || a.alerted) return;
+      if (Date.now() - (a.ts || 0) > 120000) return;
+      if (!a.user && !a.demo) return;
+      a.alerted = 1; SEAlerts.fire(a.user, { test: !!a.demo });
+    } catch (e) {}
+  }
   function enrichFollow(user, ts) {                          // يربط اسماً حقيقياً بأقرب متابع بلا اسم (خلال 5 دقائق)
     const u = String(user || '').toLowerCase(); if (!u) return false;
     if (act.some(a => a.type === 'follow' && String(a.user || '').toLowerCase() === u)) return false;
@@ -198,6 +207,7 @@
     act.forEach(a => { if (a.type === 'follow' && !a.user && !a.demo) { const d = Math.abs((a.ts || 0) - (ts || Date.now())); if (d < 300000 && (!best || d < best.d)) best = { a, d }; } });
     if (!best) return false;
     best.a.user = user; fresh.add(best.a.ts + '|follow|' + user);
+    alertFollow(best.a);   // v5.7: وصل اسم المتابع الحقيقي → تنبيه البث
     save(); paintAct(); return true;
   }
   function addAct(o) {
@@ -212,6 +222,10 @@
     act.unshift(it); fresh.add(it.ts + '|' + it.type + '|' + it.user);
     if (act.length > LIM) act.length = LIM;
     save(); paintAct();
+    if (it.type === 'follow') {
+      if (it.user || it.demo) alertFollow(it);
+      else setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 25000);
+    }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
   function actText(a) {

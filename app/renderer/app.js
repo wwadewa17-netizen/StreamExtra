@@ -458,6 +458,8 @@ function drawSceneBody(count){
     }catch(e){}
     ctx.restore();
   }
+  /* v5.7: تنبيه المتابعة فوق كل العناصر (يظهر في المعاينة وفي البث). التجربة تظهر في المعاينة فقط */
+  if(window.SEAlerts){ ctx.save(); ctx.globalAlpha = 1; try{ SEAlerts.draw(ctx, count && !outStream); }catch(e){} ctx.restore(); }
 }
 function blit(src, sw, sh, it, fit){
   if(fit === 'stretch'){ ctx.drawImage(src, it.x, it.y, it.w, it.h); return; }

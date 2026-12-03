@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.7
+----
+- Version 5.7. New follower Alerts: the Alerts button opens a full panel (test box, 2 packages, welcome text, follower name from the real account, fonts incl. decorative Arabic, colors, animation, sound, drag-to-position). Alert is drawn into the stream canvas; tests never reach viewers.
+
 v5.6
 ----
 - Version 5.6. Preview drawn every 2nd frame while live at 1080p (was drawing the scene twice per frame). VP8 local stage 2x bitrate at 60 fps. Measures frames actually sent to Kick (frame=/time=), shows it in the delay tooltip and warns after 20 s if below target.
