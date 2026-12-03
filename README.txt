@@ -49,6 +49,22 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.2
+----
+- Version 5.2.
+- ROOT CAUSE of the "minutes of delay on Kick while the app says 0.3 s" (reproduced with real ffmpeg, see below):
+  the output ran with -r N -fps_mode cfr. Whenever the input had a gap (browser freeze, CPU spike, window behind a game, frame shedding) ffmpeg filled the gap with DUPLICATED frames and pushed them to Kick in one burst, faster than real time.
+  Viewers must play those seconds back, so they stay behind by the same amount for the rest of the stream, and every new stall adds more. The old counter hid it: backlog = max(0, real time - output time) clipped the negative side, which is exactly the "output ran ahead of real time" case.
+  Test: 640x360 test stream with a 6 s gap in the middle. cfr -> 6 s of duplicated frames arrive in ~1 s (media time jumps 9.9 -> 16.9 within one second). vfr -> the gap stays a gap (542 frames instead of 722), nothing is burst.
+- New pipeline (app\ffargs.js, used by main.js): -fps_mode vfr -enc_time_base 1/90000; keyframe every kf REAL seconds with -force_key_frames expr:if(isnan(prev_forced_t),gte(t,0),gte(t,prev_forced_t+kf)) (counting frames is wrong when frames are shed; the plain gte(t,prev_forced_t+N) form never fires because prev_forced_t starts as NaN);
+  x264: keyint = 2 x gop as a safety cap only, fps=<30|60>/1 declares the nominal rate to Kick (VUI + FLV metadata), force-cfr removed (it re-generates timestamps and would desync audio/video when frames are shed). Verified: keyframes exactly every 2.0 s, also right after a gap and while only 15 fps are delivered with the 60 fps setting.
+- Frame shedding (renderer\app.js) now really lowers the CPU load: before, cfr made ffmpeg re-create the shed frames.
+- Bug found in 5.1 and fixed: "Higher quality" mode (B-frames) failed with "Error muxing a packet: Invalid argument" because of -max_interleave_delta 500000. It is now added only in the low-latency mode. All combinations of resolution/fps/encoder/rc/kf/latency/audio were run against real ffmpeg.
+- Delay counter rebuilt (main.js startDelay): signed drift (behind / ahead of real time); every 10 s (after the first 20 s) the viewer playlist is read (playback_url -> best variant) and the age of the newest data (EXT-X-PROGRAM-DATE-TIME + EXTINF) is added, so the number is an ESTIMATE of the viewer delay ("≈"). If Kick gives no usable date tag the app shows only app -> Kick delay, never a made-up number. Hover the counter for the breakdown.
+- build.ps1 now also copies ffargs.js and audiocap.ps1 into the local portable build.
+- Not changed: Kick limits (1080p60, 8000 kbps), browser VP8 stage, scene sound, per-app audio. Viewer-side buffer is still decided by Kick's player: keep Kick's low-latency mode ON and keyframe 2 s.
+- Not verified here: a real Kick stream (no network / no Windows in the build environment). Please test 1080p60 once with the Pro preset and read the delay tooltip.
+
 v5.1
 ----
 - Version 5.1.

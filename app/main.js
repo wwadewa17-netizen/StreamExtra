@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawn } = require('child_process');
 const tcp = require('net');
+const { buildFfmpegArgs } = require('./ffargs');
 
 // البيانات تتحفظ في AppData ثابت - ما بتتأثر بتغيير نسخة البرنامج
 app.setName('StreamExtra');
@@ -108,11 +109,15 @@ function ffmpegPath() {
   return path.join(process.resourcesPath, 'ffmpeg.exe');
 }
 
-/* ---------- قياس تأخير البث (من البرنامج حتى سيرفر Kick) ----------
-   التأخير = نصف ثانية تقريباً لتجميع المقاطع + تراكم ffmpeg (الوقت الحقيقي - وقت الفيديو الخارج) + زمن الاتصال بسيرفر Kick (RTT).
-   ما يشمل مشغّل Kick عند المشاهد (يختلف حسب وضع Kick: منخفض التأخير أو عادي). */
+/* ---------- v5.2: قياس تأخير البث (مُعاد بناؤه) ----------
+   قبل: كان العدّاد = max(0, الوقت الحقيقي - وقت الفيديو الخارج) فيقصّ القيمة السالبة، وهي بالضبط الحالة التي يسبق فيها الخرج الزمن الحقيقي
+   (إطارات مكرّرة مرسلة دفعة واحدة) ويكبر معها تأخير المشاهد. لذلك كان يعرض 0.3 ثانية بينما المشاهد متأخر دقائق.
+   الآن:
+   (1) من التطبيق حتى سيرفر Kick = تجميع المقاطع + تأخير المتصفح + تراكم ffmpeg (بإشارة: موجب = متأخر، سالب = «سبق» الزمن) + RTT.
+   (2) من سيرفر Kick حتى حافة قائمة التشغيل التي يقرأها المشاهد (EXT-X-PROGRAM-DATE-TIME) كل 10 ثوانٍ: قياس مستقل من جهة Kick نفسها.
+   المجموع = تقدير تأخير المشاهد (من دون مخزن المشغّل نفسه الذي تحدده Kick). */
 const SLICE_SEC = 0.05;
-const newDelay = () => ({ liveAt: 0, first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
+const newDelay = () => ({ edge: null, edgeTimer: null, aheadN: 0, ahead: 0, liveAt: 0, first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
 let delay = newDelay();
 let cpuPrev = null;
 function sampleCpu() {   // نسبة استخدام المعالج الكلية (0..1) — نفرّق فيها بين «الجهاز ما لحق» و«الإنترنت ما لحق»
@@ -124,7 +129,7 @@ function sampleCpu() {   // نسبة استخدام المعالج الكلية 
   } catch (e) { return 0; }
 }
 function stopDelay() {
-  clearInterval(delay.timer); clearInterval(delay.rttTimer); clearInterval(delay.flowTimer); (delay.vt || []).forEach(clearTimeout);
+  clearInterval(delay.timer); clearInterval(delay.rttTimer); clearInterval(delay.flowTimer); clearInterval(delay.edgeTimer); (delay.vt || []).forEach(clearTimeout);
   delay = newDelay(); cpuPrev = null;
   send('stream:delay', { sec: null });
   send('stream:pressure', { level: 0 });
@@ -159,6 +164,44 @@ async function kickQualityNow() {
   const list = parseMaster(txt);
   if (!list.length) return { code: 'noList' };
   return { code: 'ok', list, top: list[0] };
+}
+/* v5.2: عمر أحدث بيانات عند Kick = الآن - (وقت آخر مقطع + مدته). نقرأ قائمة التشغيل الرئيسية ثم قائمة أعلى جودة.
+   إذا لم تتوفر EXT-X-PROGRAM-DATE-TIME أو كانت القيمة غير منطقية نرجع ok:false ولا نعرض رقماً مضلّلاً. */
+function parseMasterUris(txt, base) {
+  const out = []; const L = String(txt || '').split(/\r?\n/);
+  for (let i = 0; i < L.length; i++) {
+    if (!/^#EXT-X-STREAM-INF:/i.test(L[i])) continue;
+    const rs = /RESOLUTION=(\d+)x(\d+)/i.exec(L[i]); if (!rs) continue;
+    let j = i + 1; while (j < L.length && (!L[j] || L[j].startsWith('#'))) j++;
+    if (j >= L.length) continue;
+    try { out.push({ h: +rs[2], uri: new URL(L[j].trim(), base).toString() }); } catch (e) {}
+  }
+  out.sort((a, b) => b.h - a.h);
+  return out;
+}
+function parseEdge(txt, now) {
+  let cur = null, segs = [], m;
+  String(txt || '').split(/\r?\n/).forEach((ln) => {
+    if ((m = /^#EXT-X-PROGRAM-DATE-TIME:(.+)$/i.exec(ln))) { const t = Date.parse(m[1].trim()); cur = isFinite(t) ? t : null; }
+    else if ((m = /^#EXTINF:([\d.]+)/i.exec(ln))) { const d = parseFloat(m[1]); segs.push({ start: cur, dur: d }); if (cur != null) cur += d * 1000; }
+  });
+  const last = segs.length ? segs[segs.length - 1] : null;
+  if (!last || last.start == null) return { ok: false };
+  const edge = (now - (last.start + last.dur * 1000)) / 1000;
+  if (!isFinite(edge) || edge < -5 || edge > 600) return { ok: false };
+  return { ok: true, edge: Math.max(0, edge) };
+}
+async function kickEdgeNow() {
+  const slug = (ownSlugNow() || parseSlug(kick.channel) || '').toLowerCase();
+  if (!slug) return { ok: false };
+  const ch = await webChannel(slug);
+  const pu = ch && (ch.playback_url || (ch.livestream && ch.livestream.playback_url));
+  if (!pu) return { ok: false };
+  const hd = { headers: { 'user-agent': WEB_UA, referer: 'https://kick.com/', origin: 'https://kick.com' } };
+  const m1 = await net.fetch(pu, hd); if (!m1.ok) return { ok: false };
+  const vars = parseMasterUris(await m1.text(), pu); if (!vars.length) return { ok: false };
+  const m2 = await net.fetch(vars[0].uri, hd); if (!m2.ok) return { ok: false };
+  return parseEdge(await m2.text(), Date.now());
 }
 function scheduleVerify(want) {
   const steps = [30000, 80000, 150000];   // ترجمة الجودات (transcode) عند Kick تتأخر شوي بعد بدء البث، فنعيد المحاولة
@@ -197,13 +240,25 @@ function startDelay(url) {
   delay.timer = setInterval(() => {
     if (!delay.first || !delay.outSec) return;
     const elapsed = (Date.now() - delay.first) / 1000;
-    const backlog = Math.max(0, elapsed - delay.outSec);
-    /* v4.4: + تأخير المتصفح (ترميز VP8) + الطابور داخل نود قبل ffmpeg */
+    const drift = elapsed - delay.outSec;                 // v5.2: بإشارة. موجب = ffmpeg متأخر عن الزمن الحقيقي. سالب = الخرج سبق الزمن الحقيقي (يضيف تأخيراً عند المشاهد)
+    const backlog = Math.max(0, drift), ahead = Math.max(0, -drift);
+    delay.ahead = ahead;
+    delay.aheadN = ahead > 1.0 ? delay.aheadN + 1 : 0;
     const raw = SLICE_SEC + delay.lag + backlog + (delay.rtt != null ? delay.rtt / 1000 : 0);
     delay.ema = delay.ema == null ? raw : delay.ema * 0.5 + raw * 0.5;
     delay.over = delay.ema > 8 ? delay.over + 1 : 0;
-    send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, rtt: delay.rtt, lag: delay.lag, back: backlog, warn: delay.over >= 6 });
+    const edge = delay.edge != null ? delay.edge : null;
+    const total = edge != null ? delay.ema + Math.max(0, edge) : null;
+    send('stream:delay', { sec: Math.round(delay.ema * 10) / 10, total: total != null ? Math.round(total * 10) / 10 : null, edge: edge != null ? Math.round(edge * 10) / 10 : null, rtt: delay.rtt, lag: delay.lag, back: backlog, ahead, warn: delay.over >= 6 });
   }, 1000);
+  /* v5.2: قياس مستقل من جهة Kick: عمر أحدث بيانات في قائمة التشغيل التي يقرأها المشاهد */
+  const pollEdge = async () => {
+    if (!isLive || !delay.liveAt || Date.now() - delay.liveAt < 20000) return;   // قبل 20 ثانية قائمة Kick غالباً غير جاهزة بعد
+    let r = null; try { r = await kickEdgeNow(); } catch (e) {}
+    if (!isLive) return;
+    delay.edge = r && r.ok ? r.edge : null;
+  };
+  delay.edgeTimer = setInterval(pollEdge, 10000);
   /* v4.5: ضغط الطابور (يخفّف المتصفح عدد الإطارات تلقائياً بدل ما يتراكم التأخير) + تشخيص السبب (معالج أو إنترنت) */
   delay.rate = 0; delay.inBytes = 0;
   delay.flowTimer = setInterval(() => {
@@ -265,50 +320,9 @@ function startFfmpeg(s) {
   const url = norm.url, key = norm.key;
   if (!url || !key) return { ok: false, error: 'لازم تدخل رابط البث ومفتاح البث من الإعدادات' };
   const target = url + '/' + key;
-  const SQ_DIM = { 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
-  const res = SQ_DIM[parseInt(s.res, 10)] ? parseInt(s.res, 10) : 720;
-  const [vw, vh] = SQ_DIM[res];
-  const br = Math.min(40000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
-  const fps = parseInt(s.fps, 10) === 60 ? 60 : 30;
-  const enc = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'].includes(s.enc) ? s.enc : 'faster';   // v5.1: أُضيف fast وmedium لأجهزة قوية (جودة أعلى بنفس الـ Bitrate)
-  const abr = [96, 128, 160, 192, 256].includes(parseInt(s.abr, 10)) ? parseInt(s.abr, 10) : 160;   // v5.1: الافتراضي 160 (كما في الإعدادات) بدل 128
-  const ach = parseInt(s.ach, 10) === 1 ? 1 : 2;
-  const kf = Math.min(4, Math.max(1, parseInt(s.kf, 10) || 2));
-  const cbr = s.rc !== 'vbr';
-  const lowLat = parseInt(s.ll, 10) !== 0;
-
-  const gop = fps * kf;
-  /* v5.1: إصلاح: كان deblock=-1:-1 داخل سلسلة مفصولة بنقطتين فيقرأها x264 خطأ ويطلع «Error parsing option» ويُتجاهل sliced-threads. الفاصل داخل deblock يجب أن يكون فاصلة */
-  const x264Params = [
-    'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0', 'ref=' + (lowLat ? 2 : 3), 'weightp=' + (lowLat ? 1 : 2), 'deblock=-1,-1', 'sliced-threads=' + (lowLat ? 1 : 0),
-    ...(cbr ? ['nal-hrd=cbr', 'force-cfr=1'] : []),
-    ...(lowLat ? ['bframes=0', 'rc-lookahead=0', 'sync-lookahead=0', 'aq-mode=2'] : ['bframes=2', 'b-adapt=1', 'rc-lookahead=20', 'aq-mode=2'])
-  ].join(':');
-  const args = [
-    '-hide_banner', '-loglevel', 'info',
-    '-fflags', '+genpts', '-flags', 'low_delay', '-thread_type', 'slice',   // v5.0: فك VP8 بدون تأخير الخيوط (frame threading)
-      // v4.5: حذفنا nobuffer: مع WebM/VP8 كان يخرّب فك الترميز (إطارات تالفة/ساقطة) فتنزل الجودة
-    '-probesize', '500000', '-analyzeduration', '500000',   // v4.4: ما ينتظر تحليل طويل ولا يخزّن مقدماً
-    '-thread_queue_size', '64',   // v5.1: كان 512 = ffmpeg يخبّئ حتى ~17 ثانية داخلياً فلا يشعر البرنامج بالتراكم ولا يخفّف الإطارات. 64 يوصل الضغط للطابور فوراً فيعمل التخفيف والعدّاد بدقة
-    '-i', 'pipe:0',
-    '-vf', 'scale=' + vw + ':' + vh + ':flags=bicubic,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
-    '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
-    '-pix_fmt', 'yuv420p', '-r', String(fps), '-g', String(fps * kf), '-keyint_min', String(fps * kf), '-sc_threshold', '0',
-    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (lowLat ? Math.round(br * 0.6) : (cbr ? br : br * 2)) + 'k',   // v5.0: مخزن VBV أصغر في وضع التأخير المنخفض = أقل تأخير مع بقاء CBR مقبولاً عند Kick
-    
-    ...(cbr ? ['-minrate', br + 'k'] : []),
-    /* v4.6: نفس منطق OBS: CBR حقيقي (nal-hrd) + إطار مفتاحي ثابت كل kf ثانية + بدون كشف مشاهد. وضع التأخير المنخفض: بدون B-frames ولا lookahead. وضع الجودة: B-frames=2 و lookahead قصير (20 إطار) */
-    '-x264-params', x264Params,
-    '-af', 'aresample=async=1000:first_pts=0',                         // v4.3: مزامنة الصوت مع الصورة (يعوّض الانجراف الصغير بدون قفزات)
-    '-c:a', 'aac', '-profile:a', 'aac_low', '-aac_coder', 'twoloop', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),   // v5.1: AAC-LC صريح (يطلبه IVS) + أفضل خوارزمية ترميز للصوت
-    '-max_muxing_queue_size', '1024',
-    '-muxdelay', '0', '-muxpreload', '0',   // v4.6: بدون تخزين مؤقت في المخرج (أقل تأخير)
-    '-max_interleave_delta', '500000',       // v5.1: سقف 0.5 ثانية لانتظار تزامن الصوت مع الصورة في المخرج (الافتراضي 10 ثواني)
-    '-flush_packets', '1', '-fps_mode', 'cfr',
-    '-flvflags', 'no_duration_filesize',
-    '-rtmp_live', 'live', '-tcp_nodelay', '1', '-f', 'flv', target   // v5.1: tcp_nodelay = بدون تجميع Nagle للحزم الصغيرة
-  ];
+  /* v5.2: بناء الأوامر انتقل إلى ffargs.js (قابل للاختبار): vfr بدل cfr، مفتاح كل kf ثانية حقيقية، بدون حشو إطارات مكرّرة */
+  const built = buildFfmpegArgs(s, target);
+  const { args, res, vw, vh, br, fps } = built;
 
   let started = false;
   let lastLines = [];

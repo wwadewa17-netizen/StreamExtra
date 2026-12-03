@@ -245,8 +245,8 @@ const I18N = {
 };
 Object.assign(I18N.ar, { undoDone: 'تم التراجع', redoDone: 'تمت الإعادة', undoNone: 'لا يوجد شي للتراجع عنه', redoNone: 'لا يوجد شي لإعادته' });
 Object.assign(I18N.en, { undoDone: 'Undone', redoDone: 'Redone', undoNone: 'Nothing to undo', redoNone: 'Nothing to redo' });
-Object.assign(I18N.ar, { delayWarn: '⚠️ التأخير يزيد: الجهاز ما يلحق ترميز هالدقة. نزّل الدقة (مثلاً 1080p) أو الـ Bitrate أو اختر preset أسرع.', delayL: 'التأخير', delayTip: 'تأخير البث من البرنامج حتى سيرفر Kick (تجميع + ترميز + شبكة). مشغّل Kick عند المشاهد يضيف عليه حسب وضع Kick.' });
-Object.assign(I18N.en, { delayWarn: '⚠️ Delay is growing: this PC cannot keep up with this resolution. Lower the resolution (e.g. 1080p) or bitrate, or use a faster preset.', delayL: 'Delay', delayTip: 'Stream delay from the app to the Kick server (buffering + encoding + network). Kick\'s own player adds more on the viewer side.' });
+Object.assign(I18N.ar, { delayWarn: '⚠️ التأخير يزيد: الجهاز ما يلحق ترميز هالدقة. نزّل الدقة (مثلاً 1080p) أو الـ Bitrate أو اختر preset أسرع.', delayL: 'التأخير', delayTip: 'تقدير تأخير المشاهد: من البرنامج حتى Kick + عمر أحدث بيانات في قائمة Kick (يُقاس كل 10 ثوانٍ). مخزن مشغّل Kick نفسه يضاف عليه حسب وضع Kick.', delayApp: 'البرنامج ← Kick: ', delayEdge: 'حافة قائمة Kick: ', delayAhead: '⚠ الإخراج سبق الزمن الحقيقي' });
+Object.assign(I18N.en, { delayWarn: '⚠️ Delay is growing: this PC cannot keep up with this resolution. Lower the resolution (e.g. 1080p) or bitrate, or use a faster preset.', delayL: 'Delay', delayTip: 'Estimated viewer delay: app to Kick + age of the newest data in Kick\'s playlist (measured every 10 s). Kick\'s own player buffer comes on top, depending on Kick\'s mode.', delayApp: 'App → Kick: ', delayEdge: 'Kick playlist edge: ', delayAhead: '⚠ Output ahead of real time' });
 let lang = LS.get('se_lang', 'ar');
 const t = (k, o) => { let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; if(o) for(const x in o) s = s.replace('{' + x + '}', o[x]); return s; };
 const MAIN_MAP = [['البث شغال أصلاً','mAlready'],['لازم تدخل رابط','mNeedKey'],['ملف ffmpeg.exe غير موجود','mNoFf'],['تعذر تشغيل ffmpeg','mFfFail'],['خطأ ffmpeg','mFfErr'],['انقطع الاتصال مع Kick','mDisc']];
@@ -523,10 +523,15 @@ loopNext = performance.now();
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
 function setDelay(p){
-  const v = p && p.sec != null ? p.sec.toFixed(1) + ' s' : '—';
-  $('delayV').textContent = v;
-  $('delay').title = t('delayTip') + (p && p.rtt != null ? ' · RTT ' + p.rtt + ' ms' : '') + (p && p.lag != null ? ' · ' + (p.lag).toFixed(1) + 's browser' : '') + (p && p.back != null ? ' · ' + (p.back).toFixed(1) + 's ffmpeg' : '');
-  const b = $('delayV'); if(b){ b.style.color = p && p.sec > 8 ? '#ff5d5d' : p && p.sec > 4 ? '#ffb020' : ''; }
+  /* v5.2: الرقم = تقدير تأخير المشاهد (التطبيق→Kick + عمر أحدث بيانات في قائمة Kick) إذا توفر قياس Kick، وإلا التطبيق→Kick فقط */
+  const hasT = p && p.total != null, val = p && (hasT ? p.total : p.sec);
+  $('delayV').textContent = val != null ? (hasT ? '≈' : '') + val.toFixed(1) + ' s' : '—';
+  const tip = [t('delayTip')];
+  if(p && p.sec != null) tip.push(t('delayApp') + p.sec.toFixed(1) + 's' + (p.rtt != null ? ' (RTT ' + p.rtt + ' ms)' : '') + (p.lag != null ? ' · ' + p.lag.toFixed(1) + 's browser' : '') + (p.back != null ? ' · ' + p.back.toFixed(1) + 's ffmpeg' : ''));
+  if(p && p.edge != null) tip.push(t('delayEdge') + p.edge.toFixed(1) + 's');
+  if(p && p.ahead > 1) tip.push(t('delayAhead') + ' +' + p.ahead.toFixed(1) + 's');
+  $('delay').title = tip.join('\n');
+  const b = $('delayV'); if(b){ b.style.color = val != null && val > 10 ? '#ff5d5d' : val != null && val > 5 ? '#ffb020' : ''; }
   if(p && p.warn && !setDelay._w){ setDelay._w = 1; try{ toast(t('delayWarn'), 9000); }catch(_){} setTimeout(() => { setDelay._w = 0; }, 60000); }
 }
 api.onDelay(setDelay);

@@ -168,6 +168,8 @@ try {
   Copy-Item (Join-Path $app 'main.js')      $appDest -Force
   Copy-Item (Join-Path $app 'preload.js')   $appDest -Force
   Copy-Item (Join-Path $app 'bridge-preload.js') $appDest -Force
+  Copy-Item (Join-Path $app 'ffargs.js')    $appDest -Force
+  Copy-Item (Join-Path $app 'audiocap.ps1') $appDest -Force
   Copy-Item (Join-Path $app 'kick-app.json') $appDest -Force
   Copy-Item (Join-Path $app 'renderer') $appDest -Recurse -Force
   Copy-Item (Join-Path $app 'assets')   $appDest -Recurse -Force
