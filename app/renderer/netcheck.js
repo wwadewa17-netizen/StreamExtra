@@ -16,7 +16,7 @@
 
   Object.assign(I18N.ar, {
     fpsLbl: 'عدد الإطارات في الثانية (FPS)', encLbl: 'مستوى ضغط المعالج (الجودة مقابل الحمل على الجهاز)',
-    encFast: 'خفيف جداً - للأجهزة الضعيفة', encSuper: 'خفيف - أداء سريع', encBal: 'متوازن (موصى به)', encQ: 'جودة أعلى - يحتاج جهاز قوي',
+    encFast: 'خفيف جداً - للأجهزة الضعيفة', encSuper: 'خفيف - أداء سريع', encBal: 'متوازن - سريع', encQ: 'جودة عالية (موصى به)', encHi: 'جودة أعلى - جهاز قوي', encMax: 'أعلى جودة - جهاز قوي جداً',
     ncT: 'فحص الإنترنت والجهاز',
     ncNote: 'يقيس سرعة رفع الإنترنت وأداء جهازك، ثم يقترح لك أفضل جودة بث بدون تقطيع. أوقف أي تحميل أو رفع ثاني أثناء الفحص (يستغرق حوالي 15 ثانية).',
     ncRun: 'ابدأ الفحص', ncAgain: 'أعد الفحص', ncCancel: 'إلغاء الفحص',
@@ -34,7 +34,7 @@
   });
   Object.assign(I18N.en, {
     fpsLbl: 'Frames per second (FPS)', encLbl: 'CPU load level (quality vs. load on your PC)',
-    encFast: 'Very light - for weak PCs', encSuper: 'Light - fast performance', encBal: 'Balanced (recommended)', encQ: 'Higher quality - needs a strong PC',
+    encFast: 'Very light - for weak PCs', encSuper: 'Light - fast performance', encBal: 'Balanced - fast', encQ: 'High quality (recommended)', encHi: 'Higher quality - strong PC', encMax: 'Highest quality - very strong PC',
     ncT: 'Internet & device check',
     ncNote: 'Measures your upload speed and your PC performance, then suggests the best stream quality without lag. Stop any other download/upload during the test (about 15 seconds).',
     ncRun: 'Start check', ncAgain: 'Check again', ncCancel: 'Cancel check',
@@ -54,7 +54,7 @@
   const NC = { running: false, ctl: null, res: null, rec: null, timer: null };
   const sleep = (ms, sig) => new Promise(res => { const h = setTimeout(res, ms); if(sig) sig.addEventListener('abort', () => { clearTimeout(h); res(); }, { once: true }); });
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
-  const encName = v => t(v === 'ultrafast' ? 'encFast' : v === 'superfast' ? 'encSuper' : v === 'faster' ? 'encQ' : 'encBal');
+  const encName = v => t(v === 'ultrafast' ? 'encFast' : v === 'superfast' ? 'encSuper' : v === 'faster' ? 'encQ' : v === 'fast' ? 'encHi' : v === 'medium' ? 'encMax' : 'encBal');
   const resName = r => r === 2160 ? '4K' : r === 1440 ? '2K' : r + 'p';
 
   /* ---------- UI helpers ---------- */

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, session, desktopCapturer, net, globalShortcut, shell, dialog, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, session, desktopCapturer, net, globalShortcut, shell, dialog, screen, powerSaveBlocker } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -13,6 +13,19 @@ const dataDir = path.join(app.getPath('appData'), 'StreamExtra');
 try { fs.mkdirSync(dataDir, { recursive: true }); } catch (e) {}
 app.setPath('userData', dataDir);
 const settingsFile = path.join(dataDir, 'settings.json');
+
+/* v5.1: ثبات البث عندما تكون نافذة البرنامج خلف لعبة أو نافذة أخرى.
+   backgroundThrottling:false وحده لا يكفي: ويندوز يخبر Chromium أن النافذة «مغطّاة» فيخفّف رسم القماش والمؤقتات،
+   فتتقطّع الإطارات الخارجة للبث. هذه المفاتيح تمنع التخفيف وتمنع تحليل التغطية، وهي تُضبط قبل جاهزية التطبيق. */
+try {
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+  app.commandLine.appendSwitch('disable-background-timer-throttling');
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+} catch (e) {}
+let psbId = null;   // v5.1: يمنع تعليق النظام/النوم أثناء البث (النوم أو التعليق يقطع البث)
+function psbStart() { try { if (psbId === null) psbId = powerSaveBlocker.start('prevent-app-suspension'); } catch (e) {} }
+function psbStop() { try { if (psbId !== null) { powerSaveBlocker.stop(psbId); psbId = null; } } catch (e) {} }
 
 /* ---------- حفظ دائم: AppData + نسخة .bak + نسخة احتياطية خارج AppData + استرجاع من المجلدات القديمة ---------- */
 const mirrorDir = path.join(process.env.LOCALAPPDATA || os.homedir(), 'StreamExtra-Backup');
@@ -99,7 +112,7 @@ function ffmpegPath() {
    التأخير = نصف ثانية تقريباً لتجميع المقاطع + تراكم ffmpeg (الوقت الحقيقي - وقت الفيديو الخارج) + زمن الاتصال بسيرفر Kick (RTT).
    ما يشمل مشغّل Kick عند المشاهد (يختلف حسب وضع Kick: منخفض التأخير أو عادي). */
 const SLICE_SEC = 0.05;
-const newDelay = () => ({ first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
+const newDelay = () => ({ liveAt: 0, first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
 let delay = newDelay();
 let cpuPrev = null;
 function sampleCpu() {   // نسبة استخدام المعالج الكلية (0..1) — نفرّق فيها بين «الجهاز ما لحق» و«الإنترنت ما لحق»
@@ -197,7 +210,11 @@ function startDelay(url) {
     if (!isLive) return;
     delay.rate = delay.rate ? delay.rate * 0.6 + delay.inBytes * 0.4 : delay.inBytes; delay.inBytes = 0;
     const pend = (ff && ff.stdin && ff.stdin.writableLength) || 0, pendSec = delay.rate > 0 ? pend / delay.rate : 0;
-    const level = pendSec > 1.8 ? 2 : pendSec > 0.7 ? 1 : 0;   // v4.6: يخفّف أبكر
+    /* v5.1: الضغط = الأكبر بين طابور نود وتراكم ffmpeg المقيس (الوقت الحقيقي - وقت الفيديو الخارج) بعد 12 ثانية من بدء البث (قبلها التراكم طبيعي بسبب فتح الاتصال) */
+    const warm = delay.liveAt && Date.now() - delay.liveAt > 12000;
+    const bl = warm && delay.first && delay.outSec ? Math.max(0, (Date.now() - delay.first) / 1000 - delay.outSec) : 0;
+    const pressSec = Math.max(pendSec, bl * 0.9);
+    const level = pressSec > 1.8 ? 2 : pressSec > 0.7 ? 1 : 0;   // v4.6: يخفّف أبكر
     if (level !== delay.level) { delay.level = level; send('stream:pressure', { level }); }
     const cpu = sampleCpu(); delay.cpu = delay.cpu ? delay.cpu * 0.6 + cpu * 0.4 : cpu;
     const slow = (delay.speed > 0 && delay.speed < 0.93) || pendSec > 2.5 || delay.over > 0;
@@ -253,16 +270,17 @@ function startFfmpeg(s) {
   const [vw, vh] = SQ_DIM[res];
   const br = Math.min(40000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
   const fps = parseInt(s.fps, 10) === 60 ? 60 : 30;
-  const enc = ['ultrafast', 'superfast', 'veryfast', 'faster'].includes(s.enc) ? s.enc : 'faster';
-  const abr = [96, 128, 160, 192, 256].includes(parseInt(s.abr, 10)) ? parseInt(s.abr, 10) : 128;
+  const enc = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'].includes(s.enc) ? s.enc : 'faster';   // v5.1: أُضيف fast وmedium لأجهزة قوية (جودة أعلى بنفس الـ Bitrate)
+  const abr = [96, 128, 160, 192, 256].includes(parseInt(s.abr, 10)) ? parseInt(s.abr, 10) : 160;   // v5.1: الافتراضي 160 (كما في الإعدادات) بدل 128
   const ach = parseInt(s.ach, 10) === 1 ? 1 : 2;
   const kf = Math.min(4, Math.max(1, parseInt(s.kf, 10) || 2));
   const cbr = s.rc !== 'vbr';
   const lowLat = parseInt(s.ll, 10) !== 0;
 
   const gop = fps * kf;
+  /* v5.1: إصلاح: كان deblock=-1:-1 داخل سلسلة مفصولة بنقطتين فيقرأها x264 خطأ ويطلع «Error parsing option» ويُتجاهل sliced-threads. الفاصل داخل deblock يجب أن يكون فاصلة */
   const x264Params = [
-    'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0', 'ref=' + (lowLat ? 2 : 3), 'weightp=' + (lowLat ? 1 : 2), 'deblock=-1:-1', 'sliced-threads=' + (lowLat ? 1 : 0),
+    'keyint=' + gop, 'min-keyint=' + gop, 'scenecut=0', 'open-gop=0', 'ref=' + (lowLat ? 2 : 3), 'weightp=' + (lowLat ? 1 : 2), 'deblock=-1,-1', 'sliced-threads=' + (lowLat ? 1 : 0),
     ...(cbr ? ['nal-hrd=cbr', 'force-cfr=1'] : []),
     ...(lowLat ? ['bframes=0', 'rc-lookahead=0', 'sync-lookahead=0', 'aq-mode=2'] : ['bframes=2', 'b-adapt=1', 'rc-lookahead=20', 'aq-mode=2'])
   ].join(':');
@@ -271,7 +289,7 @@ function startFfmpeg(s) {
     '-fflags', '+genpts', '-flags', 'low_delay', '-thread_type', 'slice',   // v5.0: فك VP8 بدون تأخير الخيوط (frame threading)
       // v4.5: حذفنا nobuffer: مع WebM/VP8 كان يخرّب فك الترميز (إطارات تالفة/ساقطة) فتنزل الجودة
     '-probesize', '500000', '-analyzeduration', '500000',   // v4.4: ما ينتظر تحليل طويل ولا يخزّن مقدماً
-    '-thread_queue_size', '512',
+    '-thread_queue_size', '64',   // v5.1: كان 512 = ffmpeg يخبّئ حتى ~17 ثانية داخلياً فلا يشعر البرنامج بالتراكم ولا يخفّف الإطارات. 64 يوصل الضغط للطابور فوراً فيعمل التخفيف والعدّاد بدقة
     '-i', 'pipe:0',
     '-vf', 'scale=' + vw + ':' + vh + ':flags=bicubic,setsar=1,format=yuv420p',   // المتصفح يرسل الفيديو بنفس دقة البث أصلاً، فالـ scale هنا مجرد ضمان (لا تكبير)
     '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? '5.1' : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
@@ -283,12 +301,13 @@ function startFfmpeg(s) {
     /* v4.6: نفس منطق OBS: CBR حقيقي (nal-hrd) + إطار مفتاحي ثابت كل kf ثانية + بدون كشف مشاهد. وضع التأخير المنخفض: بدون B-frames ولا lookahead. وضع الجودة: B-frames=2 و lookahead قصير (20 إطار) */
     '-x264-params', x264Params,
     '-af', 'aresample=async=1000:first_pts=0',                         // v4.3: مزامنة الصوت مع الصورة (يعوّض الانجراف الصغير بدون قفزات)
-    '-c:a', 'aac', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),
+    '-c:a', 'aac', '-profile:a', 'aac_low', '-aac_coder', 'twoloop', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),   // v5.1: AAC-LC صريح (يطلبه IVS) + أفضل خوارزمية ترميز للصوت
     '-max_muxing_queue_size', '1024',
     '-muxdelay', '0', '-muxpreload', '0',   // v4.6: بدون تخزين مؤقت في المخرج (أقل تأخير)
+    '-max_interleave_delta', '500000',       // v5.1: سقف 0.5 ثانية لانتظار تزامن الصوت مع الصورة في المخرج (الافتراضي 10 ثواني)
     '-flush_packets', '1', '-fps_mode', 'cfr',
     '-flvflags', 'no_duration_filesize',
-    '-rtmp_live', 'live', '-f', 'flv', target
+    '-rtmp_live', 'live', '-tcp_nodelay', '1', '-f', 'flv', target   // v5.1: tcp_nodelay = بدون تجميع Nagle للحزم الصغيرة
   ];
 
   let started = false;
@@ -302,7 +321,7 @@ function startFfmpeg(s) {
     ff = null;
     return { ok: false, error: 'تعذر تشغيل ffmpeg: ' + e.message };
   }
-  isLive = true; stopDelay();
+  isLive = true; stopDelay(); psbStart();
   delay.want = { br, fps, w: vw, h: vh };
   ff.stdin.on('error', () => {});
   const meas = { inW: 0, inH: 0, outW: 0, outH: 0, codec: '', outFps: 0, fps: 0, kbps: 0, drop: 0, dup: 0, speed: 0, frames: 0, want: { w: vw, h: vh, fps, br } };
@@ -332,7 +351,7 @@ function startFfmpeg(s) {
     if (last) delay.outSec = (+last[1]) * 3600 + (+last[2]) * 60 + parseFloat(last[3]);
     txt.split(/\r|\n/).filter(l => l && !/^\s*frame=/.test(l) && !/Last message repeated/i.test(l)).forEach(l => { lastLines.push(l.trim()); if (lastLines.length > 12) lastLines.shift(); });
     if (!started && /frame=\s*\d+/.test(txt)) {
-      started = true;
+      started = true; delay.liveAt = Date.now();
       send('stream:status', { state: 'live' });
       startDelay(url);
       scheduleVerify({ w: vw, h: vh, fps });
@@ -343,7 +362,7 @@ function startFfmpeg(s) {
   });
   ff.on('close', (code) => {
     const wasLive = isLive;
-    ff = null; isLive = false; stopDelay();
+    ff = null; isLive = false; stopDelay(); psbStop();
     if (wasLive) {
       send('stream:status', {
         state: 'stopped',
@@ -362,7 +381,7 @@ function startFfmpeg(s) {
 function stopFfmpeg() {
   if (!ff) return;
   const p = ff;
-  isLive = false; stopDelay();
+  isLive = false; stopDelay(); psbStop();
   try { p.stdin.end(); } catch (e) {}
   setTimeout(() => { try { p.kill(); } catch (e) {} }, 1500);
   send('stream:status', { state: 'stopped', message: '' });
@@ -404,7 +423,7 @@ ipcMain.on('stream:chunk', (_e, buf) => {
   delay.inBytes += b.length;
   /* v4.5: سقف صارم للطابور (v4.6: ≈3 ثواني). قبل كان الطابور بلا حد فيكبر التأخير لدقائق. الآن نتخطّى المقاطع الزائدة (لقطة تتشوّش لثواني بدل تأخير يكبر بدون توقف) */
   const pend = ff.stdin.writableLength || 0;
-  if (delay.rate > 0 && pend > Math.max(1.5e6, delay.rate * 3)) { delay.dropped++; return; }   // v4.6: سقف ≈3 ثواني
+  if (delay.rate > 0 && pend > Math.max(2e6, delay.rate * 4)) { delay.dropped++; return; }   // v5.1: سقف ≈4 ثواني (آخر حل فقط: التخفيف التدريجي للإطارات يعمل قبله، والحذف يترك تشويشاً حتى المفتاح التالي)
   try { ff.stdin.write(b); } catch (e) {}
 });
 ipcMain.on('stream:lag', (_e, sec) => { const v = +sec; if (isFinite(v) && v >= 0 && v < 600) delay.lag = delay.lag ? delay.lag * 0.5 + v * 0.5 : v; });

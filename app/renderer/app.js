@@ -498,7 +498,7 @@ function renderFrame(){
   if(p >= 1) trans = null;
 }
 /* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (720p→4K) بعد كل إطار */
-let frameMs = 33, outHook = null, recT0 = 0;
+let frameMs = 1000 / 30, outHook = null, recT0 = 0, loopNext = 0;   // v5.1: frameMs عشري (1000/fps بالضبط)
 /* v4.5: التقاط الإطارات يدوياً (requestFrame) عشان نقدر نخفّف الحمل بأمان لما الجهاز أو الإنترنت ما يلحق (بدل ما يتراكم التأخير لدقائق) */
 let capTrack = null, shedLvl = 0, shedTick = 0, pressLvl = 0;
 function emitFrame(){
@@ -509,7 +509,17 @@ function emitFrame(){
   if(lvl === 1 && shedTick % 2) return;      // مستوى 1: نصف الإطارات
   try{ capTrack.requestFrame(); }catch(e){}
 }
-(function loop(){ const t0 = performance.now(); try{ renderFrame(); if(outHook) outHook(); emitFrame(); }catch(e){} setTimeout(loop, Math.max(1, frameMs - (performance.now() - t0))); })();
+/* v5.1: مؤقت بلا انجراف. قبل: frameMs مقرّب (33ms = 30.3 fps و17ms = 58.8 fps) + تأخير نسبي لكل إطار، فيدخل ffmpeg عدد إطارات أكثر من المطلوب
+   (30.3 بدل 30) فيحذف إطاراً كل ~3 ثواني (وفي 60fps يكرر/يحذف كل <1 ثانية) = رعشة دورية ظاهرة. الآن الموعد التالي مطلق (loopNext += 1000/fps)
+   فيبقى المتوسط 30.000 / 60.000 تماماً ويعوّض أي تأخير لحظي تلقائياً. */
+loopNext = performance.now();
+(function loop(){
+  try{ renderFrame(); if(outHook) outHook(); emitFrame(); }catch(e){}
+  const now = performance.now();
+  loopNext += frameMs;
+  if(loopNext < now - frameMs * 2) loopNext = now;   // تأخرنا كثيراً (انشغال/تجميد): نبدأ من جديد بدل إغراق بإطارات متلاحقة
+  setTimeout(loop, Math.max(0, loopNext - now));
+})();
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
 function setDelay(p){
@@ -2147,7 +2157,7 @@ function fixIngestFields(){
   if(n.url !== $('kUrl').value.trim()) $('kUrl').value = n.url;
   if(n.key && n.key !== $('kKey').value.trim()) $('kKey').value = n.key;
 }
-const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 2, ll:$('llSel').value === '0' ? 0 : 1, abr:parseInt($('abrSel').value, 10) || 128, ach:$('achSel').value === '1' ? 1 : 2 });
+const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'faster', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 2, ll:$('llSel').value === '0' ? 0 : 1, abr:parseInt($('abrSel').value, 10) || 160, ach:$('achSel').value === '1' ? 1 : 2 });
 $('kUrl').addEventListener('change', fixIngestFields);
 $('saveBtn').onclick = async () => {
   settings = collectSettings();
@@ -2157,6 +2167,7 @@ $('saveBtn').onclick = async () => {
 
 /* ================= Streaming (نظام البث والربط مع Kick: نفس المنطق الأصلي بدون تغيير) ================= */
 let clipChunks = [], clipMode = false;
+let chunkChain = Promise.resolve();
 let rec = null, outStream = null, outCv = null, audioCtx = null, micStream = null, live = false, tInt = null, t0 = 0, busy = false;
 let statusState = { k:'ready', raw:'' };
 function setStatus(k){ statusState = { k, raw:'' }; renderStatus(); }
@@ -2172,7 +2183,7 @@ function renderChip(){
 function fmt(s){ return [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); }
 
 async function buildAudio(){
-  audioCtx = new AudioContext({ sampleRate:48000 });
+  audioCtx = new AudioContext({ sampleRate:48000, latencyHint:'interactive' });   // v5.1: أقل تأخير صوتي
   const dest = audioCtx.createMediaStreamDestination();
   const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
   gain.gain.value = 0; osc.connect(gain); gain.connect(dest); osc.start(); // مسار صوت صامت دايماً
@@ -2185,7 +2196,7 @@ const capKeyNow = () => capDim().join('x') + '@' + (settings.fps === 60 ? 60 : 3
 function refreshCaps(){ let changed = false; Object.keys(streams).forEach(id => { if(streams[id].key !== capKeyNow()){ stopCap(id); changed = true; } }); if(changed){ capFailed.clear(); syncCaps(); } }
 function cleanup(){
   try{ if(rec && rec.state !== 'inactive') rec.stop(); }catch(e){}
-  rec = null; outHook = null; outCv = null; frameMs = 33; capTrack = null; shedLvl = 0; pressLvl = 0;
+  rec = null; outHook = null; outCv = null; frameMs = 1000 / 30; capTrack = null; shedLvl = 0; pressLvl = 0;
   if(outStream){ outStream.getTracks().forEach(x => x.stop()); outStream = null; }
   if(micStream){ micStream.getTracks().forEach(x => x.stop()); micStream = null; }
   if(audioCtx){ audioCtx.close().catch(() => {}); audioCtx = null; }
@@ -2212,7 +2223,7 @@ async function startStream(){
   try{
     const audio = await buildAudio();
     const fps = settings.fps === 60 ? 60 : 30, dim = window.SQ ? SQ.dims(settings.res) : [CW, CH];
-    frameMs = Math.round(1000 / fps);
+    frameMs = 1000 / fps;   // v5.1: بدون تقريب
     let srcCv = cv;
     if(dim[0] !== cv.width || dim[1] !== cv.height){     // دقة بث أعلى (1080p / 2K / 4K): نرسم المشهد من جديد بدقة البث نفسها (مش تكبير لصورة 720p)
       outCv = document.createElement('canvas'); outCv.width = dim[0]; outCv.height = dim[1];
@@ -2230,13 +2241,17 @@ async function startStream(){
     else { outStream.getTracks().forEach(x => x.stop()); outStream = srcCv.captureStream(fps); capTrack = null; }
     if(audio) outStream.addTrack(audio);
     const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
-    rec = new MediaRecorder(outStream, { mimeType:mime, videoBitsPerSecond:window.SQ ? SQ.vbps(settings.bitrate, dim) : 5000000, audioBitsPerSecond:192000 });
-    rec.ondataavailable = async e => {
+    rec = new MediaRecorder(outStream, { mimeType:mime, videoBitsPerSecond:window.SQ ? SQ.vbps(settings.bitrate, dim) : 5000000, audioBitsPerSecond:256000 });   // v5.1: مرحلة Opus محلية (لا تكلّف إنترنت) بجودة أعلى قبل تحويل AAC النهائي
+    chunkChain = Promise.resolve();
+    rec.ondataavailable = e => {   // v5.1: غير async: ترتيب الإرسال مضمون عبر chunkChain
       if(!e.data || e.data.size <= 0) return;
       if(clipMode){ clipChunks.push(e.data); return; }
       /* v4.4: تأخير المتصفح الحقيقي (وقت الوصول - وقت التقاط المقطع) — كان غير محسوب فيظهر 0.8s والتأخير الفعلي دقيقة */
       try{ if(typeof e.timecode === 'number' && recT0){ const lg = Math.max(0, (performance.now() - recT0) - e.timecode) / 1000; api.sendLag(lg); shedLvl = lg > 1.8 ? 2 : lg > 0.9 ? 1 : (lg < 0.4 ? 0 : shedLvl);/* v4.6 */ } }catch(_){}
-      api.sendChunk(await e.data.arrayBuffer());
+      /* v5.1: قبل، كل مقطع كان يُرسل بعد await مستقل: مقطع صغير يلي مقطعاً كبيراً (إطار مفتاحي) قد يسبقه فيتبعثر ترتيب بايتات WebM وتظهر تشوّهات/قفزات.
+         الآن كل مقطع ينتظر السابق (سلسلة وعود) فيصل ffmpeg بنفس ترتيب المتصفح تماماً. */
+      const blob = e.data;
+      chunkChain = chunkChain.then(async () => { api.sendChunk(await blob.arrayBuffer()); }).catch(() => {});
     };
     clipChunks = [];
     recT0 = performance.now();

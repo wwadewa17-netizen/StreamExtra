@@ -49,6 +49,21 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.1
+----
+- Version 5.1.
+- Quality + delay audit (every change below was checked against a real ffmpeg run with the exact command line the app builds):
+  * Frame pacing (renderer\app.js): the draw loop used a rounded frame time (33 ms = 30.3 fps, 17 ms = 58.8 fps) and a relative timeout, so ffmpeg (-r 30 / -fps_mode cfr) dropped or repeated a frame every few seconds. Now frameMs = 1000 / fps exactly and the next frame time is absolute (loopNext += frameMs), so the average is exactly 30.000 / 60.000.
+  * Chunk order (renderer\app.js): MediaRecorder chunks were sent with an independent await each, so a small chunk could overtake a big one (the keyframe). They now go through one promise chain (chunkChain) and reach ffmpeg in the browser's exact order.
+  * x264 (main.js): deblock=-1:-1 inside the colon-separated -x264-params was parsed wrongly ("Error parsing option '-1:sliced-threads = 1'"). Now deblock=-1,-1. Verified: no warnings.
+  * Hidden backlog (main.js): -thread_queue_size 512 let ffmpeg buffer ~17 s of input internally, so the app's queue-based pressure (frame shedding, 4 s chunk cap) never saw it. Now 64. The pressure level also uses the measured ffmpeg backlog (real time - output video time) after 12 s live. Hard chunk cap: 4 s (was 3 s) because dropping chunks leaves artifacts until the next keyframe, so it is only the last resort.
+  * Output: -max_interleave_delta 500000 (0.5 s, default is 10 s), -tcp_nodelay 1, explicit -profile:a aac_low -aac_coder twoloop. Keyframe interval checked: exactly 2.0 s at kf=2 (1.0 s at kf=1), High profile, CBR.
+  * Window behind a game (main.js): Chromium switches disable-renderer-backgrounding, disable-background-timer-throttling, disable-backgrounding-occluded-windows and disable-features=CalculateNativeWinOcclusion (set before ready) + powerSaveBlocker('prevent-app-suspension') while live.
+  * Audio: AudioContext latencyHint 'interactive'; the local Opus stage is 256 kbps (the final AAC stays at the chosen 96-256 kbps, default 160).
+  * Encoder list: added fast and medium (UI labels: Higher quality / Highest quality) for strong PCs; default stays faster. Fallbacks that still said veryfast / 128 kbps now say faster / 160 kbps.
+- What the delay counter measures: app -> Kick ingest server only. Viewer-side delay is decided by Kick (Amazon IVS documents low-latency playback of under 5 s, sometimes under 3 s, with its own player and 1-2 s keyframes), so a total of 2 s at the viewer is not something the app alone can guarantee. Keep Kick's low-latency mode on, CBR, keyframe 2 s (1 s lowers it slightly at some cost in quality), and total video + audio under Kick's limit (8000 kbps video; IVS disconnects above 8.5 Mbps total).
+- Not changed: Kick limits (1080p60, 8000 kbps), browser VP8 stage (3x bitrate), scene sound, per-app audio.
+
 v5.0
 ----
 - Version 5.0.
