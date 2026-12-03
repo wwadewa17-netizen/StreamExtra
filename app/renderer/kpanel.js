@@ -176,10 +176,11 @@
   let fresh = new Set();                                   // الصفوف الجديدة (تأثير ظهور خفيف)
   const ACT_IC = { follow: 'userplus', sub: 'star', gift: 'gift', raid: 'users', reward: 'zap', kicks: 'zap', tip: 'zap', first: 'chat', live: 'radio', end: 'stop', other: 'info' };
   const MOD_IC = { delete: 'trash', ban: 'ban', timeout: 'timer', unban: 'check', setting: 'sliders', pin: 'pin', other: 'shield' };
-  function dupAct(o) {
+  function findDup(o) {
     const u = String(o.user || '').toLowerCase();
-    return act.some(a => (o.k && a.k === o.k) || (a.type === o.type && String(a.user || '').toLowerCase() === u && Math.abs((a.ts || 0) - o.ts) < 90000 && (o.type !== 'gift' || (a.n || 1) === (o.n || 1))));
+    return act.find(a => (o.k && a.k === o.k) || (a.type === o.type && String(a.user || '').toLowerCase() === u && Math.abs((a.ts || 0) - o.ts) < 90000 && (o.type !== 'gift' || (a.n || 1) === (o.n || 1))));
   }
+  const dupAct = o => !!findDup(o);
   function dupMod(o) {
     const tg = String(o.target || '').toLowerCase();
     return mod.some(a => (o.k && a.k === o.k) || (a.type === o.type && String(a.target || '').toLowerCase() === tg && Math.abs((a.ts || 0) - o.ts) < 90000));
@@ -191,7 +192,7 @@
       if (act.some(a => a.type === 'follow' && !a.user && !a.demo && Date.now() - a.ts < 150000)) probe('activity');
     }, ms));
   }
-  /* v5.7: تنبيه المتابعة داخل البث. حدث حقيقي حديث فقط (آخر دقيقتين)؛ أحداث التجربة تظهر في المعاينة فقط. بلا اسم: ننتظر وصول الاسم ثم نعرض «متابع جديد» كاحتياط */
+  /* v5.7/5.8: تنبيه المتابعة داخل البث. حدث حقيقي حديث فقط (آخر دقيقتين)؛ أحداث التجربة تظهر في المعاينة فقط. بلا اسم: ننتظر وصول الاسم ثم نعرض «متابع جديد» كاحتياط */
   function alertFollow(a) {
     try {
       if (!window.SEAlerts || !a || a.type !== 'follow' || a.alerted) return;
@@ -218,13 +219,17 @@
       if (tw) { tw.c = 1; return; }
     }
     const it = { type: o.type, user: o.user || '', n: o.n, r: o.r, ts: o.ts || Date.now(), k: o.k || '', x: o.x || '' }; if (o.demo) it.demo = 1;
-    if (dupAct(it)) return;
+    const dp = findDup(it);
+    if (dp) {   // v5.8: الحدث وصل قبل ذلك بصمت (من قائمة النشاط) → لا نفوّت التنبيه
+      if (dp.type === 'follow' && !dp.demo) { if (!dp.user && it.user) dp.user = it.user; alertFollow(dp); }
+      return;
+    }
     act.unshift(it); fresh.add(it.ts + '|' + it.type + '|' + it.user);
     if (act.length > LIM) act.length = LIM;
     save(); paintAct();
     if (it.type === 'follow') {
       if (it.user || it.demo) alertFollow(it);
-      else setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 25000);
+      else setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 9000);
     }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
@@ -424,7 +429,7 @@
       const r = normItem(it, i); if (!r) return;
       if (r.kind === 'act') {
         if (r.v.type === 'follow' && r.v.user && enrichFollow(r.v.user, r.v.ts)) return;   // v2.5: ربط الاسم بمتابع وصل بلا اسم
-        if (!dupAct(r.v)) { act.push(r.v); ca = true; }
+        if (!dupAct(r.v)) { act.push(r.v); ca = true; if (r.v.type === 'follow' && r.v.user && Date.now() - (r.v.ts || 0) < 90000) alertFollow(r.v); }   // v5.8: متابع جديد وصل من قائمة النشاط → تنبيه البث
       }
       else if (!dupMod(r.v)) { mod.push(r.v); cm = true; }
     }));
@@ -761,7 +766,7 @@
       /* احتياط: لو زاد عدد المتابعين ولم يصل أي حدث (WebSocket مقطوع) نعرض الأليرت بعد 12 ثانية بدون اسم */
       if (!DM.on && prev != null && st.followers > prev && st.followers - prev <= 5) {
         const n = st.followers, t0 = Date.now();
-        setTimeout(() => { if (FA.t < t0) addAct({ type: 'follow', user: '', key: 'fn:' + n }); }, 12000);
+        setTimeout(() => { if (FA.t < t0) addAct({ type: 'follow', user: '', key: 'fn:' + n }); }, 6000);
       }
     }
     paintSession(); paintChannel(); paintModNeed();
