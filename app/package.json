@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "5.3",
+  "version": "5.4",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 5.4",
+      "تأكدنا باختبار ffmpeg أن 1080p60 يخرج فعلاً بدقة 1920×1080 و60 إطار (Level 4.2). أما ظهور خيار 1080p عند المشاهدين فتقرره Kick لكل قناة (حسب تقارير المستخدمين يرتبط بالتفاعل وعدد المشاهدين) ولا يمكن فرضه من الترميز. رسالة الفحص بعد بدء البث صارت تشرح ذلك",
+      "تنبيه في إعدادات الجودة: 1080p مع 30 إطار يظهر 1080p30 فقط، لعرض 1080p60 اختر 60 إطار",
+      "تأخير الجوال: مخزن مشغّل Kick على الجوال يحدده Kick ولا يتحكم به البرنامج. العدّاد يقيس حتى حافة قائمة Kick، فإذا كان صغيراً والجوال متأخراً فالسبب المشغّل نفسه",
+      "الإصدار 5.3 (السابق):",
       "الإصدار 5.3",
       "تأخير أقل في كل الجودات: وضع التأخير المنخفض صار إلزامياً (قياس فعلي بـ ffmpeg: وضع «جودة أعلى» السابق كان يضيف نحو 0.8 ثانية بسبب B-frames و lookahead، وأُلغي خياره)",
       "إطار مفتاحي كل ثانية افتراضياً بدل ثانيتين (توصية Amazon IVS لأقل تأخير عند المشاهد). الخيارات صارت 1 أو 2 ثانية",
@@ -104,6 +109,11 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 5.4",
+      "Verified with ffmpeg that 1080p60 really leaves as 1920×1080 at 60 fps (Level 4.2). Whether viewers get a 1080p option is decided by Kick per channel (user reports tie it to engagement/viewers) and cannot be forced from the encoder. The post-start check message now explains this",
+      "Quality settings note: 1080p at 30 fps only offers 1080p30; choose 60 fps for 1080p60",
+      "Phone delay: the Kick player buffer on phones is set by Kick, not by the app. The counter measures up to Kick's playlist edge, so if it is small while the phone is behind, the player is the cause",
+      "Version 5.3 (previous):",
       "Version 5.3",
       "Lower delay in every quality: low-latency mode is now mandatory (measured with real ffmpeg: the old “Higher quality” mode added about 0.8 s because of B-frames and lookahead, so that option was removed)",
       "Keyframe every 1 second by default instead of 2 (Amazon IVS guidance for the lowest viewer delay). Options are now 1 or 2 seconds",

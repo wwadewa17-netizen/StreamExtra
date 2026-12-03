@@ -540,7 +540,7 @@ Object.assign(I18N.ar, {
   vOk:'✅ Kick تعرض بثك للمشاهدين بجودة {top}. القائمة عندهم: {list}',
   vLow:'⚠️ أنت ترسل {want} لكن Kick تعرض للمشاهدين أعلى جودة {top} فقط (القائمة: {list}).',
   vLowSlow:' السبب غالباً: الجهاز أو الإنترنت ما عم يلحق (سرعة الترميز {speed}x). نزّل الدقة أو الـ Bitrate.',
-  vLowKick:' ما في مشكلة بجهازك: Kick نفسها هي اللي بتحدد الجودات المتاحة لقناتك. جرّب 1080p بـ 6000-8000 kbps (CBR) وفعّل وضع التأخير المنخفض في Kick، وانتظر دقيقة.',
+  vLowKick:' البرنامج يرسل الدقة المطلوبة فعلاً، لكن Kick هي من تحدد الجودات التي تعرضها لقناتك. حسب تقارير المستخدمين قد يكون ظهور 1080p مرتبطاً بالقناة (عدد المشاهدين/التفاعل) وليس بإعدادات الترميز، وإذا كانت قناتك مستوفية الشروط تواصل مع دعم Kick. انتظر دقيقة ثم أعد الفحص.',
   vNo:'ما قدرت أتحقق من قائمة الجودة عند Kick الآن. تأكد أنك مسجّل دخول موقع Kick من الإعدادات ← Kick.',
   hCpu:'⚠️ الجهاز ما عم يلحق ترميز {res} (المعالج {cpu}%). نزّل الدقة أو الإطارات (مثلاً 1080p30 أو 720p60) أو اختر preset أسرع. البرنامج يخفّف الإطارات تلقائياً حتى ما يكبر التأخير.',
   hNet:'⚠️ الإنترنت ما عم يلحق يرسل {want} kbps (المرسل فعلياً حوالي {kbps} kbps). نزّل الـ Bitrate إلى {sug} kbps تقريباً أو شغّل 30 إطار، وتأكد أن سرعة الرفع أعلى من الـ Bitrate بـ 30% على الأقل.'
@@ -549,7 +549,7 @@ Object.assign(I18N.en, {
   vOk:'✅ Kick is showing your stream to viewers at {top}. Their quality list: {list}',
   vLow:'⚠️ You are sending {want} but Kick offers viewers at most {top} (list: {list}).',
   vLowSlow:' Likely cause: your PC or internet cannot keep up (encode speed {speed}x). Lower the resolution or bitrate.',
-  vLowKick:' Your PC looks fine: Kick itself decides which qualities your channel gets. Try 1080p at 6000-8000 kbps (CBR), enable Kick\'s low-latency mode, and wait a minute.',
+  vLowKick:' The app is sending the requested resolution, but Kick decides which qualities it offers for your channel. User reports suggest 1080p availability may be tied to the channel (viewers/engagement), not to encoder settings; if your channel qualifies, contact Kick support. Wait a minute and check again.',
   vNo:'Could not check Kick\'s quality list right now. Make sure you are signed in to the Kick website in Settings > Kick.',
   hCpu:'⚠️ Your PC cannot keep up with {res} (CPU {cpu}%). Lower the resolution or frame rate (e.g. 1080p30 or 720p60) or use a faster preset. The app is dropping frames automatically so the delay does not keep growing.',
   hNet:'⚠️ Your internet cannot keep up with {want} kbps (actually sent about {kbps} kbps). Lower the bitrate to about {sug} kbps or use 30 fps, and make sure your upload speed is at least 30% above the bitrate.'

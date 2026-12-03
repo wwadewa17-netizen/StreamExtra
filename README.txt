@@ -49,6 +49,11 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.4
+----
+- Version 5.4. 1080p60 verified locally (1920x1080, 60 fps, level 4.2). Kick decides per channel whether viewers get a 1080p option; the post-start check message explains it. UI note: 1080p30 only offers 1080p30.
+- Phone delay is Kick's mobile player buffer; not controllable from the app.
+
 v5.3
 ----
 - Version 5.3: lower delay in every quality.
