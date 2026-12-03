@@ -5,10 +5,17 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "5.2",
+  "version": "5.3",
   "releaseDate": "2026-12-03",
   "notes": {
     "ar": [
+      "الإصدار 5.3",
+      "تأخير أقل في كل الجودات: وضع التأخير المنخفض صار إلزامياً (قياس فعلي بـ ffmpeg: وضع «جودة أعلى» السابق كان يضيف نحو 0.8 ثانية بسبب B-frames و lookahead، وأُلغي خياره)",
+      "إطار مفتاحي كل ثانية افتراضياً بدل ثانيتين (توصية Amazon IVS لأقل تأخير عند المشاهد). الخيارات صارت 1 أو 2 ثانية",
+      "سرعة الترميز (preset) لها حد أقصى تلقائي حسب الدقة والإطارات: 720p30 حتى faster، و1080p30 و720p60 حتى veryfast، و1080p60 حتى superfast. إذا تأخر الترميز عن الزمن الحقيقي يتراكم التأخير، لذلك نضحّي بقليل من الجودة. البطاقات الجاهزة ضُبطت على هذا",
+      "تخفيف الإطارات يبدأ أبكر (عند 0.4 ث و1 ث تراكم بدل 0.7 و1.8) وسقف الطابور قبل الحذف أصغر، فلا يكبر التأخير عند ضغط الجهاز",
+      "عدّاد التأخير أدق: الاتجاه الواحد = نصف RTT (كان RTT كاملاً)، وعمر حافة قائمة Kick يُقاس كل 3 ثوانٍ ويُمرَّر متوسطه (كان قياساً واحداً كل 10 ثوانٍ يتذبذب بين 0 ومدة المقطع)، ويُحسب بساعة سيرفر Kick (ترويسة Date) فلا تتأثر الأرقام بساعة جهاز غير مضبوطة. الرقم لا يشمل مخزن مشغّل Kick عند المشاهد (يحدده Kick) وهذا مكتوب في تلميح العدّاد",
+      "الإصدار 5.2 (السابق):",
       "الإصدار 5.2",
       "إصلاح جذري لتأخير «الدقائق» عند المشاهد في Kick (أثبتناه باختبار ffmpeg حقيقي): أي تقطّع (تجمّد المتصفح، ازدحام المعالج، النافذة خلف لعبة) كان يُملأ بإطارات مكرّرة تُرسل دفعة واحدة وأسرع من الزمن الحقيقي، فيبقى المشاهد متأخراً بنفس المدة إلى الأبد وكل تقطّع جديد يضيف تأخيراً جديداً. الآن التقطّع يبقى تقطّعاً مثل OBS (لحظة توقف ثم قفزة للبث المباشر) فلا يتراكم أي تأخير",
       "إطار مفتاحي كل 2 ثانية بالزمن الحقيقي حتى عند تخفيف الإطارات (Kick تعتمد عليه لبناء قائمة الجودة 1080p60 / 720p60...)، وحُذف force-cfr من x264 لأنه يتعارض مع هذا النمط",
@@ -97,6 +104,13 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 5.3",
+      "Lower delay in every quality: low-latency mode is now mandatory (measured with real ffmpeg: the old “Higher quality” mode added about 0.8 s because of B-frames and lookahead, so that option was removed)",
+      "Keyframe every 1 second by default instead of 2 (Amazon IVS guidance for the lowest viewer delay). Options are now 1 or 2 seconds",
+      "The encoder preset is capped automatically by resolution and frame rate: 720p30 up to faster, 1080p30 and 720p60 up to veryfast, 1080p60 up to superfast. If encoding falls behind real time the delay grows, so we trade a little quality for it. The ready presets were tuned to match",
+      "Frame shedding starts earlier (at 0.4 s and 1 s backlog instead of 0.7 and 1.8) and the queue cap before dropping is smaller, so delay no longer builds up when the PC is under pressure",
+      "More accurate delay counter: one-way network time = half the RTT (it was the full RTT), the age of Kick's playlist edge is sampled every 3 s and averaged (it was one sample every 10 s that swings between 0 and the segment length), and it uses Kick's server clock (Date header) so a wrong PC clock no longer skews the numbers. The number does not include the viewer's own Kick player buffer (set by Kick), which the counter tooltip now says",
+      "Version 5.2 (previous):",
       "Version 5.2",
       "Root fix for the “minutes of delay” viewers saw on Kick (proven with a real ffmpeg test): any stall (browser freeze, CPU spike, window behind a game) was filled with duplicated frames sent in one burst, faster than real time, so viewers stayed behind by that amount forever and every new stall added more delay. Now a stall stays a stall, like OBS (a brief pause, then a jump to live), so no delay accumulates",
       "A keyframe every 2 real seconds even while frames are shed (Kick relies on it to build the 1080p60 / 720p60... quality list); force-cfr was removed from x264 because it conflicts with this mode",

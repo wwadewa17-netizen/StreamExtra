@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawn } = require('child_process');
 const tcp = require('net');
-const { buildFfmpegArgs } = require('./ffargs');
+const { buildFfmpegArgs, ENC_LIST, encCap } = require('./ffargs');
 
 // البيانات تتحفظ في AppData ثابت - ما بتتأثر بتغيير نسخة البرنامج
 app.setName('StreamExtra');
@@ -56,7 +56,7 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'faster', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
 
 /* v4.5: حدود Kick الفعلية (AWS IVS): أقصى 1080p و60 إطار و8000 kbps. أي شي فوق هذا يخلّي Kick يرفض/يخنق البث فيتراكم التأخير ولا تزيد الجودة */
 const KICK_LIMITS = { res: 1080, fps: 60, kbps: 8000 };
@@ -65,6 +65,10 @@ function clampKick(s) {
   const r = parseInt(o.res, 10); o.res = r === 720 ? 720 : 1080;
   o.fps = parseInt(o.fps, 10) === 60 ? 60 : 30;
   o.bitrate = Math.min(KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
+  /* v5.3: التأخير المنخفض إلزامي، والإطار المفتاحي 1–2 ثانية، وحد أعلى لـ preset حسب الدقة/الإطارات (يبقى الترميز أسرع من الزمن الحقيقي) */
+  o.ll = 1; o.kf = Math.min(2, Math.max(1, parseInt(o.kf, 10) || 1));
+  const cap = ENC_LIST.indexOf(encCap(o.res, o.fps)), cur = ENC_LIST.indexOf(o.enc);
+  if (cur < 0) o.enc = ENC_LIST[Math.min(cap, 3)]; else if (cur > cap) o.enc = ENC_LIST[cap];
   return o;
 }
 
@@ -87,8 +91,15 @@ function loadSettings() {
     try { fs.writeFileSync(flag50, '1'); } catch (e) {}
     r.restored = true;
   }
+  /* v5.3: ترحيل مرة واحدة: إطار مفتاحي ثانية واحدة + تأخير منخفض (الإعدادات القديمة كانت 2 ثانية وقد تكون «جودة أعلى») */
+  const flag53 = path.join(dataDir, 'q53.flag');
+  if (!fs.existsSync(flag53)) {
+    s.kf = 1; s.ll = 1;
+    try { fs.writeFileSync(flag53, '1'); } catch (e) {}
+    r.restored = true;
+  }
   const c = clampKick(s);
-  const changed = c.res !== s.res || c.fps !== s.fps || c.bitrate !== s.bitrate;
+  const changed = c.res !== s.res || c.fps !== s.fps || c.bitrate !== s.bitrate || c.enc !== s.enc || c.kf !== s.kf || c.ll !== s.ll;
   s = c;
   if (changed || r.restored) savePersist('settings.json', s);
   return s;
@@ -117,7 +128,7 @@ function ffmpegPath() {
    (2) من سيرفر Kick حتى حافة قائمة التشغيل التي يقرأها المشاهد (EXT-X-PROGRAM-DATE-TIME) كل 10 ثوانٍ: قياس مستقل من جهة Kick نفسها.
    المجموع = تقدير تأخير المشاهد (من دون مخزن المشغّل نفسه الذي تحدده Kick). */
 const SLICE_SEC = 0.05;
-const newDelay = () => ({ edge: null, edgeTimer: null, aheadN: 0, ahead: 0, liveAt: 0, first: 0, outSec: 0, rtt: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
+const newDelay = () => ({ edge: null, edgeTimer: null, aheadN: 0, ahead: 0, liveAt: 0, first: 0, outSec: 0, rtt: null, mediaUri: null, mediaAt: 0, edgeBusy: false, skew: null, edgeEma: null, ema: null, timer: null, rttTimer: null, host: '', port: 0, lag: 0, over: 0, speed: 0, kbps: 0, want: null, cpu: 0, slowN: 0, lastHealth: 0, vt: [], rate: 0, inBytes: 0, dropped: 0, level: 0 });
 let delay = newDelay();
 let cpuPrev = null;
 function sampleCpu() {   // نسبة استخدام المعالج الكلية (0..1) — نفرّق فيها بين «الجهاز ما لحق» و«الإنترنت ما لحق»
@@ -179,6 +190,15 @@ function parseMasterUris(txt, base) {
   out.sort((a, b) => b.h - a.h);
   return out;
 }
+/* v5.3: ساعة جهاز المستخدم قد تكون غير مضبوطة (تحرّف الرقم بثوانٍ). نقدّر فرقها عن ساعة سيرفر Kick من ترويسة Date (دقتها ثانية، فنأخذ منتصفها ونمرّر المتوسط) ونستخدمه في حساب العمر. */
+function noteSkew(res, tRecv) {
+  try {
+    const d = Date.parse(res.headers.get('date') || '');
+    if (!isFinite(d)) return;
+    const sample = (d + 500) - tRecv;                 // الثانية المقطوعة: المتوسط الحقيقي في منتصفها
+    delay.skew = delay.skew == null ? sample : delay.skew * 0.8 + sample * 0.2;
+  } catch (e) {}
+}
 function parseEdge(txt, now) {
   let cur = null, segs = [], m;
   String(txt || '').split(/\r?\n/).forEach((ln) => {
@@ -192,16 +212,30 @@ function parseEdge(txt, now) {
   return { ok: true, edge: Math.max(0, edge) };
 }
 async function kickEdgeNow() {
-  const slug = (ownSlugNow() || parseSlug(kick.channel) || '').toLowerCase();
-  if (!slug) return { ok: false };
-  const ch = await webChannel(slug);
-  const pu = ch && (ch.playback_url || (ch.livestream && ch.livestream.playback_url));
-  if (!pu) return { ok: false };
+  /* v5.3: نخزّن رابط قائمة التشغيل (يتغير نادراً) لتخفيف الطلبات لأننا نقيس كل 3 ثوانٍ؛ عند أي فشل نعيد الاكتشاف */
   const hd = { headers: { 'user-agent': WEB_UA, referer: 'https://kick.com/', origin: 'https://kick.com' } };
-  const m1 = await net.fetch(pu, hd); if (!m1.ok) return { ok: false };
-  const vars = parseMasterUris(await m1.text(), pu); if (!vars.length) return { ok: false };
-  const m2 = await net.fetch(vars[0].uri, hd); if (!m2.ok) return { ok: false };
-  return parseEdge(await m2.text(), Date.now());
+  const fresh = async () => {
+    const slug = (ownSlugNow() || parseSlug(kick.channel) || '').toLowerCase();
+    if (!slug) return null;
+    const ch = await webChannel(slug);
+    const pu = ch && (ch.playback_url || (ch.livestream && ch.livestream.playback_url));
+    if (!pu) return null;
+    const m1 = await net.fetch(pu, hd); if (!m1.ok) return null;
+    const vars = parseMasterUris(await m1.text(), pu); if (!vars.length) return null;
+    return vars[0].uri;
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (!delay.mediaUri || attempt === 1) { delay.mediaUri = await fresh(); delay.mediaAt = Date.now(); }
+    if (!delay.mediaUri) return { ok: false };
+    const m2 = await net.fetch(delay.mediaUri, hd);
+    if (m2.ok) {
+      const txt2 = await m2.text(), tRecv = Date.now();
+      noteSkew(m2, tRecv);
+      return parseEdge(txt2, tRecv + (delay.skew || 0));
+    }
+    delay.mediaUri = null;
+  }
+  return { ok: false };
 }
 function scheduleVerify(want) {
   const steps = [30000, 80000, 150000];   // ترجمة الجودات (transcode) عند Kick تتأخر شوي بعد بدء البث، فنعيد المحاولة
@@ -244,7 +278,7 @@ function startDelay(url) {
     const backlog = Math.max(0, drift), ahead = Math.max(0, -drift);
     delay.ahead = ahead;
     delay.aheadN = ahead > 1.0 ? delay.aheadN + 1 : 0;
-    const raw = SLICE_SEC + delay.lag + backlog + (delay.rtt != null ? delay.rtt / 1000 : 0);
+    const raw = SLICE_SEC + delay.lag + backlog + (delay.rtt != null ? delay.rtt / 2000 : 0);   // v5.3: الاتجاه الواحد = نصف زمن الذهاب والإياب (RTT)
     delay.ema = delay.ema == null ? raw : delay.ema * 0.5 + raw * 0.5;
     delay.over = delay.ema > 8 ? delay.over + 1 : 0;
     const edge = delay.edge != null ? delay.edge : null;
@@ -253,12 +287,16 @@ function startDelay(url) {
   }, 1000);
   /* v5.2: قياس مستقل من جهة Kick: عمر أحدث بيانات في قائمة التشغيل التي يقرأها المشاهد */
   const pollEdge = async () => {
-    if (!isLive || !delay.liveAt || Date.now() - delay.liveAt < 20000) return;   // قبل 20 ثانية قائمة Kick غالباً غير جاهزة بعد
+    if (!isLive || !delay.liveAt || Date.now() - delay.liveAt < 20000 || delay.edgeBusy) return;   // قبل 20 ثانية قائمة Kick غالباً غير جاهزة بعد
+    delay.edgeBusy = true;
     let r = null; try { r = await kickEdgeNow(); } catch (e) {}
+    delay.edgeBusy = false;
     if (!isLive) return;
-    delay.edge = r && r.ok ? r.edge : null;
+    /* v5.3: عمر الحافة يتذبذب بين 0 ومدة المقطع (قائمة HLS تتحدّث كل مقطع). نقيس كل 3 ثوانٍ ونمرّر المتوسط ليعطي قيمة ثابتة تمثل المتوسط الحقيقي. */
+    if (r && r.ok) { delay.edgeEma = delay.edgeEma == null ? r.edge : delay.edgeEma * 0.7 + r.edge * 0.3; delay.edge = delay.edgeEma; }
+    else { delay.edgeFail = (delay.edgeFail || 0) + 1; if (delay.edgeFail >= 3) { delay.edge = null; delay.edgeEma = null; delay.edgeFail = 0; } }
   };
-  delay.edgeTimer = setInterval(pollEdge, 10000);
+  delay.edgeTimer = setInterval(pollEdge, 3000);
   /* v4.5: ضغط الطابور (يخفّف المتصفح عدد الإطارات تلقائياً بدل ما يتراكم التأخير) + تشخيص السبب (معالج أو إنترنت) */
   delay.rate = 0; delay.inBytes = 0;
   delay.flowTimer = setInterval(() => {
@@ -269,7 +307,7 @@ function startDelay(url) {
     const warm = delay.liveAt && Date.now() - delay.liveAt > 12000;
     const bl = warm && delay.first && delay.outSec ? Math.max(0, (Date.now() - delay.first) / 1000 - delay.outSec) : 0;
     const pressSec = Math.max(pendSec, bl * 0.9);
-    const level = pressSec > 1.8 ? 2 : pressSec > 0.7 ? 1 : 0;   // v4.6: يخفّف أبكر
+    const level = pressSec > 1.0 ? 2 : pressSec > 0.4 ? 1 : 0;   // v5.3: يخفّف أبكر (قبل 1.8 / 0.7) كي لا يتراكم تأخير
     if (level !== delay.level) { delay.level = level; send('stream:pressure', { level }); }
     const cpu = sampleCpu(); delay.cpu = delay.cpu ? delay.cpu * 0.6 + cpu * 0.4 : cpu;
     const slow = (delay.speed > 0 && delay.speed < 0.93) || pendSec > 2.5 || delay.over > 0;
@@ -437,7 +475,7 @@ ipcMain.on('stream:chunk', (_e, buf) => {
   delay.inBytes += b.length;
   /* v4.5: سقف صارم للطابور (v4.6: ≈3 ثواني). قبل كان الطابور بلا حد فيكبر التأخير لدقائق. الآن نتخطّى المقاطع الزائدة (لقطة تتشوّش لثواني بدل تأخير يكبر بدون توقف) */
   const pend = ff.stdin.writableLength || 0;
-  if (delay.rate > 0 && pend > Math.max(2e6, delay.rate * 4)) { delay.dropped++; return; }   // v5.1: سقف ≈4 ثواني (آخر حل فقط: التخفيف التدريجي للإطارات يعمل قبله، والحذف يترك تشويشاً حتى المفتاح التالي)
+  if (delay.rate > 0 && pend > Math.max(1.5e6, delay.rate * 2.5)) { delay.dropped++; return; }   // v5.1: سقف ≈4 ثواني (آخر حل فقط: التخفيف التدريجي للإطارات يعمل قبله، والحذف يترك تشويشاً حتى المفتاح التالي)
   try { ff.stdin.write(b); } catch (e) {}
 });
 ipcMain.on('stream:lag', (_e, sec) => { const v = +sec; if (isFinite(v) && v >= 0 && v < 600) delay.lag = delay.lag ? delay.lag * 0.5 + v * 0.5 : v; });

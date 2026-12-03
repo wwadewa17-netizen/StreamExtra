@@ -14,9 +14,11 @@
   const LADDER = [1500, 2500, 3500, 4500, 6000, 8000];
   const REC = { 720: { 30: 6000, 60: 8000 }, 1080: { 30: 8000, 60: 8000 } };   /* v5.0: بتات أعلى = صورة أنظف (أقصى ما تقبله Kick) */
   const ENC = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'];   /* v5.1: fast/medium لأجهزة قوية */
+  /* v5.3: أبطأ preset مسموح لكل دقة/إطارات (نفس منطق ffargs.js): فوقه يتراكم التأخير على أغلب الأجهزة */
+  const capIdx = (res, fps) => ENC.indexOf(res >= 1080 ? (fps === 60 ? 'superfast' : 'veryfast') : (fps === 60 ? 'veryfast' : 'faster'));
   const PRESETS = [
     { k: 'light',    res: 720,  fps: 30, enc: 'faster',    ic: 'zap' },
-    { k: 'balanced', res: 1080, fps: 30, enc: 'faster',    ic: 'check' },
+    { k: 'balanced', res: 1080, fps: 30, enc: 'veryfast',  ic: 'check' },
     { k: 'pro',      res: 1080, fps: 60, enc: 'superfast', ic: 'star' },
     { k: 'smooth',   res: 720,  fps: 60, enc: 'veryfast',  ic: 'spark' }
   ];
@@ -29,7 +31,7 @@
     spEncT: 'التشفير (Encoder)', spEncS: 'كيف يضغط البرنامج الفيديو قبل إرساله. التفاصيل التقنية بشرح مبسّط.',
     spEncH: 'الأخف يقلل حمل المعالج لكنه يعطي جودة أقل بنفس الـ Bitrate. «جودة عالية» هو الافتراضي. الخيارات الأعلى (fast / medium) تعطي صورة أنظف بنفس الـ Bitrate لكنها تحتاج معالجاً قوياً وإلا يتأخر البث.',
     spRc: 'نمط التحكم بالجودة', spRcH: 'CBR = سرعة إرسال ثابتة (الأفضل للبث المباشر وموصى به من المنصات). VBR = متغيّرة وتوفّر بيانات لكن قد تسبب تقطيعاً.',
-    spKf: 'المسافة بين الإطارات المفتاحية', spKfH: 'Kick تطلب 2 ثانية (الأفضل للجودة والثبات). ثانية واحدة تقلّل التأخير عند المشاهد قليلاً حسب توصية Amazon IVS، لكنها تأخذ جزءاً من جودة الصورة بنفس الـ Bitrate.',
+    spKf: 'المسافة بين الإطارات المفتاحية', spKfH: 'ثانية واحدة (الافتراضي) = أقل تأخير عند المشاهد حسب توصية Amazon IVS. 2 ثانية (حد Kick الأقصى) تعطي صورة أنظف قليلاً لكن بتأخير أكبر قليلاً.',
     spLl: 'التأخير مقابل الجودة', spLlH: 'تأخير منخفض = ردود فعل أسرع مع الشات. جودة أعلى = صورة أحسن بنفس الـ Bitrate لكن التأخير يزيد.',
     spLlLow: 'تأخير منخفض (موصى به)', spLlQ: 'جودة أعلى (تأخير أكبر)',
     spRcCbr: 'CBR - ثابت (موصى به)', spRcVbr: 'VBR - متغيّر',
@@ -49,6 +51,7 @@
     sqNoteHeavy: '⚠ هذه الدقة تحتاج معالج قوي ورفع إنترنت عالٍ. لو تقطّع البث، اختر دقة أقل أو 30 إطار.',
     sqNoteKick: '⚠ حدود Kick المعلنة: أقصى دقة 1080p و60 إطار وأقصى بت ريت 8000 kbps (H.264 و CBR). البرنامج يرسل الدقة المختارة فعلياً، لكن Kick هي اللي تقرر ما تقبله وما يظهر للمشاهدين في خيارات الجودة، وقد ترفض أو تخفّض ما فوق 1080p.',
     sqNote4k: '⚠ بث 4K يتطلب جهازاً قوياً جداً ورفعاً ثابتاً (20+ Mbps)، وبعض المنصات تحدّ الدقة والجودة القصوى المسموحة. جرّب «فحص الإنترنت والجهاز» أولاً.',
+    sqNoteLat: 'التأخير المنخفض مفعّل دائماً في كل الجودات (إطار مفتاحي كل ثانية، بدون B-frames). سرعة الترميز القصوى محدودة تلقائياً حسب الدقة والإطارات حتى لا يتأخر الجهاز فيكبر التأخير.',
     sqNoteUp: 'المشهد يُرسم فعلياً بدقة البث ({w}×{h}) — النص والأشكال حادّة، والكاميرا والشاشة تُلتقط بنفس الدقة إذا جهازك يدعمها. الصور والفيديوهات منخفضة الدقة تبقى بتفاصيلها الأصلية. بعد بدء البث ستجد القياس الحقيقي في صفحة «مراجعة وقياس».'
   });
   Object.assign(I18N.en, {
@@ -59,7 +62,7 @@
     spEncT: 'Encoder', spEncS: 'How the app compresses the video before sending it, in plain words.',
     spEncH: 'Lighter presets reduce CPU load but give lower quality at the same bitrate. "High quality" is the default. The higher options (fast / medium) give a cleaner picture at the same bitrate but need a strong CPU, otherwise the stream falls behind.',
     spRc: 'Rate control', spRcH: 'CBR = constant send rate (best for live, recommended by platforms). VBR = variable, saves data but may cause stutter.',
-    spKf: 'Keyframe interval', spKfH: 'Kick asks for 2 seconds (best for quality and stability). 1 second lowers viewer-side delay slightly per Amazon IVS guidance, but costs some picture quality at the same bitrate.',
+    spKf: 'Keyframe interval', spKfH: '1 second (default) = lowest viewer-side delay per Amazon IVS guidance. 2 seconds (Kick\'s maximum) gives a slightly cleaner picture but a slightly larger delay.',
     spLl: 'Latency vs quality', spLlH: 'Low latency = faster reactions with chat. Higher quality = better picture at the same bitrate but more delay.',
     spLlLow: 'Low latency (recommended)', spLlQ: 'Higher quality (more delay)',
     spRcCbr: 'CBR - constant (recommended)', spRcVbr: 'VBR - variable',
@@ -79,11 +82,12 @@
     sqNoteHeavy: '⚠ This resolution needs a strong CPU and fast upload. If the stream stutters, choose a lower resolution or 30 fps.',
     sqNoteKick: '⚠ Kick\'s published limits: max 1080p, 60 fps and 8,000 kbps (H.264, CBR). The app really sends the resolution you pick, but Kick decides what it accepts and which quality options viewers see, and it may reject or downscale anything above 1080p.',
     sqNote4k: '⚠ 4K streaming needs a very strong PC and a steady upload (20+ Mbps), and some platforms cap the maximum resolution/bitrate. Run the "Internet & device check" first.',
+    sqNoteLat: 'Low latency is always on in every quality (keyframe every second, no B-frames). The slowest encoder preset is capped automatically by resolution and frame rate so your PC does not fall behind and grow the delay.',
     sqNoteUp: 'The scene is truly rendered at the stream resolution ({w}×{h}) — text and shapes are sharp, and the camera/screen are captured at that resolution when your device supports it. Low-resolution images/videos keep their own detail. After you go live, see the real measurements in "Review & measure".'
   });
 
-  const DEFS = { bitrate: 8000, res: 1080, fps: 30, enc: 'faster', rc: 'cbr', kf: 2, ll: 1, abr: 160, ach: 2 };
-  const ABR = [96, 128, 160, 192, 256], KF = [1, 2, 3, 4];
+  const DEFS = { bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };
+  const ABR = [96, 128, 160, 192, 256], KF = [1, 2];
   const $r = () => (parseInt($('resSel').value, 10) === 1080 ? 1080 : 720);
   const $f = () => parseInt($('fpsSel').value, 10) === 60 ? 60 : 30;
   const $b = () => parseInt($('bitrate').value, 10) || REC[$r()][$f()];
@@ -105,8 +109,10 @@
     sel.value = LADDER.includes(+cur) ? cur : String(LADDER.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a));
     const e = $('encSel'); if (e) {
       const ev = e.value || settings.enc || 'faster';
-      e.innerHTML = [['ultrafast', 'encFast'], ['superfast', 'encSuper'], ['veryfast', 'encBal'], ['faster', 'encQ'], ['fast', 'encHi'], ['medium', 'encMax']].map(([n, k]) => `<option value="${n}">${t(k)}</option>`).join('');
-      e.value = ENC.includes(ev) ? ev : 'faster';
+      const cap = capIdx($r(), $f());
+      e.innerHTML = [['ultrafast', 'encFast'], ['superfast', 'encSuper'], ['veryfast', 'encBal'], ['faster', 'encQ'], ['fast', 'encHi'], ['medium', 'encMax']].map(([n, k]) => `<option value="${n}"${ENC.indexOf(n) > cap ? ' disabled' : ''}>${t(k)}</option>`).join('');
+      e.value = ENC.includes(ev) ? ev : 'veryfast';
+      if (ENC.indexOf(e.value) > cap) e.value = ENC[cap];
     }
     buildExtra();
   }
@@ -146,6 +152,7 @@
 
   function paint() {
     ensureHidden();
+    { const ce = $('encSel'), cap = capIdx($r(), $f()); if (ENC.indexOf(ce.value) > cap) ce.value = ENC[cap]; Array.from(ce.options).forEach(o => { o.disabled = ENC.indexOf(o.value) > cap; }); }   // v5.3
     const res = $r(), fps = $f(), br = $b(), enc = $('encSel').value;
     $('sqResSeg').innerHTML = UI_RES.map(k => `<button type="button" data-res="${k}" class="${+k === res ? 'on' : ''}"><b>${RES[k][3]}</b><small>${RES[k][2]}</small></button>`).join('');
     $('sqFpsSeg').innerHTML = FPSL.map(f => `<button type="button" data-fps="${f}" class="${f === fps ? 'on' : ''}"><b>${f}</b><small>fps</small></button>`).join('');
@@ -161,6 +168,7 @@
     // ملاحظات ذكية
     const rec = SQ.rec(res, fps), notes = [];
     notes.push(t('sqNoteLim'));
+    notes.push(t('sqNoteLat'));
     if (res >= 1080 && fps === 60) notes.push(t('sqNoteHeavy'));
     if (br < rec * 0.6) notes.push(t('sqNoteLowBr', { r: rec.toLocaleString('en-US') }));
     if (res > 720) notes.push(t('sqNoteUp', { w: RES[res][0], h: RES[res][1] }));
@@ -213,7 +221,7 @@
     $('fpsSel').value = +settings.fps === 60 ? '60' : '30';
     buildBitrate();
     $('bitrate').value = String(LADDER.reduce((a, c) => Math.abs(c - settings.bitrate) < Math.abs(a - settings.bitrate) ? c : a));
-    $('encSel').value = ENC.includes(settings.enc) ? settings.enc : 'faster';
+    $('encSel').value = ENC.includes(settings.enc) ? settings.enc : 'veryfast';
     buildExtra(); paint();
   };
   const _applyI18n = applyI18n;

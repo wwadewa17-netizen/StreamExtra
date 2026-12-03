@@ -1,6 +1,11 @@
 'use strict';
 /* ============================================================
-   v5.2 — بناء سطر أوامر ffmpeg (مسار البث إلى Kick)
+   v5.3 — بناء سطر أوامر ffmpeg (مسار البث إلى Kick)
+
+   v5.3: التأخير المنخفض صار إلزامياً في كل الجودات (قياس فعلي: وضع «جودة أعلى» كان يضيف ~0.8 ث لوجود B-frames و lookahead).
+   + إطار مفتاحي كل ثانية افتراضياً (توصية Amazon IVS لأقل تأخير عند المشاهد)،
+   + حد أعلى تلقائي لسرعة الترميز (preset) حسب الدقة والإطارات حتى يبقى ffmpeg أسرع من الزمن الحقيقي (إذا تأخر الترميز يتراكم التأخير)،
+   (جُرّب nobuffer وprobesize أصغر: لم يحسّنا التأخير، وnobuffer أضاع أول ~2.6 ث من الدخل، فلم يُعتمدا.)
 
    السبب الجذري لتأخير «الدقائق» في النسخ السابقة (تم إثباته باختبار ffmpeg حقيقي):
    كان الخرج يعمل بـ  -r N -fps_mode cfr.  عند أي تقطّع (المتصفح تجمّد، المعالج انشغل، النافذة خلف لعبة،
@@ -15,6 +20,8 @@
 
 const SQ_DIM = { 720: [1280, 720], 1080: [1920, 1080] };
 const ENC_LIST = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'];
+/* v5.3: أبطأ preset مسموح لكل دقة/إطارات (فوقه يصعب على أغلب الأجهزة أن يبقى الترميز أسرع من الزمن الحقيقي فيكبر التأخير) */
+function encCap(res, fps) { return res >= 1080 ? (fps === 60 ? 'superfast' : 'veryfast') : (fps === 60 ? 'veryfast' : 'faster'); }
 
 function buildFfmpegArgs(s, target) {
   s = s || {};
@@ -22,12 +29,13 @@ function buildFfmpegArgs(s, target) {
   const [vw, vh] = SQ_DIM[res];
   const br = Math.min(8000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
   const fps = parseInt(s.fps, 10) === 60 ? 60 : 30;
-  const enc = ENC_LIST.includes(s.enc) ? s.enc : 'faster';
+  const encWant = ENC_LIST.includes(s.enc) ? s.enc : 'faster';
+  const enc = ENC_LIST.indexOf(encWant) > ENC_LIST.indexOf(encCap(res, fps)) ? encCap(res, fps) : encWant;   // v5.3
   const abr = [96, 128, 160, 192, 256].includes(parseInt(s.abr, 10)) ? parseInt(s.abr, 10) : 160;
   const ach = parseInt(s.ach, 10) === 1 ? 1 : 2;
-  const kf = Math.min(4, Math.max(1, parseInt(s.kf, 10) || 2));
+  const kf = Math.min(2, Math.max(1, parseInt(s.kf, 10) || 1));   // v5.3: الافتراضي ثانية واحدة، والأقصى 2 (حد IVS)
   const cbr = s.rc !== 'vbr';
-  const lowLat = parseInt(s.ll, 10) !== 0;
+  const lowLat = true;   // v5.3: إلزامي دائماً (s.ll يُتجاهل)
 
   const gop = fps * kf;
   const x264Params = [
@@ -66,7 +74,7 @@ function buildFfmpegArgs(s, target) {
     '-flvflags', 'no_duration_filesize',
     '-rtmp_live', 'live', '-tcp_nodelay', '1', '-f', 'flv', target
   ];
-  return { args, res, vw, vh, br, fps, kf, enc };
+  return { args, res, vw, vh, br, fps, kf, enc, encWant };
 }
 
-module.exports = { buildFfmpegArgs, SQ_DIM, ENC_LIST };
+module.exports = { buildFfmpegArgs, SQ_DIM, ENC_LIST, encCap };

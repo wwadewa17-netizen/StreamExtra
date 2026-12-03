@@ -49,6 +49,15 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v5.3
+----
+- Version 5.3: lower delay in every quality.
+- Low-latency mode is now mandatory (real ffmpeg test: the old "higher quality" mode added ~0.8 s because of B-frames + lookahead).
+- Keyframe every 1 s by default (options 1 or 2 s). Encoder preset auto-capped by resolution/fps (720p30 faster, 1080p30 & 720p60 veryfast, 1080p60 superfast) so ffmpeg stays faster than real time.
+- Earlier frame shedding (0.4 s / 1 s backlog) and smaller queue cap.
+- Delay counter: one-way = RTT/2; Kick playlist edge sampled every 3 s, averaged, using Kick's server clock (Date header). It does not include the viewer's own player buffer (set by Kick).
+- Tried and rejected: -fflags nobuffer (lost the first ~2.6 s of input) and smaller probesize (no gain).
+
 v5.2
 ----
 - Version 5.2.
