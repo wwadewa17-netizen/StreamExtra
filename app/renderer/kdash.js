@@ -122,6 +122,8 @@ input:focus,select:focus,textarea:focus{border-color:${ac}!important;box-shadow:
     }
     return (window.__seQ||[]).splice(0);
   })()`;
+  /* v6.8: كان البرنامج يفتح صفحة شات Kick مرتين مخفيتين (الجسر في main.js + هذا القارئ) ويفحصها كل نصف ثانية. القارئ هنا متوقف، والجسر يكفي (WebSocket + DOM + سحب API). غيّرها إلى true للتجربة فقط */
+  const CHAT_WEBVIEW_READER = false;
   const R = { wv: null, slug: '', t: null };
   function readerStop() { clearInterval(R.t); R.t = null; if (R.wv) { R.wv.remove(); R.wv = null; } R.slug = ''; }
   function readerStart(slug) {
@@ -147,7 +149,7 @@ input:focus,select:focus,textarea:focus{border-color:${ac}!important;box-shadow:
     const s = await getSlug();
     if (s !== D.slug) { D.slug = s; const c = $('kChan'); if (c && s) { c.textContent = '@' + s; c.hidden = false; } Object.keys(D.views).forEach(k => { if (k !== D.tab) { D.views[k].remove(); delete D.views[k]; } }); }
     mountTab(D.tab);
-    readerStart(D.slug);
+    if (CHAT_WEBVIEW_READER) readerStart(D.slug); else if (R.wv) readerStop();
     const want = D.tab === 'chat' ? 'session' : D.tab;            // v1.5: الجلسة ظاهرة دائماً، فالشات يعني جلب بيانات الجلسة
     if (D.slug && (D.slug !== D.dashSlug || want !== D.dashTab)) {
       D.dashSlug = D.slug; D.dashTab = want;

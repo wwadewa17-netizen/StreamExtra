@@ -2297,6 +2297,8 @@ function bridgeStart(slug) {
    + مسارات الموقع المعروفة (events / bans ...) نجرّبها عبر جسر الموقع، وكل محاولة ورقم HTTP تظهر في ⓘ تشخيص الشات. */
 const DASH_PAGES = { session: 'session-info', activity: 'activity-feed', mod: 'mod-actions', info: 'stream-info', channel: 'channel-actions' };
 const dash = { wins: {}, log: [], slug: '', tab: '', idle: {}, domSeen: {} };
+/* v6.8: نوافذ لوحة تحكم Kick المخفية (كانت تفتح dashboard.kick.com وتربط debugger وتفحص الصفحة كل 100ms لقراءة أسماء المتابعين) أُوقفت: كانت السبب الأكبر لثقل الموقع، وكانت تخدم نظام التنبيهات وتسجيل الدخول لموقع Kick اللذين أُزيلا */
+const DASH_ENABLED = false;
 /* v6.1: مراقب المتابعين في لوحة تحكم Kick (احترافي ولحظي).
    نفتح صفحة «النشاط» في نافذة مخفية بنفس جلسة تسجيل دخولك، ونحقن داخلها مراقباً (MutationObserver):
    لحظة ما تظهر في الصفحة سطر «فلان تابعك» يلتقط المراقب اسم الحساب ويرسله فوراً للبرنامج ← يُكتب في التنبيه.
@@ -2459,6 +2461,7 @@ function dashRestart() {
   try { const sl = dash.slug, tb = dash.tab; if (!sl) return; dashCloseAll(); dash.domSeen = {}; dashOpen(sl, 'activity'); if (tb && tb !== 'activity' && DASH_PAGES[tb]) dashOpen(sl, tb); } catch (e) {}
 }
 function dashOpen(slug, page) {
+  if (!DASH_ENABLED) return false;
   slug = String(slug || '').toLowerCase(); const pg = DASH_PAGES[page] ? page : null;
   if (!pg || !/^[a-z0-9_\-]+$/.test(slug)) return false;
   const cur = dash.wins[pg];
@@ -2519,6 +2522,7 @@ function dashOpen(slug, page) {
   return true;
 }
 ipcMain.handle('kick:dashTab', (_e, req) => {
+  if (!DASH_ENABLED) return { ok: true };
   try {
     req = req || {}; const slug = String(req.slug || '').toLowerCase(); const tab = String(req.tab || '');
     if (!slug || !/^[a-z0-9_\-]+$/.test(slug)) return { ok: false };

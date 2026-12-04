@@ -90,7 +90,7 @@ const I18N = {
     mediaErr:'تعذر تشغيل الملف «{n}»: الصيغة غير مدعومة أو الملف تالف، أعد إضافته.',
     eBadMedia:'تم تحميل الملف لكن البرنامج لم يستطع قراءة الصوت منه. جرّب رابطاً آخر.',
     
-    settings:'الإعدادات', cpAlerts:'التنبيهات', soon:'قريباً', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
+    settings:'الإعدادات', soon:'قريباً', dkDragTip:'اسحب العنوان وأفلته على مربع آخر لتبديل المكانين', scenes:'المشاهد', sources:'العناصر', mixer:'خلاط الصوت', controls:'التحكم', preview:'المعاينة', props:'الخصائص', general:'عام', streaming:'البث', streamRecTab:'إعدادات البث', controlsTab:'التحكم',
     addScene:'إنشاء مشهد', delScene:'حذف المشهد', dupScene:'تكرار المشهد', renameScene:'إعادة تسمية المشهد', moveUp:'أعلى', moveDown:'أسفل',
     addSource:'إضافة عنصر', delSource:'حذف العنصر', forward:'للأمام', back:'للخلف',
     newSceneTitle:'مشهد جديد', sceneName:'اسم المشهد', create:'إنشاء', cancel:'إلغاء', save:'حفظ', ok:'موافق', newSceneName:'مشهد', copyOf:'نسخة', welcomeScene:'مشهد الترحيب', welcomeText:'مرحبا',
@@ -174,7 +174,7 @@ const I18N = {
     mediaErr:'Could not play “{n}”: the format is unsupported or the file is damaged, add it again.',
     eBadMedia:'The file downloaded but the app could not read audio from it. Try another link.',
     
-    settings:'Settings', cpAlerts:'Alerts', soon:'Soon', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
+    settings:'Settings', soon:'Soon', dkDragTip:'Drag the title onto another panel to swap places', scenes:'Scenes', sources:'Sources', mixer:'Audio Mixer', controls:'Controls', preview:'Preview', props:'Properties', general:'General', streaming:'Streaming', streamRecTab:'Stream settings', controlsTab:'Controls',
     addScene:'Create scene', delScene:'Delete scene', dupScene:'Duplicate scene', renameScene:'Rename scene', moveUp:'Up', moveDown:'Down',
     addSource:'Add source', delSource:'Remove source', forward:'Bring forward', back:'Send backward',
     newSceneTitle:'New scene', sceneName:'Scene name', create:'Create', cancel:'Cancel', save:'Save', ok:'OK', newSceneName:'Scene', copyOf:'Copy', welcomeScene:'Welcome scene', welcomeText:'Welcome',
@@ -458,8 +458,6 @@ function drawSceneBody(count){
     }catch(e){}
     ctx.restore();
   }
-  /* v5.7: تنبيه المتابعة فوق كل العناصر (يظهر في المعاينة وفي البث). التجربة تظهر في المعاينة فقط */
-  if(window.SEAlerts){ ctx.save(); ctx.globalAlpha = 1; try{ SEAlerts.draw(ctx, count && !outStream); }catch(e){} ctx.restore(); }
 }
 function blit(src, sw, sh, it, fit){
   if(fit === 'stretch'){ ctx.drawImage(src, it.x, it.y, it.w, it.h); return; }
@@ -521,6 +519,8 @@ function frameTick(tol){
   const now = performance.now();
   if(now < loopNext - tol) return;
   try{
+    /* v6.8: الشاشة الرئيسية ظاهرة وما في بث = لا حاجة لرسم المشهد 30 مرة بالثانية (كان يثقل الجهاز بلا فائدة). داخل try لأن live يُعرَّف لاحقاً (let) */
+    if(!live && document.body.classList.contains('hm-open')){ loopNext = now + 100; return; }
     /* v5.6: أثناء البث بدقة أعلى من المعاينة (1080p) كان المشهد يُرسم مرتين كل إطار (معاينة 720p + خرج 1080p) = حمل معالج مضاعف يهبط معه معدل الإطارات (Kick كانت تعرض 720p48). الآن المعاينة تُحدَّث كل إطار ثانٍ فقط، أما الخرج المبثوث فيُرسم كل إطار. */
     if(outHook && live && !trans && (previewTick++ & 1)){ frames++; outHook(); emitFrame(); }
     else { renderFrame(); if(outHook) outHook(); emitFrame(); }
@@ -529,7 +529,7 @@ function frameTick(tol){
   if(loopNext < now - frameMs * 2) loopNext = now;   // تأخرنا كثيراً (انشغال/تجميد): نبدأ من جديد بدل إغراق بإطارات متلاحقة
 }
 (function rafLoop(){ frameTick(frameMs * 0.45); requestAnimationFrame(rafLoop); })();   // الاستدعاء الأول قد يسبق تعريف بعض المتغيرات؛ الجسم داخل try فلا يضرّ
-setInterval(() => frameTick(1), 4);
+setInterval(() => { if(live || document.hidden) frameTick(1); }, 4);   // v6.8: المؤقت الاحتياطي فقط أثناء البث أو لو النافذة مخفية (rAF كافٍ غير ذلك)
 setInterval(() => { $('fps').textContent = frames + ' fps'; frames = 0; }, 1000);
 /* مؤشر التأخير (من main.js كل ثانية أثناء البث) */
 function setDelay(p){

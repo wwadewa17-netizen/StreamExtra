@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.8
+----
+- Version 6.8. Alerts system removed completely (button, panel, on-stream follow alert, alerts.js). Settings -> Kick account is now two systems only: 1) Official link (OAuth), 2) Stream code (URL + key); the third link (Kick website sign-in) was removed. Lag reduced: hidden Kick dashboard windows stopped, duplicate chat page reader stopped, no scene drawing on the Home screen when not live, backup 4 ms draw timer only while live, fewer idle polls. Activity/Moderator data that came from the Kick website (follower names, moderation log) is no longer read.
+
 v6.7
 ----
 - Version 6.7. Follow alert on stream: no longer dropped when the event arrives late (window 2 min -> 10 min), waits up to 20 s for the real account name, and upgrades a generic "New follower" alert to the real name if it arrives late. New professional look: account initial avatar + heart badge + shrinking timer bar.

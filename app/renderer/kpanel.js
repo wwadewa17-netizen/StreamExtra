@@ -192,17 +192,6 @@
       if (act.some(a => a.type === 'follow' && !a.user && !a.demo && Date.now() - a.ts < 150000)) probe('activity');
     }, ms));
   }
-  /* v5.7/5.8: تنبيه المتابعة داخل البث. حدث حقيقي حديث فقط (آخر دقيقتين)؛ أحداث التجربة تظهر في المعاينة فقط. بلا اسم: ننتظر وصول الاسم ثم نعرض «متابع جديد» كاحتياط */
-  let FQUIET = false;   // v5.9: القراءة الأولى للمتابعين القدامى تُسجَّل بصمت (بدون تنبيه)
-  function alertFollow(a) {
-    try {
-      if (!window.SEAlerts || !a || a.type !== 'follow' || a.alerted) return;
-      if (FQUIET) { a.alerted = 1; return; }
-      if (Date.now() - (a.ts || 0) > 600000) return;   // v6.7: كانت دقيقتين فقط، فتضيع التنبيهات لو تأخر وصول الحدث أو اختلف توقيت الخادم
-      if (!a.user && !a.demo) return;
-      a.alerted = 1; SEAlerts.fire(a.user, { test: !!a.demo });
-    } catch (e) {}
-  }
   function enrichFollow(user, ts) {                          // يربط اسماً حقيقياً بأقرب متابع بلا اسم (خلال 5 دقائق)
     const u = String(user || '').toLowerCase(); if (!u) return false;
     if (act.some(a => a.type === 'follow' && String(a.user || '').toLowerCase() === u)) return false;
@@ -210,8 +199,6 @@
     act.forEach(a => { if (a.type === 'follow' && !a.user && !a.demo) { const d = Math.abs((a.ts || 0) - (ts || Date.now())); if (d < 300000 && (!best || d < best.d)) best = { a, d }; } });
     if (!best) return false;
     best.a.user = user; fresh.add(best.a.ts + '|follow|' + user);
-    if (best.a.alerted) { try { if (window.SEAlerts && SEAlerts.upgrade) SEAlerts.upgrade(user); } catch (e) {} }   // v6.7: ظهر تنبيه عام قبل وصول الاسم → نستبدله باسم الحساب
-    else alertFollow(best.a);   // v5.7: وصل اسم المتابع الحقيقي → تنبيه البث
     save(); paintAct(); return true;
   }
   function addAct(o) {
@@ -224,16 +211,12 @@
     const it = { type: o.type, user: o.user || '', n: o.n, r: o.r, ts: o.ts || Date.now(), k: o.k || '', x: o.x || '' }; if (o.demo) it.demo = 1;
     const dp = findDup(it);
     if (dp) {   // v5.8: الحدث وصل قبل ذلك بصمت (من قائمة النشاط) → لا نفوّت التنبيه
-      if (dp.type === 'follow' && !dp.demo) { if (!dp.user && it.user) dp.user = it.user; alertFollow(dp); }
+      if (dp.type === 'follow' && !dp.demo) { if (!dp.user && it.user) dp.user = it.user; }
       return;
     }
     act.unshift(it); fresh.add(it.ts + '|' + it.type + '|' + it.user);
     if (act.length > LIM) act.length = LIM;
     save(); paintAct();
-    if (it.type === 'follow') {
-      if (it.user || it.demo) alertFollow(it);
-      else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, ((X.ctx && X.ctx.wl && X.ctx.wl()) ? 20000 : 3000)); }   /* v6.5: مع جلسة موقع Kick ننتظر الاسم حتى 15 ث؛ بدونها الاسم مستحيل فلا ننتظر */   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
-    }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
   function actText(a) {
@@ -272,7 +255,7 @@
     return `<span class="kx-acts">${b('open', 'ext', 'kxOpenProf')}${b('copy', 'copy', 'kxCopyName')}</span>`;
   }
   function actRow(a) {
-    const pend = a.type === 'follow' && !a.user && !a.demo && linkedNow() && Date.now() - a.ts < 90000;
+    const pend = a.type === 'follow' && !a.user && !a.demo && !!(X.ctx && X.ctx.wl && X.ctx.wl()) && Date.now() - a.ts < 90000;
     return rowHtml(a.type, ACT_IC[a.type] || 'info', a.user || actText(a), a.user ? actText(a) : (pend ? t('kxFetching') : ''), a.ts, fresh.has(a.ts + '|' + a.type + '|' + a.user), a.user, a.demo, actBtns(a), pend);
   }
   const ACT_OTHER = ['raid', 'reward', 'kicks', 'tip', 'live', 'end', 'other'];
@@ -332,6 +315,7 @@
   $('kxActF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; F.act = b.dataset.f; paintAct(); });
   $('kxModF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; F.mod = b.dataset.f; paintMod(); });
   function noteLogin(on) {
+    on = false;   // v6.8: لا يوجد تسجيل دخول لموقع Kick بعد الآن، فلا نعرض ملاحظة طلب الدخول
     if (on && X.ctx && X.ctx.wl && X.ctx.wl()) on = false;   // الاعتماد على جلسة موقع Kick فعلياً (ربط المطوّر OAuth وحده لا يفتح لوحة التحكم)
     ['kxActNote', 'kxModNote'].forEach(id => { const e = $(id); if (!e) return; e.hidden = !on; const sp = e.querySelector('span'); if (sp && on) sp.textContent = t('kxLoginNote'); });
   }
@@ -433,7 +417,7 @@
       if (r.kind === 'act') {
         if (r.v.type === 'follow' && r.v.user && enrichFollow(r.v.user, r.v.ts)) return;   // v2.5: ربط الاسم بمتابع وصل بلا اسم
         if (r.approx && r.v.type === 'follow' && r.v.user && act.some(a => a.type === 'follow' && String(a.user || '').toLowerCase() === r.v.user.toLowerCase())) return;   // v5.9: عنصر بلا توقيت وهذا المتابع معروف → لا نعيد تنبيهه
-        if (!dupAct(r.v)) { act.push(r.v); ca = true; if (r.v.type === 'follow' && r.v.user && Date.now() - (r.v.ts || 0) < 600000) alertFollow(r.v); }   // v5.8: متابع جديد وصل من قائمة النشاط → تنبيه البث
+        if (!dupAct(r.v)) { act.push(r.v); ca = true; }   // v5.8: متابع جديد وصل من قائمة النشاط → تنبيه البث
       }
       else if (!dupMod(r.v)) { mod.push(r.v); cm = true; }
     }));
@@ -446,7 +430,7 @@
     const u = String(user || '').trim(); if (!u || u.toLowerCase() === me()) return;
     if (enrichFollow(u, Date.now())) return;                    // وصل حدث بلا اسم قبل قليل → نربط الاسم به ويظهر التنبيه فوراً
     const dp = findDup({ type: 'follow', user: u, ts: Date.now(), k: '' });
-    if (dp) { if (!dp.alerted) alertFollow(dp); return; }
+    if (dp) return;
     addAct({ type: 'follow', user: u, key: 'f:' + u.toLowerCase() });
   }
   X.dash = m => {
@@ -460,37 +444,12 @@
   const probing = {};
   async function probe(kind) {
     const st = X.ctx && X.ctx.stats && X.ctx.stats(); const slug = (st && st.slug) || lastSlug; if (!slug || probing[kind]) return;
+    if (!(X.ctx && X.ctx.wl && X.ctx.wl())) return;   // v6.8: لا تسجيل دخول لموقع Kick = لا قراءة للوحة الموقع
     if (NL.until > Date.now()) return;
     probing[kind] = true;
     try { const r = await api.kickDashProbe({ slug, kind }); if (r && r.ok) { NL.until = 0; ingest(r.data, kind); noteLogin(false); } else if (r && r.code === 'webLogin') { NL.until = Date.now() + 90000; noteLogin(true); } }
     catch (e) {} finally { probing[kind] = false; }
   }
-  /* v5.9: مراقب المتابعين — يفحص Kick كل ثانية (بدل كل 45 ثانية) ويعرض اسم حساب المتابع في التنبيه.
-     أول قراءة تُسجَّل بصمت (المتابعون القدامى)، وبعدها أي متابع جديد يطلع تنبيهه فوراً باسمه. */
-  const FW = { slug: '', base: false, t: null, hotUntil: 0 };
-  function followWatchTick() {
-    clearTimeout(FW.t);
-    const st = X.ctx && X.ctx.stats && X.ctx.stats(); const slug = ((st && st.slug) || lastSlug || '').toLowerCase();
-    const next = ms => { FW.t = setTimeout(followWatchTick, ms); };
-    if (!slug || DM.on || !linkedNow()) { next(2000); return; }
-    if (NL.until > Date.now()) { next(5000); return; }
-    if (FW.slug !== slug) { FW.slug = slug; FW.base = false; }
-    const first = !FW.base;
-    (async () => {
-      if (probing.follow) return;
-      probing.follow = true;
-      try {
-        const r = await api.kickDashProbe({ slug, kind: 'follow' });
-        if (r && r.ok) {
-          NL.until = 0;
-          if (first) { FQUIET = true; try { ingest(r.data, 'follow'); } finally { FQUIET = false; } FW.base = true; }
-          else ingest(r.data, 'follow');
-          noteLogin(false);
-        } else if (r && r.code === 'webLogin') { NL.until = Date.now() + 90000; noteLogin(true); }
-      } catch (e) {} finally { probing.follow = false; }
-    })().then(() => next(Date.now() < FW.hotUntil ? 700 : (st && st.live === false ? 6000 : 3000)), () => next(2500));   // v6.0: سريع فقط بعد وصول متابع، وهادئ بباقي الوقت
-  }
-  setTimeout(followWatchTick, 1500);
   let curTab = 'chat', tabT = null;
   X.tab = function (tb) {
     curTab = tb; clearInterval(tabT); tabT = null;
@@ -808,10 +767,9 @@
     if (st && st.chat) CS.cur = Object.assign({}, DEF, st.chat);
     if (st && st.followers != null) {
       const prev = lastFol; lastFol = st.followers;
-      /* احتياط: لو زاد عدد المتابعين ولم يصل أي حدث (WebSocket مقطوع) نعرض الأليرت بعد 12 ثانية بدون اسم */
+      /* احتياط: لو زاد عدد المتابعين ولم يصل أي حدث (WebSocket مقطوع) نسجّل «متابع جديد» في النشاط بعد 4 ثوانٍ بدون اسم */
       if (!DM.on && prev != null && st.followers > prev && st.followers - prev <= 5) {
         const n = st.followers, t0 = Date.now();
-        FW.hotUntil = Date.now() + 25000; probe('follow');   // زاد العدد → اجلب اسم المتابع فوراً
         setTimeout(() => { if (FA.t < t0) addAct({ type: 'follow', user: '', key: 'fn:' + n }); }, 4000);
       }
     }
@@ -837,7 +795,6 @@
       switch (name) {
         case 'FollowersUpdated': {
           if (d.followed === false) break;
-          FW.hotUntil = Date.now() + 25000;
           const n = parseInt(d.followersCount != null ? d.followersCount : d.followers_count, 10);
           const fu = d.follower && (d.follower.username || d.follower);
           const user = String(d.username || d.user_name || (d.user && (d.user.username || d.user)) || fu || d.display_name || '').trim();

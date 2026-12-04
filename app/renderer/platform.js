@@ -1,10 +1,10 @@
 'use strict';
 /* ============================================================
    اختيار منصة البث (v4.0)
-   - عند فتح البرنامج: كل ما يخص Kick مخفي (شات Kick، النشاط، الإشراف، الجلسة، التنبيهات، صفحة «ربط Kick»).
+   - عند فتح البرنامج: كل ما يخص Kick مخفي (شات Kick، النشاط، الإشراف، الجلسة، صفحة «ربط Kick»).
    - من الإعدادات ← «منصة البث» تختار: Kick (متاح) · YouTube (قريباً) · Twitch (قريباً).
    - بعد اختيار Kick تظهر صفحة «ربط Kick» في الإعدادات لتسجيل الدخول.
-   - بعد تسجيل الدخول بـ Kick تظهر لوحة Kick كاملة: الشات، النشاط، الإشراف، الجلسة، زر التنبيهات وعنصر «شات Kick».
+   - بعد تسجيل الدخول بـ Kick تظهر لوحة Kick كاملة: الشات، النشاط، الإشراف، الجلسة وعنصر «شات Kick».
    لحذف الميزة: احذف هذا الملف وسطر <script src="platform.js"> وكتلة "PLATFORM GATING" من style.css.
    ============================================================ */
 (() => {
@@ -16,9 +16,9 @@
   Object.assign(I18N.ar, {
     grpPlatform: 'المنصة', platTab: 'منصة البث', pg_platform: 'اختر المنصة التي تبث عليها.',
     platPick: 'اختر منصة البث',
-    platHeadT: 'على أي منصة تريد البث؟', platHeadS: 'الأدوات الخاصة بالمنصة (الشات، النشاط، الإشراف، الجلسة، التنبيهات) تظهر بعد اختيارها وتسجيل الدخول.',
+    platHeadT: 'على أي منصة تريد البث؟', platHeadS: 'الأدوات الخاصة بالمنصة (الشات، النشاط، الإشراف، الجلسة) تظهر بعد اختيارها وتسجيل الدخول.',
     platSoon: 'قريباً', platChosen: 'مختارة', platLogged: 'مسجَّل الدخول', platNotLogged: 'لم تسجّل الدخول بعد',
-    platKickD: 'شات، نشاط، إشراف، جلسة وتنبيهات لقناتك على Kick.',
+    platKickD: 'شات، نشاط، إشراف وجلسة لقناتك على Kick.',
     platYtD: 'سيتم دعم البث على YouTube في تحديث قادم.', platTwD: 'سيتم دعم البث على Twitch في تحديث قادم.',
     platNext: 'الخطوة التالية: سجّل الدخول بحساب Kick لتظهر لوحة Kick كاملة.', platNextBtn: 'فتح صفحة ربط Kick',
     platDone: 'تم تسجيل الدخول — لوحة Kick ظاهرة الآن.', platClear: 'إلغاء اختيار المنصة',
@@ -28,9 +28,9 @@
   Object.assign(I18N.en, {
     grpPlatform: 'Platform', platTab: 'Streaming platform', pg_platform: 'Choose the platform you stream to.',
     platPick: 'Choose streaming platform',
-    platHeadT: 'Which platform do you want to stream to?', platHeadS: 'Platform tools (chat, activity, moderation, session, alerts) appear after you choose it and sign in.',
+    platHeadT: 'Which platform do you want to stream to?', platHeadS: 'Platform tools (chat, activity, moderation, session) appear after you choose it and sign in.',
     platSoon: 'Coming soon', platChosen: 'Selected', platLogged: 'Signed in', platNotLogged: 'Not signed in yet',
-    platKickD: 'Chat, activity, moderation, session and alerts for your Kick channel.',
+    platKickD: 'Chat, activity, moderation and session for your Kick channel.',
     platYtD: 'YouTube streaming will be supported in a future update.', platTwD: 'Twitch streaming will be supported in a future update.',
     platNext: 'Next step: sign in with your Kick account to show the full Kick panel.', platNextBtn: 'Open Kick link page',
     platDone: 'Signed in — the Kick panel is now visible.', platClear: 'Clear platform choice',
@@ -190,7 +190,7 @@
   apply(); render();
   pollLinked();
   window.addEventListener('homemode', apply);
-  setInterval(() => { settleCheck(); apply(); }, 700);
+  setInterval(() => { settleCheck(); apply(); }, 1500);
   setInterval(pollLinked, 4000);
   window.Platform = { get: () => plat, set: choose, kickVisible: showKick, ready };
 })();

@@ -15,7 +15,7 @@
 
   Object.assign(I18N.ar, {
     hmTitle: 'ماذا تريد أن تفعل اليوم؟', hmSub: 'اختر من الخيارات التالية للبدء',
-    hmLive: 'البث المباشر', hmLiveD: 'ابدأ بثاً مباشراً على منصتك مع الشات والتنبيهات وكل أدوات الاستوديو.',
+    hmLive: 'البث المباشر', hmLiveD: 'ابدأ بثاً مباشراً على منصتك مع الشات وكل أدوات الاستوديو.',
     hmClip: 'تصوير مقطع', hmClipD: 'سجّل مقطع فيديو من مشهدك واحفظه كملف على جهازك، بدون بث.',
     hmProd: 'المنتجات', hmProdD: 'أدوات ومنتجات Stream Extra الإضافية.',
     hmSoon: 'قريباً', hmHome: 'الرئيسية', hmBusy: 'أوقف البث أو التسجيل أولاً',
@@ -25,7 +25,7 @@
   });
   Object.assign(I18N.en, {
     hmTitle: 'What would you like to do today?', hmSub: 'Choose an option to get started',
-    hmLive: 'Live stream', hmLiveD: 'Go live on your platform with chat, alerts and all the studio tools.',
+    hmLive: 'Live stream', hmLiveD: 'Go live on your platform with chat and all the studio tools.',
     hmClip: 'Record a clip', hmClipD: 'Record a video clip of your scene and save it as a file on your PC, no streaming.',
     hmProd: 'Products', hmProdD: 'More Stream Extra tools and products.',
     hmSoon: 'Coming soon', hmHome: 'Home', hmBusy: 'Stop the stream or recording first',

@@ -5,11 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.7",
+  "version": "6.8",
   "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
-      "الإصدار 6.7",
+      "الإصدار 6.8",
+      "حذف نظام التنبيهات بالكامل: زر «التنبيهات» وبنل التصميم وتنبيه المتابعة داخل البث وملف alerts.js وكل ما يتعلق به من أنماط وأكواد",
+      "بطاقة «حساب Kick» في الإعدادات صارت نظامين فقط: 1 · الربط الرسمي (OAuth)، 2 · كود البث (رابط ومفتاح البث). حُذف الربط الثالث (تسجيل الدخول لموقع Kick) مع بطاقته في الإعدادات ونافذة الدخول التلقائية وأدوات Google / Apple وحقل session_token",
+      "تخفيف شديد للتعليق: أُوقفت نوافذ لوحة Kick المخفية (كانت تفتح dashboard.kick.com وتفحص الصفحة كل 100 ملّي ثانية وتراقب المتابعين كل ثانية)، وأُوقف قارئ الشات المكرر (كان البرنامج يفتح صفحة شات Kick مرتين)، ولم يعد المشهد يُرسم 30 مرة بالثانية وأنت في الشاشة الرئيسية بلا بث، ولا يعمل مؤقت الرسم الاحتياطي (4ms) إلا أثناء البث، وتوقفت فحوصات دورية كانت تعمل والإعدادات مغلقة",
+      "ملاحظة: بيانات لوحتي «النشاط» و«المشرف» التي كانت تُقرأ من موقع Kick (أسماء المتابعين وسجل الإشراف) لم تعد تُقرأ، أما الشات والجلسة وإعدادات القناة وإجراءات المشرف فتعمل عبر الربط الرسمي",
+      "الإصدار 6.7 (السابق):",
       "تنبيه المتابعة في البث: يظهر الآن حتى لو تأخر وصول الحدث أو اختلف توقيت الخادم (كان يُهمَل بعد دقيقتين)، وينتظر اسم الحساب حتى 20 ثانية قبل ما يعرض «متابع جديد»",
       "لو ظهر تنبيه «متابع جديد» ثم وصل اسم الحساب بعده بثوانٍ، يُستبدل النص باسم الحساب الحقيقي تلقائياً بدون صوت مكرر",
       "تصميم احترافي للتنبيه: حرف اسم الحساب داخل دائرة مع قلب صغير، وشريط وقت سفلي يتناقص حتى اختفاء التنبيه",
@@ -175,7 +180,12 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 6.7",
+      "Version 6.8",
+      "The alerts system was removed completely: the Alerts button, the design panel, the on-stream follow alert, alerts.js and all of its styles and code",
+      "The \"Kick account\" card in Settings now has two systems only: 1 · Official link (OAuth), 2 · Stream code (URL & key). The third link (Kick website sign-in) was removed together with its card in Settings, the automatic sign-in window, the Google / Apple helpers and the session_token field",
+      "Big lag reduction: the hidden Kick dashboard windows were stopped (they opened dashboard.kick.com, scanned the page every 100 ms and watched followers every second), the duplicate chat reader was stopped (the app used to open the Kick chat page twice), the scene is no longer drawn 30 times a second while you sit on the Home screen and are not live, the 4 ms backup draw timer only runs while live, and periodic checks that ran while Settings was closed were removed",
+      "Note: Activity and Moderator panel data that used to be read from the Kick website (follower names and the moderation log) is no longer read; chat, session, channel settings and moderator actions work through the official link",
+      "Version 6.7 (previous):",
       "The follow alert on stream now shows even if the event arrives late or the server clock differs (it used to be dropped after 2 minutes), and waits up to 20 seconds for the account name before showing the generic \"New follower\" text",
       "If the generic \"New follower\" alert is shown and the account name arrives a few seconds later, the text is automatically replaced with the real account name, with no duplicate sound",
       "Professional alert design: the account initial inside a circle with a small heart, and a bottom timer bar that shrinks until the alert disappears",

@@ -176,7 +176,7 @@
     kkSendT: 'تسجيل الدخول', kkSendS: 'خطوة وحدة: اضغط الزر وسجّل دخولك بحساب Kick. بعدها كل شي (الشات والأوامر والإرسال) يشتغل.',
     kLoginKick: 'تسجيل الدخول بحساب Kick', kLogoutKick: 'تسجيل الخروج',
     kLoginHint: 'تنفتح نافذة Kick داخل البرنامج: سجّل دخولك بحسابك مرة وحدة وتنغلق لحالها، ويبقى الدخول محفوظاً.',
-    kWebOpening: 'جاري فتح نافذة تسجيل الدخول...', kLinkStep2: 'الخطوة الأخيرة: سجّل دخولك بحساب Kick مرة وحدة لتظهر أسماء المتابعين في التنبيه (أغلق النافذة لتخطيها).', kWebOk: 'تم تسجيل الدخول {n}', kWebFail: 'ما تم تسجيل الدخول. جرّب مرة ثانية، أو افتح «حسابي مربوط بـ Google» تحت الزر.', kWebOut: 'تم تسجيل الخروج',
+    kWebOpening: 'جاري فتح نافذة تسجيل الدخول...', kWebOk: 'تم تسجيل الدخول {n}', kWebFail: 'ما تم تسجيل الدخول. جرّب مرة ثانية، أو افتح «حسابي مربوط بـ Google» تحت الزر.', kWebOut: 'تم تسجيل الخروج',
     kTokT: 'حسابي مربوط بـ Google أو Apple ولا يدخل؟', kTokHelp: 'Google وApple ما بيسمحوا بالدخول من داخل أي برنامج. افتح kick.com في متصفحك العادي وسجّل دخول، ثم F12 ← Application ← Cookies ← kick.com ← انسخ قيمة session_token والصقها هنا (مرة وحدة فقط).', kTokBtn: 'حفظ', kTokBad: 'القيمة غير صالحة.',
     kNeedLoginSend: 'سجّل دخولك أولاً (الإعدادات ← Kick ← تسجيل الدخول).',
     kSyncReadOnly: 'قراءة فقط · للإرسال سجّل دخولك من ⚙', kkLogged: 'تم تسجيل الدخول ✔', kkNotLogged: 'غير مسجّل',
@@ -189,7 +189,7 @@
     kkSendT: 'Sign in', kkSendS: 'One step: press the button and sign in with your Kick account. Chat, commands and sending then all work.',
     kLoginKick: 'Sign in with Kick account', kLogoutKick: 'Sign out',
     kLoginHint: 'A Kick window opens inside the app: sign in to your account once and it closes by itself. The login stays saved.',
-    kWebOpening: 'Opening the sign-in window...', kLinkStep2: 'Last step: sign in to your Kick account once so follower names show in the alert (close the window to skip).', kWebOk: 'Signed in {n}', kWebFail: 'Sign-in did not complete. Try again, or open "Account linked to Google" under the button.', kWebOut: 'Signed out',
+    kWebOpening: 'Opening the sign-in window...', kWebOk: 'Signed in {n}', kWebFail: 'Sign-in did not complete. Try again, or open "Account linked to Google" under the button.', kWebOut: 'Signed out',
     kTokT: 'Account linked to Google or Apple and cannot sign in?', kTokHelp: 'Google and Apple do not allow sign-in inside apps. Open kick.com in your normal browser and sign in, then F12 → Application → Cookies → kick.com → copy the session_token value and paste it here (one time only).', kTokBtn: 'Save', kTokBad: 'Invalid value.',
     kNeedLoginSend: 'Sign in to your Kick account first (Settings → Kick link → Sign in).',
     kSyncReadOnly: 'Read only · sign in from ⚙ to send', kkLogged: 'Signed in ✔', kkNotLogged: 'Not signed in',
@@ -992,7 +992,7 @@ body{color:${txt}!important}
     el.hidden = !txt;
     const pill = $('kkWebPill'); if(pill){ const lg = connected() || !!K.wl; pill.textContent = t(lg ? 'kkLogged' : 'kkNotLogged'); pill.classList.toggle('ok', lg); }
   }
-  setInterval(() => { webRefresh(false); paintSync(); }, 20000);
+  setInterval(paintSync, 20000);   // v6.8: بدون فحص دوري لجلسة الموقع
   // اسم القناة محلياً (بدون انتظار main.js): نبدأ قارئ صفحة Kick فوراً بدل انتظار جلب بيانات القناة (قد يأخذ دقيقة لو Cloudflare تمنع)
   function localSlug(){
     let x = String((K.cfg && K.cfg.channel) || '').trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?kick\.com\/?/i, '').replace(/[?#].*$/, '');
@@ -1027,7 +1027,6 @@ body{color:${txt}!important}
     $('kConnectT').textContent = ok ? t('kSaveApply') : (devFilled ? t('kConnect') : t('kSaveChat'));
     $('kDiscBtn').hidden = !ok;
     $('kSteps').hidden = ok;
-    { const lg = !!K.wl; const lb = $('kLoginKickT'); if(lb) lb.textContent = lg ? t('kLogoutKick') + (meName() ? ' (' + meName() + ')' : '') : t('kLoginKick'); const h = $('kLoginHint'); if(h) h.hidden = lg; const tk = $('kTokBox'); if(tk) tk.hidden = lg; }
   }
   function fillKick(){
     if(!K.cfg) return;
@@ -1042,17 +1041,6 @@ body{color:${txt}!important}
     return map[code] ? t(map[code]) : String(code || '');
   }
   ['kClientId', 'kClientSecret'].forEach(id => $(id).addEventListener('input', () => { try{ setConn(); }catch(e){} }));
-  /* v6.5: لو الحساب مربوط وما في جلسة موقع Kick (لازمة لاسم المتابع) نفتح نافذة الدخول، لكن بحد أقصى مرة كل 24 ساعة (بدل مرة وحدة للأبد، وبدل نافذة كل مرة) */
-  setTimeout(async () => {
-    try{
-      if(!connected()) return;
-      await webRefresh(true); if(K.wl) return;
-      const last = parseInt(LS.get('se_kwl_ask_at', '0'), 10) || 0;
-      if(Date.now() - last < 86400000) return;
-      LS.set('se_kwl_ask_at', String(Date.now())); toast(t('kLinkStep2'), 9000);
-      const w = await api.kickWebLogin(); if(w && w.ok) await afterWebLogin();
-    }catch(e){}
-  }, 9000);
   $('kSecEye').onclick = () => { const k = $('kClientSecret'); k.type = k.type === 'password' ? 'text' : 'password'; };
   $('kOpenDev').onclick = () => api.kickOpenDev();
   /* v3.4: معالج الربط (linkgate.js) ينادي هذي بعد نجاح الربط لتحديث الشات والإحصائيات */
@@ -1086,71 +1074,9 @@ body{color:${txt}!important}
       const r = await api.kickConnect();
       if(r.ok){
         K.cfg = r.config; toast(t('kLinked')); fillKick(); startAll();
-        /* v6.3: تسجيل دخول واحد من الإعدادات: بعد الربط، لو ما في جلسة موقع Kick (اللي تقرأ منها لوحة التحكم اسم المتابع) تفتح نافذة الدخول تلقائياً مرة وحدة. تغلقها لو ما تبي أسماء المتابعين */
-        try{ await webRefresh(true); }catch(e){}
-        if(!K.wl){
-          toast(t('kLinkStep2'), 9000);
-          const w = await api.kickWebLogin();
-          if(w && w.ok) await afterWebLogin();
-        }
       }
       else{ toast('❌ ' + connectError(r.error), 7000); K.cfg = await api.kickConfig(); fillKick(); }
     } finally { K.busy = false; $('kConnectBtn').disabled = false; }
-  };
-  /* v1.3.0: تسجيل دخول حسابك على موقع Kick (يفتح نافذة Kick، سجّل دخولك مرة وحدة وتنغلق لحالها) */
-  async function afterWebLogin(){
-    await webRefresh(true);
-    try{ K.cfg = await api.kickConfig(); }catch(e){}
-    fillKick(); renderEnabled(); paintInfo(); startAll();
-    toast(K.wl ? '✔ ' + t('kWebOk', { n: meName() }) : t('kWebFail'), 5000);
-  }
-  $('kLoginKick').onclick = async () => {
-    if(K.busy) return;
-    K.busy = true; $('kLoginKick').disabled = true;
-    try{
-      if(K.wl){
-        await api.kickWebLogout(); await webRefresh(true);
-        K.cfg = await api.kickConfig(); fillKick(); renderEnabled(); paintInfo(); toast(t('kWebOut'));
-        return;
-      }
-      toast(t('kWebOpening'), 6000);
-      const r = await api.kickWebLogin();
-      if(r && r.ok) await afterWebLogin();
-      else if(r && r.external) extToast();
-      else if(r && r.code !== 'busy'){ toast(t('kWebFail'), 6000); try{ $('kTokBox').open = true; }catch(e){} }
-    } finally { K.busy = false; $('kLoginKick').disabled = false; try{ setConn(); }catch(e){} }
-  };
-  /* v6.5: بطاقة الخطوتين في الإعدادات (linkgate.js) تستخدم هذي الدوال */
-  const kEn = () => (typeof lang !== 'undefined' && lang === 'en');
-  const extToast = () => toast(kEn() ? 'A help page opened in your browser: sign in with Google there, then click the bookmark.' : 'فُتحت صفحة مساعدة في متصفحك: سجّل دخولك بحساب Google هناك ثم اضغط الإشارة المرجعية.', 9000);
-  window.KWeb = {
-    ok: () => !!K.wl,
-    name: () => { try{ return meName() || ''; }catch(e){ return ''; } },
-    login: async () => {
-      if(K.busy) return { ok: false, code: 'busy' };
-      K.busy = true;
-      try{
-        toast(t('kWebOpening'), 6000);
-        const r = await api.kickWebLogin();
-        if(r && r.ok) await afterWebLogin();
-        else if(r && r.external) extToast();
-        else if(r && r.code !== 'busy') toast(t('kWebFail'), 6000);
-        return r || { ok: false };
-      } finally { K.busy = false; try{ setConn(); }catch(e){} }
-    },
-    google: async () => { try{ await api.kickExtLogin(); extToast(); }catch(e){} },
-    logout: async () => {
-      try{
-        await api.kickWebLogout(); await webRefresh(true);
-        K.cfg = await api.kickConfig(); fillKick(); renderEnabled(); paintInfo(); toast(t('kWebOut'));
-      }catch(e){}
-    }
-  };
-  try{ api.onKickWebSession(() => { afterWebLogin(); }); }catch(e){}   /* v6.6: انتهى الدخول من المتصفح (Google / Apple) */
-  $('kTokBtn').onclick = async () => {
-    const v = $('kTokIn').value.trim(); if(!v) return;
-    const r = await api.kickWebToken(v);
-    if(r && r.ok){ $('kTokIn').value = ''; await afterWebLogin(); } else toast(t('kTokBad'), 5000);
   };
   $('kDiscBtn').onclick = async () => {
     K.cfg = await api.kickDisconnect(); stopAll(); paintStats(); showEmpty(); renderEnabled(); fillKick(); paintInfo(); if(window.KX) KX.reset(); toast(t('kUnlinked'));
@@ -1182,8 +1108,6 @@ body{color:${txt}!important}
       (d.wsUrl ? row('Kick WS', d.wsUrl.replace(/^wss:\/\//, '')) : '') +
       row('Shown in app', d.shown || 0, (d.shown || 0) > 0 || (d.apiOk || 0) > 0) +
       (Array.isArray(d.kw) && d.kw.length ? d.kw.map(x => row('Kick web ' + (x.tag || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 300)).join('') : '') +
-      row('Kick site login (follower names)', d.webLogin ? t('kStOk') : 'NOT signed in → a sign-in window opens once automatically (or Settings → Kick)', !!d.webLogin) +
-      (d.followWatch ? row('Follower watcher', d.followWatch.on ? ((d.followWatch.base ? 'ready' : 'reading…') + ' · rows ' + (d.followWatch.rows || 0) + (d.followWatch.last ? ' · last: ' + d.followWatch.last : '')) : t('kStNo'), !!d.followWatch.on && !!d.followWatch.base && !!d.webLogin) + (d.followWatch.tx ? row('Activity page text', d.followWatch.tx) : '') : '') +
       row('Dash windows', (d.dashWins || []).join(', ') || '–', (d.dashWins || []).length > 0) +
       (window.KX && KX.counts ? row('Panels data', 'activity ' + KX.counts().act + ' · mod ' + KX.counts().mod) : '') +
       (Array.isArray(d.dash) && d.dash.length ? d.dash.map(x => row('Dash ' + (x.page || ''), x.status + ' ' + (x.note || '') + (x.n > 1 ? ' ×' + x.n : ''), x.status >= 200 && x.status < 400)).join('') : '') +

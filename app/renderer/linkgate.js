@@ -133,7 +133,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && shown()) close(); });
   ov().addEventListener('mousedown', e => { if (e.target === ov()) close(); });
 
-  /* ===== v6.6: بطاقة «حساب Kick» داخل الإعدادات — ثلاثة أماكن: 1) الربط الرسمي OAuth  2) كود البث (الرابط + المفتاح)  3) تسجيل الدخول لموقع Kick ===== */
+  /* ===== v6.8: بطاقة «حساب Kick» داخل الإعدادات — نظامان فقط: 1) الربط الرسمي OAuth  2) كود البث (الرابط + المفتاح) ===== */
   let lastCard = '';
   async function commitIngest(url, key) {
     const v = validIngest(url, key);
@@ -149,22 +149,21 @@
     return '';
   }
   async function paintCard() {
+    { const c0 = document.getElementById('kkLinkCard'); if (!c0 || (lastCard && !c0.offsetParent)) return; }   // v6.8: لا فحص دوري والإعدادات مغلقة
     await refresh();
     const name = S.user && (S.user.name || S.user.slug) || '';
     const c = document.getElementById('kkLinkCard'); if (!c) return;
     if (c.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-    const wl = !!(window.KWeb && KWeb.ok());
-    const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en(), wl, S.webBusy].join('|');
+    const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en()].join('|');
     if (key === lastCard) return; lastCard = key;
     const g = id => document.getElementById(id);
     const urlKeep = g('cpkIngUrl') ? g('cpkIngUrl').value : null, keyKeep = g('cpkIngKey') ? g('cpkIngKey').value : null;
     const curUrl = urlKeep != null ? urlKeep : ((typeof settings !== 'undefined' && settings.kickUrl) || '');
     const curKey = keyKeep != null ? keyKeep : ((typeof settings !== 'undefined' && settings.kickKey) || '');
-    const k = hasKey(), done = (S.linked ? 1 : 0) + (k ? 1 : 0) + (wl ? 1 : 0);
-    const wn = (window.KWeb && KWeb.name()) || '';
-    const st1 = S.linked ? 'done' : 'now', st2 = !S.linked ? 'lock' : (k ? 'done' : 'now'), st3 = wl ? 'done' : (S.linked && k ? 'now' : '');
+    const k = hasKey(), done = (S.linked ? 1 : 0) + (k ? 1 : 0);
+    const st1 = S.linked ? 'done' : 'now', st2 = !S.linked ? 'lock' : (k ? 'done' : 'now');
     const num = (st, n) => st === 'done' ? ic('check', 14) : (st === 'lock' ? ic('lock', 13) : n);
-    c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic(done === 3 ? 'check' : 'link', 18)}</span><div class="kk-ht"><b>${L('حساب Kick', 'Kick account')}</b><small>${L('ثلاثة أماكن، مرة وحدة وتبقى محفوظة', 'Three places, once, and they stay saved')}</small></div><span class="kk-pill ${done === 3 ? 'ok' : ''}">${done} ${L('من', 'of')} 3</span></div>
+    c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic(done === 2 ? 'check' : 'link', 18)}</span><div class="kk-ht"><b>${L('حساب Kick', 'Kick account')}</b><small>${L('نظامان، مرة وحدة وتبقى محفوظة', 'Two systems, once, and they stay saved')}</small></div><span class="kk-pill ${done === 2 ? 'ok' : ''}">${done} ${L('من', 'of')} 2</span></div>
       <div class="kk-steps">
         <section class="lk-step ${st1}">
           <div class="lk-sh"><span class="lk-n">${num(st1, '1')}</span><div><b>${L('1 · الربط الرسمي (OAuth)', '1 · Official link (OAuth)')}</b><small>${L('يربط البرنامج بحسابك على Kick بموافقتك', 'Links the app to your Kick account with your approval')}</small></div></div>
@@ -179,13 +178,6 @@
           <div class="lk-f"><div class="row"><input type="password" id="cpkIngKey" dir="ltr" spellcheck="false" placeholder="sk_us-west-2_xxxxxxxx" value="${E(curKey)}" ${S.linked ? '' : 'disabled'}><button class="btn" id="cpkIngEye" type="button" ${S.linked ? '' : 'disabled'}>${ic('eye', 16)}</button></div></div>
           <div class="lk-err" id="cpkIngErr" hidden></div>
           <button class="save" id="cpkIngSave" type="button" ${S.linked ? '' : 'disabled'}>${ic('check', 16)}<span>${L('حفظ كود البث', 'Save stream code')}</span></button>
-        </section>
-        <section class="lk-step ${st3}">
-          <div class="lk-sh"><span class="lk-n">${num(st3, '3')}</span><div><b>${L('3 · تسجيل الدخول لموقع Kick', '3 · Sign in to the Kick website')}</b><small>${wl ? L('تم — يظهر اسم كل متابع في التنبيه', 'Done — every follower name shows in the alert') + (wn ? ' · <span dir="ltr">' + E(wn) + '</span>' : '') : L('لازم لظهور اسم المتابع في التنبيه بدل «متابع جديد».', 'Needed so the follower name shows in the alert instead of “New follower”.')}</small></div></div>
-          ${wl ? `<div class="lk-ok">${ic('check', 15)}<span>${L('مسجّل الدخول', 'Signed in')}</span><button class="sbtn" id="cpkWebOut" type="button">${L('تسجيل الخروج', 'Sign out')}</button></div>` : `
-          <button class="save kk-login" id="cpkWeb" type="button" ${S.webBusy ? 'disabled' : ''}>${ic('login', 18)}<span>${S.webBusy ? L('بانتظار تسجيل الدخول...', 'Waiting for sign-in...') : L('تسجيل الدخول لموقع Kick', 'Sign in to Kick')}</span></button>
-          <button class="sbtn kk-g" id="cpkWebG" type="button">${ic('globe', 15)}<span>${L('الدخول بحساب Google / Apple (يفتح متصفحك)', 'Sign in with Google / Apple (opens your browser)')}</span></button>
-          <small class="lk-h">${L('بحساب Google: يفتح متصفحك المسجّل فيه حسابك، فما تكتب إيميلك أو كلمة السر داخل البرنامج. تنفّذ ذلك مرة وحدة وتبقى محفوظة.', 'With Google: opens your normal browser where your account is already signed in, so you never type your email or password into the app. Done once, then saved.')}</small>`}
         </section>
       </div>`;
     if (g('cpkLink')) g('cpkLink').onclick = async () => { S.err = ''; lastCard = ''; start(); };
@@ -202,14 +194,6 @@
     };
     if (g('cpkIngSave')) g('cpkIngSave').onclick = saveIng;
     ['cpkIngUrl', 'cpkIngKey'].forEach(id => { if (g(id)) g(id).addEventListener('keydown', e => { if (e.key === 'Enter') saveIng(); }); });
-    if (g('cpkWeb')) g('cpkWeb').onclick = async () => {
-      if (S.webBusy || !window.KWeb) return;
-      S.webBusy = true; lastCard = ''; paintCard();
-      try { await KWeb.login(); } catch (e) {}
-      S.webBusy = false; lastCard = ''; paintCard();
-    };
-    if (g('cpkWebG')) g('cpkWebG').onclick = async () => { if (window.KWeb) await KWeb.google(); };
-    if (g('cpkWebOut')) g('cpkWebOut').onclick = async () => { if (window.KWeb) { await KWeb.logout(); lastCard = ''; paintCard(); } };
   }
   setTimeout(paintCard, 300); setInterval(paintCard, 2000);
 
