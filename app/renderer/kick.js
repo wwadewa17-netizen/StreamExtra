@@ -1125,7 +1125,8 @@ body{color:${txt}!important}
       (d.wsUrl ? row('Kick WS', d.wsUrl.replace(/^wss:\/\//, '')) : '') +
       row('Shown in app', d.shown || 0, (d.shown || 0) > 0) +
       (Array.isArray(d.kw) && d.kw.length ? d.kw.map(x => row('Kick web ' + (x.tag || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 300)).join('') : '') +
-      (d.followWatch ? row('Follower watcher', d.followWatch.on ? ((d.followWatch.base ? 'ready' : 'reading…') + ' · rows ' + (d.followWatch.rows || 0) + (d.followWatch.last ? ' · last: ' + d.followWatch.last : '')) : t('kStNo'), !!d.followWatch.on && !!d.followWatch.base) : '') +
+      row('Kick site login (dashboard)', d.webLogin ? t('kStOk') : 'NOT signed in → Settings → Kick → Sign in', !!d.webLogin) +
+      (d.followWatch ? row('Follower watcher', d.followWatch.on ? ((d.followWatch.base ? 'ready' : 'reading…') + ' · rows ' + (d.followWatch.rows || 0) + (d.followWatch.last ? ' · last: ' + d.followWatch.last : '')) : t('kStNo'), !!d.followWatch.on && !!d.followWatch.base && !!d.webLogin) + (d.followWatch.tx ? row('Activity page text', d.followWatch.tx) : '') : '') +
       row('Dash windows', (d.dashWins || []).join(', ') || '–', (d.dashWins || []).length > 0) +
       (window.KX && KX.counts ? row('Panels data', 'activity ' + KX.counts().act + ' · mod ' + KX.counts().mod) : '') +
       (Array.isArray(d.dash) && d.dash.length ? d.dash.map(x => row('Dash ' + (x.page || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 400)).join('') : '') +
@@ -1152,7 +1153,7 @@ body{color:${txt}!important}
   function kLang(){ if(window.KX) KX.lang(); renderEnabled(); setConn(); paintStats(); paintInfo(); if(!$('kCatList').hidden) $('kCatSearch').placeholder = t('kCatSearch'); }
 
   /* ---------- ربط لوحات Kick (kpanel.js) ---------- */
-  if(window.KX) KX.ctx = { cfg: () => K.cfg, stats: () => K.stats, reauth: () => reauth(), refresh: f => refresh(!!f), canSend, wl: () => !!K.wl, room: () => K.room || (K.stats && K.stats.chatroomId) || 0, me: meName };
+  if(window.KX) KX.ctx = { cfg: () => K.cfg, stats: () => K.stats, reauth: () => reauth(), refresh: f => refresh(!!f), canSend, wl: () => !!K.wl, webLogin: () => { try { $('kLoginKick').click(); } catch(e){} }, room: () => K.room || (K.stats && K.stats.chatroomId) || 0, me: meName };
 
   /* ---------- init ---------- */
   paintIcons(); applyI18n();

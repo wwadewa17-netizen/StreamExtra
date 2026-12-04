@@ -1940,6 +1940,7 @@ ipcMain.handle('kick:webLogin', async () => {
         if (done) return;
         if (await webToken()) {
           await persistKickCookies();
+          try { dashRestart(); } catch (e) {}
           fin({ ok: true });
           setTimeout(() => { try { if (!w.isDestroyed()) w.close(); } catch (e) {} }, 700);
         }
@@ -1956,7 +1957,7 @@ ipcMain.handle('kick:webToken', async (_e, raw) => {
     if (!v || v.length < 10 || /\s/.test(v)) return { ok: false, code: 'bad' };
     try { v = decodeURIComponent(v); } catch (e) {}
     await session.fromPartition(KICK_PART).cookies.set({ url: 'https://kick.com', name: 'session_token', value: encodeURIComponent(v), domain: '.kick.com', path: '/', secure: true, httpOnly: false, sameSite: 'no_restriction', expirationDate: Math.floor(Date.now() / 1000) + KEEP_DAYS * 86400 });
-    webMe = null; webMeAt = 0; kwClose();
+    webMe = null; webMeAt = 0; kwClose(); try { dashRestart(); } catch (e) {}
     return { ok: true };
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
 });
@@ -2320,7 +2321,7 @@ function domWatchPage(seedJson, slug) {
     };
     try { new MutationObserver(function () { S.dirty = true; }).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
     setInterval(function () { var now = Date.now(); if (now - S.last >= 150 && (S.dirty || !S.base || now - S.last > 2500)) scan(); }, 100);
-    W = window.__seW = { status: function () { return { b: S.base ? 1 : 0, rows: S.rows, sample: S.sample, em: S.emitted, err: S.err, a: Object.keys(S.seen).slice(-300) }; } };
+    W = window.__seW = { status: function () { var tx = ''; try { tx = String((document.body && document.body.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 140); } catch (e) {} return { b: S.base ? 1 : 0, rows: S.rows, sample: S.sample, em: S.emitted, err: S.err, tx: tx, u: String(location.pathname || '').slice(0, 60), a: Object.keys(S.seen).slice(-300) }; } };
     return W.status();
   } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
 }
@@ -2354,7 +2355,7 @@ function domScanStart(D) {
       if (!r) return;
       if (r.err) { if (D.lastErr !== r.err) { D.lastErr = r.err; dlog('activity', 0, 'dom err ' + r.err); } return; }
       if (r.a) dash.domSeen[D.slug] = r.a;
-      D.info = { base: !!r.b, rows: r.rows || 0, sample: r.sample || [], at: Date.now() };
+      D.info = { base: !!r.b, rows: r.rows || 0, sample: r.sample || [], tx: r.tx || '', u: r.u || '', at: Date.now() };
       if (r.rows !== D.lastN) { D.lastN = r.rows; dlog('activity', 200, 'dom follow rows ' + r.rows + (r.b ? '' : ' (baseline)')); }
     } catch (e) {} finally { D.busy = false; }
   };
@@ -2368,6 +2369,10 @@ function dashClose(page) {
   try { if (D.w && !D.w.isDestroyed()) D.w.destroy(); } catch (e) {}
 }
 function dashCloseAll() { Object.keys(dash.wins).forEach(dashClose); }
+/* v6.2: بعد تسجيل دخول Kick نعيد فتح نوافذ اللوحة فوراً لتقرأ بالجلسة الجديدة */
+function dashRestart() {
+  try { const sl = dash.slug, tb = dash.tab; if (!sl) return; dashCloseAll(); dash.domSeen = {}; dashOpen(sl, 'activity'); if (tb && tb !== 'activity' && DASH_PAGES[tb]) dashOpen(sl, tb); } catch (e) {}
+}
 function dashOpen(slug, page) {
   slug = String(slug || '').toLowerCase(); const pg = DASH_PAGES[page] ? page : null;
   if (!pg || !/^[a-z0-9_\-]+$/.test(slug)) return false;
@@ -2413,7 +2418,7 @@ function dashOpen(slug, page) {
     setTimeout(async () => {
       try {
         const u = String(w.webContents.getURL() || ''), ttl = String(w.webContents.getTitle() || '');
-        const login = /\/(login|signin|sign-in|auth)\b/i.test(u) || /log ?in|sign ?in/i.test(ttl);
+        const noTok = !(await webToken()); const login = noTok || /\/(login|signin|sign-in|auth)\b/i.test(u) || /log ?in|sign ?in/i.test(ttl);   // v6.2: بدون جلسة موقع Kick صفحة النشاط تبقى صفحة دخول ولا تُظهر أسماء
         const cf = /just a moment|attention required|verify you are human/i.test(ttl);
         dlog(pg, login ? 401 : (cf ? 403 : 200), (login ? 'login needed ' : (cf ? 'cloudflare ' : 'loaded ')) + u.replace(/^https:\/\//, '').slice(0, 70));
         send('kick:dashState', { page: pg, login, cf, url: u.slice(0, 120) });
@@ -2489,7 +2494,7 @@ ipcMain.handle('kick:diag', async () => {
   d.fl = frameLog.slice(-8); d.pageWs = (d.probe && d.probe.wsUrls) || [];
   d.cf = /just a moment|attention required|verify you are human|cloudflare/i.test(d.title);
   d.kw = KW_LOG.slice(-14);
-  d.dash = dash.log.slice(-12); d.dashWins = Object.keys(dash.wins); try { const A = dash.wins.activity; d.followWatch = A ? Object.assign({ on: true, last: A.lastName || '', lastAt: A.lastAt || 0 }, A.info || {}) : { on: false }; } catch (e) {}
+  d.dash = dash.log.slice(-12); d.dashWins = Object.keys(dash.wins); try { d.webLogin = !!(await webToken()); } catch (e) { d.webLogin = false; } try { const A = dash.wins.activity; d.followWatch = A ? Object.assign({ on: true, last: A.lastName || '', lastAt: A.lastAt || 0 }, A.info || {}) : { on: false }; } catch (e) {}
   return d;
 });
 ipcMain.handle('kick:bridgeShow', (_e, slug) => {
