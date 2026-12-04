@@ -198,7 +198,7 @@
     try {
       if (!window.SEAlerts || !a || a.type !== 'follow' || a.alerted) return;
       if (FQUIET) { a.alerted = 1; return; }
-      if (Date.now() - (a.ts || 0) > 120000) return;
+      if (Date.now() - (a.ts || 0) > 600000) return;   // v6.7: كانت دقيقتين فقط، فتضيع التنبيهات لو تأخر وصول الحدث أو اختلف توقيت الخادم
       if (!a.user && !a.demo) return;
       a.alerted = 1; SEAlerts.fire(a.user, { test: !!a.demo });
     } catch (e) {}
@@ -210,7 +210,8 @@
     act.forEach(a => { if (a.type === 'follow' && !a.user && !a.demo) { const d = Math.abs((a.ts || 0) - (ts || Date.now())); if (d < 300000 && (!best || d < best.d)) best = { a, d }; } });
     if (!best) return false;
     best.a.user = user; fresh.add(best.a.ts + '|follow|' + user);
-    alertFollow(best.a);   // v5.7: وصل اسم المتابع الحقيقي → تنبيه البث
+    if (best.a.alerted) { try { if (window.SEAlerts && SEAlerts.upgrade) SEAlerts.upgrade(user); } catch (e) {} }   // v6.7: ظهر تنبيه عام قبل وصول الاسم → نستبدله باسم الحساب
+    else alertFollow(best.a);   // v5.7: وصل اسم المتابع الحقيقي → تنبيه البث
     save(); paintAct(); return true;
   }
   function addAct(o) {
@@ -231,7 +232,7 @@
     save(); paintAct();
     if (it.type === 'follow') {
       if (it.user || it.demo) alertFollow(it);
-      else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, ((X.ctx && X.ctx.wl && X.ctx.wl()) ? 15000 : 3000)); }   /* v6.5: مع جلسة موقع Kick ننتظر الاسم حتى 15 ث؛ بدونها الاسم مستحيل فلا ننتظر */   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
+      else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, ((X.ctx && X.ctx.wl && X.ctx.wl()) ? 20000 : 3000)); }   /* v6.5: مع جلسة موقع Kick ننتظر الاسم حتى 15 ث؛ بدونها الاسم مستحيل فلا ننتظر */   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
     }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
@@ -432,7 +433,7 @@
       if (r.kind === 'act') {
         if (r.v.type === 'follow' && r.v.user && enrichFollow(r.v.user, r.v.ts)) return;   // v2.5: ربط الاسم بمتابع وصل بلا اسم
         if (r.approx && r.v.type === 'follow' && r.v.user && act.some(a => a.type === 'follow' && String(a.user || '').toLowerCase() === r.v.user.toLowerCase())) return;   // v5.9: عنصر بلا توقيت وهذا المتابع معروف → لا نعيد تنبيهه
-        if (!dupAct(r.v)) { act.push(r.v); ca = true; if (r.v.type === 'follow' && r.v.user && Date.now() - (r.v.ts || 0) < 90000) alertFollow(r.v); }   // v5.8: متابع جديد وصل من قائمة النشاط → تنبيه البث
+        if (!dupAct(r.v)) { act.push(r.v); ca = true; if (r.v.type === 'follow' && r.v.user && Date.now() - (r.v.ts || 0) < 600000) alertFollow(r.v); }   // v5.8: متابع جديد وصل من قائمة النشاط → تنبيه البث
       }
       else if (!dupMod(r.v)) { mod.push(r.v); cm = true; }
     }));

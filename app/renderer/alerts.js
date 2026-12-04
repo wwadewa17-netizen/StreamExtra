@@ -202,7 +202,7 @@
     c.font = fontCss(cfg.wFont, ws, cfg.wBold); const ww = c.measureText(wt).width;
     c.font = fontCss(nf, ns, cfg.nBold); const nw = c.measureText(nt).width;
     c.restore();
-    const o = { name, sig, wt, nt, nf, ws, ns, ww, nw, rtlW: ARB.test(wt), rtlN: ARB.test(nt) };
+    const o = { name, generic: name === 'متابع جديد' || name === 'New follower', sig, wt, nt, nf, ws, ns, ww, nw, rtlW: ARB.test(wt), rtlN: ARB.test(nt) };
     layoutCache = o; return o;
   }
 
@@ -301,7 +301,25 @@
       const bd = m.badge, rtl = m.rtlW || m.rtlN, bcx = rtl ? x0 + bw - pad * 0.7 - bd / 2 : x0 + pad * 0.7 + bd / 2, bcy = 0;
       const bg2 = c.createLinearGradient(bcx - bd / 2, bcy - bd / 2, bcx + bd / 2, bcy + bd / 2); bg2.addColorStop(0, ac); bg2.addColorStop(1, ac2);
       c.save(); if (cfg.glow) { c.shadowColor = hex2rgba(ac, .7); c.shadowBlur = 20; } c.beginPath(); c.arc(bcx, bcy, bd / 2, 0, 7); c.fillStyle = bg2; c.fill(); c.restore();
-      const pul = 1 + Math.sin(t * 5) * 0.06; c.fillStyle = '#fff'; heart(c, bcx, bcy, bd * 0.2 * pul); c.fill();
+      const pul = 1 + Math.sin(t * 5) * 0.06;
+      const ini = (!m.generic && m.name) ? Array.from(String(m.name).replace(/^@/, '').trim())[0] : '';
+      c.save();
+      c.beginPath(); c.arc(bcx, bcy, bd / 2 - 2, 0, 7); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.stroke();
+      if (ini) {   /* v6.7: حرف اسم الحساب داخل الدائرة (مثل صورة الحساب) + قلب صغير */
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr'; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6;
+        c.font = '800 ' + Math.round(bd * 0.46) + 'px "' + m.nf + '", "Segoe UI", Tahoma, Arial, sans-serif'; c.fillStyle = '#fff';
+        c.fillText(ini.toUpperCase(), bcx, bcy + bd * 0.03);
+        c.shadowBlur = 0; const hs = bd * 0.11 * pul, hx = bcx + (rtl ? -1 : 1) * bd * 0.36, hy = bcy + bd * 0.36;
+        c.beginPath(); c.arc(hx, hy, hs * 1.9, 0, 7); c.fillStyle = ac2; c.fill(); c.lineWidth = 2; c.strokeStyle = cfg.bg; c.stroke();
+        c.fillStyle = '#fff'; heart(c, hx, hy - hs * 0.1, hs); c.fill();
+      } else { c.fillStyle = '#fff'; heart(c, bcx, bcy, bd * 0.2 * pul); c.fill(); }
+      c.restore();
+      /* شريط الوقت السفلي */
+      { const pr = clamp(st.p == null ? 0 : st.p, 0, 1), bx = x0 + bh * 0.28, bwid = bw - bh * 0.56, by = y0 + bh - 7;
+        c.save(); rrect(c, x0, y0, bw, bh, R); c.clip();
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(bx, by, bwid, 3);
+        const pg = c.createLinearGradient(bx, 0, bx + bwid, 0); pg.addColorStop(0, ac); pg.addColorStop(1, ac2);
+        c.fillStyle = pg; c.fillRect(rtl ? bx + bwid * pr : bx, by, bwid * (1 - pr), 3); c.restore(); }
       const tx = rtl ? x0 + (bw - bd - pad * 1.2) / 2 + pad * 0.5 : x0 + bd + pad * 1.4 + (bw - bd - pad * 2.2) / 2;
       const tw = bw - bd - pad * 2.6;
       c.textAlign = 'center';
@@ -346,7 +364,7 @@
   /* حالة الحركة */
   const IN = 0.7, OUT = 0.5;
   function animState(tt, dur) {
-    const o = { a: 1, k: 1, dx: 0, dy: 0, t: tt };
+    const o = { a: 1, k: 1, dx: 0, dy: 0, t: tt, p: clamp((tt - IN) / Math.max(dur, 0.1), 0, 1) };
     const sdir = cfg.y < H / 2 ? -1 : 1;
     if (tt < IN) {
       const p = tt / IN;
@@ -374,7 +392,7 @@
   const queue = []; let active = null, recent = {};
   function startNext(now) {
     const q = queue.shift(); if (!q) return;
-    active = { name: q.name, test: !!q.test, toStream: !!q.toStream, t0: now, dur: clamp(+cfg.dur || 7, 2, 30) };
+    active = { name: q.name, test: !!q.test, toStream: !!q.toStream, generic: !!q.generic, t0: now, dur: clamp(+cfg.dur || 7, 2, 30) };
     if (cfg.snd) playSnd(!q.test || !!q.toStream);
   }
   function advance(now) {
@@ -387,7 +405,16 @@
     const nm = String(name || '').trim(), k = nm.toLowerCase();
     if (!o.test && nm) { const now = Date.now(); if (recent[k] && now - recent[k] < 120000) return; recent[k] = now; }   // نفس الاسم خلال دقيقتين فقط؛ المتابعون بلا اسم لا يُحجبون
     if (queue.length > 12) queue.shift();
-    queue.push({ name: nm || L('متابع جديد', 'New follower'), test: !!o.test, toStream: !!o.toStream });
+    queue.push({ name: nm || L('متابع جديد', 'New follower'), test: !!o.test, toStream: !!o.toStream, generic: !nm });
+  }
+  /* v6.7: لو ظهر تنبيه عام «متابع جديد» ثم وصل اسم الحساب بعده بقليل، نستبدل النص باسم الحساب الحقيقي (في الطابور أو أثناء العرض) بدون صوت مكرر */
+  function upgrade(name) {
+    const nm = String(name || '').trim(); if (!nm) return false;
+    const k = nm.toLowerCase();
+    if (active && active.generic && !active.test) { active.name = nm; active.generic = false; recent[k] = Date.now(); layoutCache = null; return true; }
+    const q = queue.find(x => x.generic && !x.test);
+    if (q) { q.name = nm; q.generic = false; recent[k] = Date.now(); return true; }
+    return false;
   }
   /* preview=true في قماش المعاينة. التجربة العادية لا تُرسم في خرج البث؛ «تجربة على البث» تُرسم في كل مكان */
   function draw(c, preview) {
@@ -733,5 +760,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   setTimeout(wire, 600);
 
-  window.SEAlerts = { fire, draw, open, close, cfg: () => cfg, test: (n, toStream) => fire(n || 'Ahmad', { test: true, toStream: !!toStream }), fonts: FONTS };
+  window.SEAlerts = { fire, upgrade, draw, open, close, cfg: () => cfg, test: (n, toStream) => fire(n || 'Ahmad', { test: true, toStream: !!toStream }), fonts: FONTS };
 })();

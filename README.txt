@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.7
+----
+- Version 6.7. Follow alert on stream: no longer dropped when the event arrives late (window 2 min -> 10 min), waits up to 20 s for the real account name, and upgrades a generic "New follower" alert to the real name if it arrives late. New professional look: account initial avatar + heart badge + shrinking timer bar.
+
 v6.6
 ----
 - Version 6.6. Settings -> Kick account is now three places: 1) Official link (OAuth), 2) Stream code (URL + key, inline), 3) Kick website sign-in. Google/Apple sign-in opens your normal browser (no email typed into the app) via a local 127.0.0.1 help page + bookmark that moves the session into the app once; paste-session_token fallback kept. Version bumped to 6.6.
