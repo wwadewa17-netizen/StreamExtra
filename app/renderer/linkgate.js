@@ -133,8 +133,21 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && shown()) close(); });
   ov().addEventListener('mousedown', e => { if (e.target === ov()) close(); });
 
-  /* ===== v3.5: بطاقة الربط داخل الإعدادات (صفحة Kick) + حالة لوحة التحكم ===== */
+  /* ===== v6.6: بطاقة «حساب Kick» داخل الإعدادات — ثلاثة أماكن: 1) الربط الرسمي OAuth  2) كود البث (الرابط + المفتاح)  3) تسجيل الدخول لموقع Kick ===== */
   let lastCard = '';
+  async function commitIngest(url, key) {
+    const v = validIngest(url, key);
+    if (!v.okUrl) return L('رابط البث غير صحيح. يجب أن يبدأ بـ rtmps:// (انسخه من Kick كما هو).', 'Invalid stream URL. It should start with rtmps:// (copy it from Kick as is).');
+    if (!v.okKey) return L('مفتاح البث ناقص أو قصير جداً.', 'The stream key is missing or too short.');
+    try {
+      document.getElementById('kUrl').value = v.n.url; document.getElementById('kKey').value = v.n.key;
+      settings = collectSettings();
+      const r = await api.saveSettings(settings);
+      if (!r || !r.ok) return L('تعذر الحفظ: ', 'Could not save: ') + ((r && r.error) || '');
+    } catch (e) { return String(e && e.message || e); }
+    try { renderChip(); } catch (e) {}
+    return '';
+  }
   async function paintCard() {
     await refresh();
     const name = S.user && (S.user.name || S.user.slug) || '';
@@ -143,33 +156,60 @@
     const wl = !!(window.KWeb && KWeb.ok());
     const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en(), wl, S.webBusy].join('|');
     if (key === lastCard) return; lastCard = key;
-    if (!S.linked) {
-      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('link', 18)}</span><div class="kk-ht"><b>${L('ربط حساب Kick', 'Link Kick account')}</b><small>${L('خطوتان فقط، مرة وحدة وتبقى محفوظة: 1) ربط الحساب (هذا الزر) ثم 2) دخول موقع Kick ليظهر اسم المتابع في التنبيه', 'Just two steps, once, and it stays saved: 1) link the account (this button), then 2) sign in to the Kick website so the follower name shows in the alert')}</small></div><span class="kk-pill">${L('غير مربوط', 'Not linked')}</span></div>
-        <button class="save kk-login" id="cpkLink" type="button">${ic('login', 18)}<span>${S.waiting ? L('بانتظار موافقتك في المتصفح...', 'Waiting for your approval...') : L('فتح رابط تسجيل الدخول', 'Open sign-in link')}</span></button>
-        ${S.url ? `<div class="lk-url"><input type="text" id="cpkUrl" readonly dir="ltr" value="${E(S.url)}"><button class="sbtn" id="cpkCopy" type="button">${ic('copy', 14)}<span>${L('نسخ الرابط', 'Copy link')}</span></button></div>` : ''}
-        ${S.err ? `<div class="lk-err">${E(S.err)}</div>` : ''}`;
-      document.getElementById('cpkLink').onclick = async () => { S.err = ''; lastCard = ''; start(); };
-      const cp = document.getElementById('cpkCopy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(S.url); toast(L('✔ تم نسخ الرابط', '✔ Link copied')); } catch (e) { const i = document.getElementById('cpkUrl'); i.select(); document.execCommand('copy'); } };
-    } else {
-      const wn = (window.KWeb && KWeb.name()) || '';
-      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('check', 18)}</span><div class="kk-ht"><b dir="ltr">${E(name) || L('مربوط', 'Linked')}</b><small>${L('الحساب مربوط ومحفوظ — يبقى بعد إعادة التشغيل', 'Account linked and saved — stays after restart')} · ${hasKey() ? L('مفتاح البث جاهز', 'stream key ready') : L('مفتاح البث غير مضاف', 'stream key missing')}</small></div><span class="kk-pill ${wl ? 'ok' : ''}">${wl ? L('2 من 2 ✓', '2 of 2 ✓') : L('1 من 2', '1 of 2')}</span></div>
-        <div class="kk-steps">
-          <section class="lk-step done"><div class="lk-sh"><span class="lk-n">${ic('check', 14)}</span><div><b>${L('الخطوة 1 · ربط الحساب', 'Step 1 · Link account')}</b><small>${L('تم — مرة وحدة وتبقى محفوظة', 'Done — once, and it stays saved')}</small></div></div></section>
-          <section class="lk-step ${wl ? 'done' : 'now'}"><div class="lk-sh"><span class="lk-n">${wl ? ic('check', 14) : '2'}</span><div><b>${L('الخطوة 2 · دخول موقع Kick', 'Step 2 · Sign in to the Kick website')}</b><small>${wl ? L('تم — يظهر اسم كل متابع في التنبيه', 'Done — every follower name shows in the alert') + (wn ? ' · <span dir="ltr">' + E(wn) + '</span>' : '') : L('مرة وحدة، ليظهر اسم المتابع بدل «متابع جديد». تبقى محفوظة ولا تحتاج تكرارها.', 'Once, so the follower name shows instead of “New follower”. It stays saved; no need to repeat.')}</small></div></div>
-            ${wl ? '' : `<button class="save kk-login" id="cpkWeb" type="button" ${S.webBusy ? 'disabled' : ''}>${ic('login', 18)}<span>${S.webBusy ? L('بانتظار تسجيل الدخول...', 'Waiting for sign-in...') : L('تسجيل الدخول لموقع Kick', 'Sign in to Kick')}</span></button>`}
-          </section>
-        </div>
-        <div class="cpk-row"><button class="sbtn" id="cpkManage" type="button">${ic('key', 15)}<span>${L('رابط ومفتاح البث', 'Stream URL & key')}</span></button><button class="sbtn" id="cpkSwitch" type="button">${ic('refresh', 15)}<span>${L('تغيير الحساب', 'Switch account')}</span></button></div>`;
-      document.getElementById('cpkManage').onclick = open;
-      document.getElementById('cpkSwitch').onclick = async () => { S.linked = false; lastCard = ''; start(); };
-      const wb = document.getElementById('cpkWeb');
-      if (wb) wb.onclick = async () => {
-        if (S.webBusy || !window.KWeb) return;
-        S.webBusy = true; lastCard = ''; paintCard();
-        try { await KWeb.login(); } catch (e) {}
-        S.webBusy = false; lastCard = ''; paintCard();
-      };
-    }
+    const g = id => document.getElementById(id);
+    const urlKeep = g('cpkIngUrl') ? g('cpkIngUrl').value : null, keyKeep = g('cpkIngKey') ? g('cpkIngKey').value : null;
+    const curUrl = urlKeep != null ? urlKeep : ((typeof settings !== 'undefined' && settings.kickUrl) || '');
+    const curKey = keyKeep != null ? keyKeep : ((typeof settings !== 'undefined' && settings.kickKey) || '');
+    const k = hasKey(), done = (S.linked ? 1 : 0) + (k ? 1 : 0) + (wl ? 1 : 0);
+    const wn = (window.KWeb && KWeb.name()) || '';
+    const st1 = S.linked ? 'done' : 'now', st2 = !S.linked ? 'lock' : (k ? 'done' : 'now'), st3 = wl ? 'done' : (S.linked && k ? 'now' : '');
+    const num = (st, n) => st === 'done' ? ic('check', 14) : (st === 'lock' ? ic('lock', 13) : n);
+    c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic(done === 3 ? 'check' : 'link', 18)}</span><div class="kk-ht"><b>${L('حساب Kick', 'Kick account')}</b><small>${L('ثلاثة أماكن، مرة وحدة وتبقى محفوظة', 'Three places, once, and they stay saved')}</small></div><span class="kk-pill ${done === 3 ? 'ok' : ''}">${done} ${L('من', 'of')} 3</span></div>
+      <div class="kk-steps">
+        <section class="lk-step ${st1}">
+          <div class="lk-sh"><span class="lk-n">${num(st1, '1')}</span><div><b>${L('1 · الربط الرسمي (OAuth)', '1 · Official link (OAuth)')}</b><small>${L('يربط البرنامج بحسابك على Kick بموافقتك', 'Links the app to your Kick account with your approval')}</small></div></div>
+          ${S.linked ? `<div class="lk-ok">${ic('check', 15)}<span>${L('مربوط بحساب', 'Linked to')} <b dir="ltr">${E(name)}</b></span><button class="sbtn" id="cpkSwitch" type="button">${L('تغيير الحساب', 'Switch account')}</button></div>` : `
+          <button class="save kk-login" id="cpkLink" type="button" ${S.waiting ? 'disabled' : ''}>${ic('login', 18)}<span>${S.waiting ? L('بانتظار موافقتك في المتصفح...', 'Waiting for your approval...') : L('فتح رابط الربط', 'Open link')}</span></button>
+          ${S.url ? `<div class="lk-url"><input type="text" id="cpkUrl" readonly dir="ltr" value="${E(S.url)}"><button class="sbtn" id="cpkCopy" type="button">${ic('copy', 14)}<span>${L('نسخ الرابط', 'Copy link')}</span></button></div>` : ''}
+          ${S.err ? `<div class="lk-err">${E(S.err)}</div>` : ''}`}
+        </section>
+        <section class="lk-step ${st2}">
+          <div class="lk-sh"><span class="lk-n">${num(st2, '2')}</span><div><b>${L('2 · كود البث (رابط ومفتاح البث)', '2 · Stream code (URL & key)')}</b><small>${L('من Kick ← لوحة المنشئ ← Stream Settings. يُحفظ على جهازك ولا يُرسل إلا إلى Kick.', 'From Kick → Creator Dashboard → Stream Settings. Stored on this device and only sent to Kick.')}</small></div></div>
+          <div class="lk-f"><input type="text" id="cpkIngUrl" dir="ltr" spellcheck="false" placeholder="rtmps://xxxx.global-contribute.live-video.net:443/app" value="${E(curUrl)}" ${S.linked ? '' : 'disabled'}></div>
+          <div class="lk-f"><div class="row"><input type="password" id="cpkIngKey" dir="ltr" spellcheck="false" placeholder="sk_us-west-2_xxxxxxxx" value="${E(curKey)}" ${S.linked ? '' : 'disabled'}><button class="btn" id="cpkIngEye" type="button" ${S.linked ? '' : 'disabled'}>${ic('eye', 16)}</button></div></div>
+          <div class="lk-err" id="cpkIngErr" hidden></div>
+          <button class="save" id="cpkIngSave" type="button" ${S.linked ? '' : 'disabled'}>${ic('check', 16)}<span>${L('حفظ كود البث', 'Save stream code')}</span></button>
+        </section>
+        <section class="lk-step ${st3}">
+          <div class="lk-sh"><span class="lk-n">${num(st3, '3')}</span><div><b>${L('3 · تسجيل الدخول لموقع Kick', '3 · Sign in to the Kick website')}</b><small>${wl ? L('تم — يظهر اسم كل متابع في التنبيه', 'Done — every follower name shows in the alert') + (wn ? ' · <span dir="ltr">' + E(wn) + '</span>' : '') : L('لازم لظهور اسم المتابع في التنبيه بدل «متابع جديد».', 'Needed so the follower name shows in the alert instead of “New follower”.')}</small></div></div>
+          ${wl ? `<div class="lk-ok">${ic('check', 15)}<span>${L('مسجّل الدخول', 'Signed in')}</span><button class="sbtn" id="cpkWebOut" type="button">${L('تسجيل الخروج', 'Sign out')}</button></div>` : `
+          <button class="save kk-login" id="cpkWeb" type="button" ${S.webBusy ? 'disabled' : ''}>${ic('login', 18)}<span>${S.webBusy ? L('بانتظار تسجيل الدخول...', 'Waiting for sign-in...') : L('تسجيل الدخول لموقع Kick', 'Sign in to Kick')}</span></button>
+          <button class="sbtn kk-g" id="cpkWebG" type="button">${ic('globe', 15)}<span>${L('الدخول بحساب Google / Apple (يفتح متصفحك)', 'Sign in with Google / Apple (opens your browser)')}</span></button>
+          <small class="lk-h">${L('بحساب Google: يفتح متصفحك المسجّل فيه حسابك، فما تكتب إيميلك أو كلمة السر داخل البرنامج. تنفّذ ذلك مرة وحدة وتبقى محفوظة.', 'With Google: opens your normal browser where your account is already signed in, so you never type your email or password into the app. Done once, then saved.')}</small>`}
+        </section>
+      </div>`;
+    if (g('cpkLink')) g('cpkLink').onclick = async () => { S.err = ''; lastCard = ''; start(); };
+    if (g('cpkCopy')) g('cpkCopy').onclick = async () => { try { await navigator.clipboard.writeText(S.url); toast(L('✔ تم نسخ الرابط', '✔ Link copied')); } catch (e) { const i = g('cpkUrl'); i.select(); document.execCommand('copy'); } };
+    if (g('cpkSwitch')) g('cpkSwitch').onclick = async () => { S.linked = false; lastCard = ''; start(); };
+    if (g('cpkIngEye')) g('cpkIngEye').onclick = () => { const kk = g('cpkIngKey'); kk.type = kk.type === 'password' ? 'text' : 'password'; };
+    const saveIng = async () => {
+      const er = g('cpkIngErr'), showErr = m => { er.hidden = !m; er.textContent = m || ''; };
+      showErr('');
+      const m = await commitIngest(g('cpkIngUrl').value, g('cpkIngKey').value);
+      if (m) return showErr(m);
+      try { window.LinkGate && window.LinkGate.paint(); } catch (e) {}
+      toast(L('✅ تم حفظ كود البث', '✅ Stream code saved'), 3500);
+    };
+    if (g('cpkIngSave')) g('cpkIngSave').onclick = saveIng;
+    ['cpkIngUrl', 'cpkIngKey'].forEach(id => { if (g(id)) g(id).addEventListener('keydown', e => { if (e.key === 'Enter') saveIng(); }); });
+    if (g('cpkWeb')) g('cpkWeb').onclick = async () => {
+      if (S.webBusy || !window.KWeb) return;
+      S.webBusy = true; lastCard = ''; paintCard();
+      try { await KWeb.login(); } catch (e) {}
+      S.webBusy = false; lastCard = ''; paintCard();
+    };
+    if (g('cpkWebG')) g('cpkWebG').onclick = async () => { if (window.KWeb) await KWeb.google(); };
+    if (g('cpkWebOut')) g('cpkWebOut').onclick = async () => { if (window.KWeb) { await KWeb.logout(); lastCard = ''; paintCard(); } };
   }
   setTimeout(paintCard, 300); setInterval(paintCard, 2000);
 

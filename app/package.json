@@ -5,11 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.5",
+  "version": "6.6",
   "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
-      "الإصدار 6.5",
+      "الإصدار 6.6",
+      "بطاقة «حساب Kick» في الإعدادات صارت ثلاثة أماكن واضحة: 1) الربط الرسمي (OAuth)، 2) كود البث (رابط ومفتاح البث) مباشرة داخل البطاقة، 3) تسجيل الدخول لموقع Kick، وكل مكان معه علامة ✓ وعدّاد «من 3»",
+      "الدخول بحساب Google / Apple: عند الضغط على زر Google (داخل نافذة Kick أو من زر «الدخول بحساب Google / Apple» في البطاقة) يُفتح متصفحك العادي بحسابك المفتوح فيه، فما تكتب إيميلك أو كلمة السر داخل البرنامج. صفحة مساعدة محلية (127.0.0.1 فقط) بخطوات بسيطة وإشارة مرجعية تنقل الجلسة للبرنامج مرة وحدة، مع بديل لصق session_token. كل شيء محمي برمز عشوائي",
+      "الإصدار 6.5 (السابق):",
       "تسجيل الدخول صار بخطوتين فقط وبشكل مرتب: بطاقة «حساب Kick» في الإعدادات تعرض الخطوة 1 (ربط الحساب) والخطوة 2 (دخول موقع Kick لقراءة اسم المتابع) مع علامة ✓ لكل خطوة، وزر واحد لكل خطوة. تسجّل مرة وحدة وتبقى محفوظ",
       "الدخول يبقى محفوظاً أطول (180 يوم بدل 60) ويُجدَّد تلقائياً، ونسخة احتياطية مشفّرة للجلسة تُستعاد تلقائياً عند تشغيل البرنامج لو ضاعت الكوكيز",
       "لا مزيد من نوافذ الدخول المتكررة: لو انتهت الجلسة تظهر رسالة هادئة وزر «تسجيل الدخول» مرة وحدة كل 24 ساعة بدل نافذة كل مرة",
@@ -168,7 +171,10 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 6.5",
+      "Version 6.6",
+      "The \"Kick account\" card in Settings is now three clear places: 1) Official link (OAuth), 2) Stream code (URL & key) right inside the card, 3) Kick website sign-in, each with a ✓ and an \"x of 3\" counter",
+      "Google / Apple sign-in: pressing the Google button (inside the Kick window or the \"Sign in with Google / Apple\" button in the card) opens your normal browser with your already-open account, so you never type your email or password into the app. A local help page (127.0.0.1 only) with simple steps and a bookmark moves the session into the app once, with a paste-session_token fallback. Everything is protected by a random code",
+      "Version 6.5 (previous):",
       "Sign-in is now just two clear steps: a \"Kick account\" card in Settings shows Step 1 (link the account) and Step 2 (sign in to the Kick website so the follower name can be read), each with a ✓ and its own single button. Sign in once and it stays saved",
       "The sign-in is kept longer (180 days instead of 60) and renewed automatically, and an encrypted backup of the session is restored automatically on launch if the cookies are lost",
       "No more repeated sign-in windows: if the session expires you get a quiet message and a single \"Sign in\" button, at most once every 24 hours, instead of a window every time",

@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.6
+----
+- Version 6.6. Settings -> Kick account is now three places: 1) Official link (OAuth), 2) Stream code (URL + key, inline), 3) Kick website sign-in. Google/Apple sign-in opens your normal browser (no email typed into the app) via a local 127.0.0.1 help page + bookmark that moves the session into the app once; paste-session_token fallback kept. Version bumped to 6.6.
+
 v6.5
 ----
 - Version 6.5. Sign-in is now two clear steps in Settings -> Kick account (1: link account, 2: sign in to the Kick website for the follower NAME), each with a check mark. Session kept 180 days and renewed, with an encrypted backup restored on launch. At most one sign-in prompt per 24 hours. The follow alert waits up to 15 s for the account name. Version bumped to 6.5.

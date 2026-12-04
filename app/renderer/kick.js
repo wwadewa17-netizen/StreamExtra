@@ -1116,10 +1116,13 @@ body{color:${txt}!important}
       toast(t('kWebOpening'), 6000);
       const r = await api.kickWebLogin();
       if(r && r.ok) await afterWebLogin();
+      else if(r && r.external) extToast();
       else if(r && r.code !== 'busy'){ toast(t('kWebFail'), 6000); try{ $('kTokBox').open = true; }catch(e){} }
     } finally { K.busy = false; $('kLoginKick').disabled = false; try{ setConn(); }catch(e){} }
   };
   /* v6.5: بطاقة الخطوتين في الإعدادات (linkgate.js) تستخدم هذي الدوال */
+  const kEn = () => (typeof lang !== 'undefined' && lang === 'en');
+  const extToast = () => toast(kEn() ? 'A help page opened in your browser: sign in with Google there, then click the bookmark.' : 'فُتحت صفحة مساعدة في متصفحك: سجّل دخولك بحساب Google هناك ثم اضغط الإشارة المرجعية.', 9000);
   window.KWeb = {
     ok: () => !!K.wl,
     name: () => { try{ return meName() || ''; }catch(e){ return ''; } },
@@ -1130,11 +1133,20 @@ body{color:${txt}!important}
         toast(t('kWebOpening'), 6000);
         const r = await api.kickWebLogin();
         if(r && r.ok) await afterWebLogin();
+        else if(r && r.external) extToast();
         else if(r && r.code !== 'busy') toast(t('kWebFail'), 6000);
         return r || { ok: false };
       } finally { K.busy = false; try{ setConn(); }catch(e){} }
+    },
+    google: async () => { try{ await api.kickExtLogin(); extToast(); }catch(e){} },
+    logout: async () => {
+      try{
+        await api.kickWebLogout(); await webRefresh(true);
+        K.cfg = await api.kickConfig(); fillKick(); renderEnabled(); paintInfo(); toast(t('kWebOut'));
+      }catch(e){}
     }
   };
+  try{ api.onKickWebSession(() => { afterWebLogin(); }); }catch(e){}   /* v6.6: انتهى الدخول من المتصفح (Google / Apple) */
   $('kTokBtn').onclick = async () => {
     const v = $('kTokIn').value.trim(); if(!v) return;
     const r = await api.kickWebToken(v);

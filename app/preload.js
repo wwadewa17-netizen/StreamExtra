@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld('api', {
   kickWebLogin: () => ipcRenderer.invoke('kick:webLogin'),
   kickWebLogout: () => ipcRenderer.invoke('kick:webLogout'),
   kickWebToken: (t) => ipcRenderer.invoke('kick:webToken', t),
+  kickExtLogin: () => ipcRenderer.invoke('kick:extLogin'),
+  onKickWebSession: (cb) => ipcRenderer.on('kick:webSession', () => cb()),
   kickWebState: (force) => ipcRenderer.invoke('kick:webState', force),
   kickCmdWeb: (req) => ipcRenderer.invoke('kick:cmdWeb', req),
   kickViewerCount: (req) => ipcRenderer.invoke('kick:viewerCount', req),

@@ -1949,22 +1949,78 @@ ipcMain.handle('kick:webLogin', async () => {
           setTimeout(() => { try { if (!w.isDestroyed()) w.close(); } catch (e) {} }, 700);
         }
       }, 1200);
-      w.on('closed', async () => { kloginWin = null; fin({ ok: !!(await webToken()), closed: true }); });
+      w.on('closed', async () => { kloginWin = null; fin({ ok: !!(await webToken()), closed: true, external: Date.now() - extLogin.last < 4000 }); });
       w.loadURL('https://kick.com/').catch(() => {});
     });
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
 });
 /* طريقة بديلة: لصق session_token من متصفحك (لو Google منع الدخول داخل البرنامج) */
-ipcMain.handle('kick:webToken', async (_e, raw) => {
+async function applyWebToken(raw) {
   try {
     let v = String(raw || '').trim().replace(/^session_token\s*=\s*/i, '').replace(/^["']|["']$/g, '');
-    if (!v || v.length < 10 || /\s/.test(v)) return { ok: false, code: 'bad' };
+    if (!v || v.length < 10 || v.length > 4000 || /\s/.test(v)) return { ok: false, code: 'bad' };
     try { v = decodeURIComponent(v); } catch (e) {}
     await session.fromPartition(KICK_PART).cookies.set({ url: 'https://kick.com', name: 'session_token', value: encodeURIComponent(v), domain: '.kick.com', path: '/', secure: true, httpOnly: false, sameSite: 'no_restriction', expirationDate: Math.floor(Date.now() / 1000) + KEEP_DAYS * 86400 });
     webMe = null; webMeAt = 0; kwClose(); try { dashRestart(); } catch (e) {}
+    try { await persistKickCookies(); } catch (e) {}
     return { ok: true };
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
-});
+}
+ipcMain.handle('kick:webToken', async (_e, raw) => applyWebToken(raw));
+/* v6.6: الدخول بحساب Google / Apple من متصفحك العادي (حسابك المفتوح فيه) بدل إدخال الإيميل داخل البرنامج.
+   Google تمنع الدخول داخل أي برنامج، والدخول بالمتصفح ما ينقل الجلسة للبرنامج لحاله، فنفتح صفحة مساعدة محلية (127.0.0.1 فقط):
+   سجّل دخولك في kick.com بالمتصفح، اضغط الإشارة المرجعية مرة وحدة، فتنتقل الجلسة للبرنامج. كل طلب محمي برمز عشوائي لمنع أي موقع من حقن جلسة. */
+const extLogin = { srv: null, port: 0, nonce: '', timer: null, last: 0 };
+function extEsc(x) { return String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function extPage(port, nonce, msg) {
+  const bm = "javascript:(function(){var m=document.cookie.match(/(?:^|;\\s*)session_token=([^;]+)/);if(!m){alert('session_token not found - sign in to kick.com first / سجّل دخولك في kick.com أولاً');return;}location.href='http://127.0.0.1:" + port + "/t?n=" + nonce + "&v='+encodeURIComponent(m[1]);})();";
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stream Extra · Kick</title>' +
+    '<style>body{margin:0;background:#0a0a0b;color:#eee;font:15px/1.7 Segoe UI,Tahoma,sans-serif;display:grid;place-items:center;min-height:100vh}main{width:min(640px,92vw);padding:28px 0}h1{font-size:22px;margin:0 0 4px}small{color:#9a9aa3}.st{background:#141416;border:1px solid #26262b;border-radius:14px;padding:14px 16px;margin:12px 0}.st b{display:block;margin-bottom:4px}.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#53fc18;color:#06210f;font-weight:800;font-size:13px;margin-inline-end:8px}a.btn{display:inline-block;margin-top:6px;padding:9px 18px;border-radius:10px;background:#53fc18;color:#06210f;font-weight:800;text-decoration:none}a.bm{cursor:grab;background:#2a2a30;color:#fff;border:1px dashed #53fc18}details{margin-top:14px;color:#bbb}input{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #333;background:#0a0a0b;color:#eee;direction:ltr;margin:8px 0}button{padding:8px 16px;border:0;border-radius:8px;background:#53fc18;color:#06210f;font-weight:800;cursor:pointer}.ok{color:#53fc18;font-size:20px;font-weight:800}.er{color:#ff6b6b}</style></head><body><main>' +
+    (msg ? msg : (
+    '<h1>الدخول إلى Kick بحساب Google / Apple</h1><small>Sign in to Kick with Google / Apple · مرة وحدة وتبقى محفوظة / once, then saved</small>' +
+    '<div class="st"><b><span class="n">1</span>افتح Kick وسجّل دخولك بحساب Google</b><small>Open Kick and sign in with Google (your already-open account, nothing typed into the app)</small><br><a class="btn" href="https://kick.com/" target="_blank" rel="noopener">kick.com</a></div>' +
+    '<div class="st"><b><span class="n">2</span>اسحب هذا الزر إلى شريط الإشارات (مرة وحدة)</b><small>Drag this button to your bookmarks bar, one time (Ctrl+Shift+B shows the bar)</small><br><a class="btn bm" href="' + extEsc(bm) + '" onclick="return false">⇪ Stream Extra</a></div>' +
+    '<div class="st"><b><span class="n">3</span>وأنت داخل kick.com اضغط على الإشارة</b><small>While on kick.com, click the bookmark — the session moves to the app and this page says Done</small></div>' +
+    '<details><summary>الإشارة ما اشتغلت؟ الصق session_token يدوياً / Bookmark did not work? Paste session_token</summary><form action="/t" method="get"><input type="hidden" name="n" value="' + nonce + '"><input name="v" type="password" placeholder="session_token" autocomplete="off"><button>حفظ / Save</button></form><small>F12 → Application → Cookies → kick.com → session_token</small></details>')) +
+    '</main></body></html>';
+}
+function extStop() { try { clearTimeout(extLogin.timer); } catch (e) {} const sv = extLogin.srv; extLogin.srv = null; if (sv) { try { sv.close(); } catch (e) {} } }
+async function extStart() {
+  if (extLogin.srv && extLogin.port) { clearTimeout(extLogin.timer); extLogin.timer = setTimeout(extStop, 15 * 60 * 1000); return true; }
+  extLogin.nonce = crypto.randomBytes(18).toString('hex');
+  for (let port = 8788; port < 8798; port++) {
+    const ok = await new Promise((resolve) => {
+      const sv = http.createServer(async (req, res) => {
+        const send2 = (code, html) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); res.end(html); };
+        try {
+          const u = new URL(req.url, 'http://127.0.0.1');
+          if (u.pathname === '/') return send2(200, extPage(extLogin.port, extLogin.nonce));
+          if (u.pathname === '/t') {
+            if (u.searchParams.get('n') !== extLogin.nonce) return send2(403, extPage(extLogin.port, extLogin.nonce, '<h1 class="er">رمز غير صالح / Invalid code</h1>'));
+            const r = await applyWebToken(u.searchParams.get('v'));
+            if (!r.ok) return send2(200, extPage(extLogin.port, extLogin.nonce, '<h1 class="er">القيمة غير صالحة / Invalid value</h1><p><a class="btn" href="/">←</a></p>'));
+            send('kick:webSession', { ok: true });
+            try { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } } catch (e) {}
+            send2(200, extPage(extLogin.port, extLogin.nonce, '<p class="ok">✔ تم تسجيل الدخول — ارجع إلى البرنامج<br><small>Done — return to the app. You can close this tab.</small></p><script>history.replaceState(null,"","/done")</script>'));
+            setTimeout(extStop, 4000);
+            return;
+          }
+          send2(404, '<!doctype html>404');
+        } catch (e) { send2(500, 'error'); }
+      });
+      sv.once('error', () => resolve(false));
+      sv.listen(port, '127.0.0.1', () => { extLogin.srv = sv; extLogin.port = port; resolve(true); });
+    });
+    if (ok) { extLogin.timer = setTimeout(extStop, 15 * 60 * 1000); return true; }
+  }
+  return false;
+}
+async function startExternalLogin() {
+  const now = Date.now(); if (now - extLogin.last < 3000) return; extLogin.last = now;
+  try { if (kloginWin && !kloginWin.isDestroyed()) kloginWin.close(); } catch (e) {}
+  if (await extStart()) shell.openExternal('http://127.0.0.1:' + extLogin.port + '/');
+}
+ipcMain.handle('kick:extLogin', async () => { try { await startExternalLogin(); return { ok: true }; } catch (e) { return { ok: false }; } });
 ipcMain.handle('kick:webLogout', async () => {
   try {
     const ses = session.fromPartition(KICK_PART);
@@ -2558,14 +2614,19 @@ function openKickWindow(url, w, h) {
   win2.loadURL(url);
   return win2;
 }
+const SOCIAL_HOST = /^(accounts\.google\.com|accounts\.youtube\.com|appleid\.apple\.com)$/i;
+function isSocial(u) { try { const x = new URL(u); return x.protocol === 'https:' && SOCIAL_HOST.test(x.hostname); } catch (e) { return false; } }
 function attachPopupRules(wc) {
   wc.setWindowOpenHandler(({ url }) => {
-    if (hostOk(url, LOGIN_HOST)) {            // نوافذ تسجيل الدخول (Google / Apple / Discord ...) تفتح داخل البرنامج
+    if (isSocial(url)) { startExternalLogin(); return { action: 'deny' }; }   // v6.6: Google / Apple ← صفحة مساعدة في متصفحك العادي
+    if (hostOk(url, LOGIN_HOST)) {
       return { action: 'allow', overrideBrowserWindowOptions: { width: 520, height: 720, autoHideMenuBar: true, webPreferences: { partition: KICK_PART, contextIsolation: true, nodeIntegration: false, sandbox: true } } };
     }
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  const guard = (e, url) => { if (isSocial(url)) { e.preventDefault(); startExternalLogin(); } };
+  try { wc.on('will-navigate', guard); wc.on('will-redirect', guard); } catch (e) {}
 }
 /* v1.3.0: كوكيز الدخول في Kick بدون تاريخ انتهاء (كوكي جلسة) كانت تنمسح كل ما تسكّر البرنامج، فكل مرة تحتاج تسجيل دخول من جديد.
    نعيد حفظها بتاريخ انتهاء (60 يوم) أول ما تظهر، ونجدّدها دورياً، فيبقى دخولك محفوظ. */
