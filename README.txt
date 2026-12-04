@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.0
+----
+- Version 6.0. Follower alert shows the follower's ACCOUNT NAME: the app reads the Activity page of the Kick dashboard directly (live, no server polling) and puts the name in the alert; the generic "New follower" text is only a fallback after 8 seconds. Faster/lighter Kick checks (fast mode only right after a follower arrives). The name font picker is now a simple dropdown menu with a live preview. Version bumped to 6.0.
+
 v5.9
 ----
 - Version 5.9. Follow alert is near-instant: the app now checks Kick every second for a new follower and shows the follower's account name in the alert (instead of "New follower"). Version bumped to 5.9.

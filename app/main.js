@@ -2226,11 +2226,81 @@ function bridgeStart(slug) {
      2) إطارات الـ WebSocket (متابعين جدد، اشتراكات، هدايا ...) وتمر على نفس مسار الشات (kick:frame).
    + مسارات الموقع المعروفة (events / bans ...) نجرّبها عبر جسر الموقع، وكل محاولة ورقم HTTP تظهر في ⓘ تشخيص الشات. */
 const DASH_PAGES = { session: 'session-info', activity: 'activity-feed', mod: 'mod-actions', info: 'stream-info', channel: 'channel-actions' };
-const dash = { wins: {}, log: [], slug: '', tab: '', idle: {} };
+const dash = { wins: {}, log: [], slug: '', tab: '', idle: {}, domSeen: {} };
+/* v6.0: قارئ مباشر لصفحة «النشاط» في لوحة تحكم Kick. الصفحة تعرض المتابع الجديد لحظة حدوثه مع اسم حسابه،
+   فنقرأ الصفحة نفسها كل نصف ثانية (بدون أي طلبات للسيرفر) ونرسل الاسم فوراً للتنبيه. */
+function domScanPage(seedJson, slug) {
+  try {
+    var S = window.__seFS;
+    if (!S) { var seed = JSON.parse(seedJson || '[]'), mp = {}; seed.forEach(function (n) { mp[n] = 1; }); S = window.__seFS = { seen: mp, base: seed.length > 0, t0: Date.now(), stable: 0, sig: null, mark: 0 }; }
+    var now = Date.now(), me = String(slug || '').toLowerCase();
+    var STOP = /^(followed|follows|following|follow|you|your|new|follower|followers|just|now|started|is|has|a|an|the|to|ago|sec|secs|second|seconds|min|mins|minute|minutes|hour|hours|hr|hrs|day|days|am|pm|and|channel|activity|feed|today|yesterday|ago|live|stream|chat)$/i;
+    var KW = /\bfollow(?:ed|s|ing)?\b|\bfollower\b|بمتابع|يتابع|تابع/i;
+    var okName = function (t) { t = String(t || '').trim(); return /^[A-Za-z0-9][A-Za-z0-9_\-.]{1,24}$/.test(t) && !/^\d+$/.test(t) && !/^\d+[smhd]$/i.test(t) && !STOP.test(t) && t.toLowerCase() !== me; };
+    var tooOld = function (t) {
+      var m = t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|s|m|h|d)\b/i);
+      if (m) { var n = +m[1], u = m[2].toLowerCase().charAt(0); if (u === 'h' || u === 'd') return true; if (u === 'm' && n >= 2) return true; }
+      var a = t.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?\b/i);
+      if (a) { var hh = +a[1], mm = +a[2]; if (a[3]) { var pm = /pm/i.test(a[3]); if (pm && hh < 12) hh += 12; if (!pm && hh === 12) hh = 0; } var d = new Date(); var diff = Math.abs((d.getHours() * 60 + d.getMinutes()) - (hh * 60 + mm)); if (diff > 3 && diff < 1437) return true; }
+      return false;
+    };
+    var txtOf = function (el) {   // نصوص العنصر مفصولة بمسافات (حتى لا يلتصق الاسم بكلمة followed)
+      var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, out = [];
+      while ((n = tw.nextNode())) { var x = (n.nodeValue || '').trim(); if (x) out.push(x); if (out.length > 40) break; }
+      return out.join(' ').replace(/\s+/g, ' ').trim();
+    };
+    var pick = function (el, t) {
+      var a = el.querySelector && el.querySelector('a[href]'), c = [];
+      if (a && okName(txtOf(a))) c.push(txtOf(a));
+      t.split(/[\s,:;·•|()\[\]!@]+/).forEach(function (tok) { if (okName(tok)) c.push(tok); });
+      return c[0] || '';
+    };
+    var names = [], dup = {}, w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null), nd, hits = 0;
+    while ((nd = w.nextNode()) && hits < 80) {
+      var v = nd.nodeValue; if (!v || v.length > 160 || !KW.test(v)) continue; hits++;
+      var el = nd.parentElement;
+      for (var up = 0; el && up < 4; up++, el = el.parentElement) {
+        var t = txtOf(el); if (!t || t.length > 220) break;
+        var nm = pick(el, t);
+        if (nm) { if (!tooOld(t) && !dup[nm.toLowerCase()]) { dup[nm.toLowerCase()] = 1; names.push(nm); } else if (tooOld(t)) { S.seen[nm.toLowerCase()] = 1; } break; }
+      }
+    }
+    var sig = names.join(','), fresh = [];
+    if (!S.base) {
+      if (sig === S.sig) S.stable++; else { S.stable = 0; S.sig = sig; }
+      names.forEach(function (n) { S.seen[n.toLowerCase()] = 1; });
+      if (document.readyState === 'complete' && ((S.stable >= 3 && now - S.t0 > 3500) || now - S.t0 > 9000)) S.base = true;
+    } else {
+      names.forEach(function (n) { var k = n.toLowerCase(); if (!S.seen[k]) { S.seen[k] = 1; fresh.push(n); } });
+      if (fresh.length > 3) fresh = [];   // دفعة كبيرة = تحميل قديم وليست متابعين لحظيين
+    }
+    return { f: fresh, a: Object.keys(S.seen).slice(-300), n: names.length, b: S.base ? 1 : 0 };
+  } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
+}
+function domScanStart(D) {
+  if (D.page !== 'activity' || D.scanT) return;
+  D.scanT = setInterval(async () => {
+    if (D.busy) return;
+    if (!D.w || D.w.isDestroyed() || dash.wins[D.page] !== D) { clearInterval(D.scanT); D.scanT = null; return; }
+    D.busy = true;
+    try {
+      const seed = JSON.stringify((dash.domSeen[D.slug] || []).slice(-300));
+      const r = await D.w.webContents.executeJavaScript('(' + domScanPage.toString() + ')(' + JSON.stringify(seed) + ',' + JSON.stringify(D.slug) + ')');
+      if (!r) return;
+      if (r.err) { if (D.lastErr !== r.err) { D.lastErr = r.err; dlog('activity', 0, 'dom err ' + r.err); } return; }
+      if (r.a) dash.domSeen[D.slug] = r.a;
+      if (r.n !== D.lastN) { D.lastN = r.n; dlog('activity', 200, 'dom follow rows ' + r.n + (r.b ? '' : ' (baseline)')); }
+      (r.f || []).forEach((nm) => {
+        dlog('activity', 200, 'dom NEW follower ' + nm);
+        send('kick:dash', { page: 'activity', url: '/dom', status: 200, dom: true, j: { data: [{ type: 'follow', username: nm, created_at: new Date().toISOString() }] } });
+      });
+    } catch (e) {} finally { D.busy = false; }
+  }, 500);
+}
 function dlog(page, status, note) { dash.log.push({ t: Date.now(), page, status, note: String(note || '').slice(0, 140) }); if (dash.log.length > 40) dash.log.shift(); }
 function dashClose(page) {
   const D = dash.wins[page]; if (!D) return;
-  delete dash.wins[page]; clearTimeout(D.idleT);
+  delete dash.wins[page]; clearTimeout(D.idleT); try { clearInterval(D.scanT); } catch (e) {}
   try { if (D.dbg && D.dbg.isAttached()) D.dbg.detach(); } catch (e) {}
   try { if (D.w && !D.w.isDestroyed()) D.w.destroy(); } catch (e) {}
 }
@@ -2276,6 +2346,7 @@ function dashOpen(slug, page) {
     dbg.sendCommand('Network.enable').catch(() => {});
   } catch (e) { dashClose(pg); return false; }
   w.webContents.on('did-finish-load', () => {
+    domScanStart(D);
     setTimeout(async () => {
       try {
         const u = String(w.webContents.getURL() || ''), ttl = String(w.webContents.getTitle() || '');
@@ -2298,7 +2369,7 @@ ipcMain.handle('kick:dashTab', (_e, req) => {
   try {
     req = req || {}; const slug = String(req.slug || '').toLowerCase(); const tab = String(req.tab || '');
     if (!slug || !/^[a-z0-9_\-]+$/.test(slug)) return { ok: false };
-    if (dash.slug && dash.slug !== slug) dashCloseAll();
+    if (dash.slug && dash.slug !== slug) { dashCloseAll(); dash.domSeen = {}; }
     dash.slug = slug; dash.tab = tab;
     dashOpen(slug, 'activity');                           // موجز النشاط يبقى شغّال دائماً (متابعين جدد / اشتراكات لحظياً)
     if (DASH_PAGES[tab] && tab !== 'activity') {

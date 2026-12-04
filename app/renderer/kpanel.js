@@ -188,7 +188,7 @@
   /* آخر وقت وصل فيه متابع جديد (للاحتياط لو زاد العدد بدون أي حدث) */
   const FA = { t: 0 };
     function askNames() {
-    [400, 1500, 3500, 8000, 16000, 30000].forEach(ms => setTimeout(() => {
+    [300, 900, 1800, 3000, 4500, 6500, 9000, 14000, 30000].forEach(ms => setTimeout(() => {
       if (act.some(a => a.type === 'follow' && !a.user && !a.demo && Date.now() - a.ts < 150000)) probe('activity');
     }, ms));
   }
@@ -231,7 +231,7 @@
     save(); paintAct();
     if (it.type === 'follow') {
       if (it.user || it.demo) alertFollow(it);
-      else setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 6000);
+      else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 8000); }   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
     }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
@@ -440,7 +440,20 @@
     if (cm) { mod.sort((a, b) => b.ts - a.ts); if (mod.length > LIM) mod.length = LIM; paintMod(); }
     if (ca || cm) save();
   }
-  X.dash = m => { try { if (m && m.j) ingest(m.j, m.page); } catch (e) {} };
+  /* v6.0: اسم المتابع كما تعرضه لوحة تحكم Kick (قراءة مباشرة للصفحة) → أسرع مصدر للاسم */
+  function domFollow(user) {
+    const u = String(user || '').trim(); if (!u || u.toLowerCase() === me()) return;
+    if (enrichFollow(u, Date.now())) return;                    // وصل حدث بلا اسم قبل قليل → نربط الاسم به ويظهر التنبيه فوراً
+    const dp = findDup({ type: 'follow', user: u, ts: Date.now(), k: '' });
+    if (dp) { if (!dp.alerted) alertFollow(dp); return; }
+    addAct({ type: 'follow', user: u, key: 'f:' + u.toLowerCase() });
+  }
+  X.dash = m => {
+    try {
+      if (m && m.dom && m.j) { const L = Array.isArray(m.j.data) ? m.j.data : []; L.forEach(it => it && it.type === 'follow' && domFollow(it.username)); noteLogin(false); return; }
+      if (m && m.j) ingest(m.j, m.page);
+    } catch (e) {}
+  };
   X.dashState = m => { if (m && (m.login) && (m.page === 'activity' || m.page === 'mod')) noteLogin(true); else if (m && !m.login && m.page === 'activity') noteLogin(false); };
   const probing = {};
   async function probe(kind) {
@@ -451,7 +464,7 @@
   }
   /* v5.9: مراقب المتابعين — يفحص Kick كل ثانية (بدل كل 45 ثانية) ويعرض اسم حساب المتابع في التنبيه.
      أول قراءة تُسجَّل بصمت (المتابعون القدامى)، وبعدها أي متابع جديد يطلع تنبيهه فوراً باسمه. */
-  const FW = { slug: '', base: false, t: null };
+  const FW = { slug: '', base: false, t: null, hotUntil: 0 };
   function followWatchTick() {
     clearTimeout(FW.t);
     const st = X.ctx && X.ctx.stats && X.ctx.stats(); const slug = ((st && st.slug) || lastSlug || '').toLowerCase();
@@ -470,7 +483,7 @@
           noteLogin(false);
         } else if (r && r.code === 'webLogin') noteLogin(true);
       } catch (e) {} finally { probing.follow = false; }
-    })().then(() => next(st && st.live === false ? 4000 : 1000), () => next(2000));
+    })().then(() => next(Date.now() < FW.hotUntil ? 700 : (st && st.live === false ? 6000 : 3000)), () => next(2500));   // v6.0: سريع فقط بعد وصول متابع، وهادئ بباقي الوقت
   }
   setTimeout(followWatchTick, 1500);
   let curTab = 'chat', tabT = null;
@@ -793,7 +806,7 @@
       /* احتياط: لو زاد عدد المتابعين ولم يصل أي حدث (WebSocket مقطوع) نعرض الأليرت بعد 12 ثانية بدون اسم */
       if (!DM.on && prev != null && st.followers > prev && st.followers - prev <= 5) {
         const n = st.followers, t0 = Date.now();
-        probe('follow');   // v5.9: زاد العدد → اجلب اسم المتابع فوراً
+        FW.hotUntil = Date.now() + 25000; probe('follow');   // زاد العدد → اجلب اسم المتابع فوراً
         setTimeout(() => { if (FA.t < t0) addAct({ type: 'follow', user: '', key: 'fn:' + n }); }, 4000);
       }
     }
@@ -819,6 +832,7 @@
       switch (name) {
         case 'FollowersUpdated': {
           if (d.followed === false) break;
+          FW.hotUntil = Date.now() + 25000;
           const n = parseInt(d.followersCount != null ? d.followersCount : d.followers_count, 10);
           const fu = d.follower && (d.follower.username || d.follower);
           const user = String(d.username || d.user_name || (d.user && (d.user.username || d.user)) || fu || d.display_name || '').trim();

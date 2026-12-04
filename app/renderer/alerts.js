@@ -449,9 +449,12 @@
   const ico = n => (typeof ic === 'function' ? ic(n, 16) : '');
   const idk = k => k.replace(/\./g, '_');
 
-  function fontGrid(id, cur) {
-    const list = FONTS.filter(o => id === 'nFontAr' ? o.ar : !o.ar);
-    return `<div class="al-fgrid" data-fg="${id}">${list.map(o => `<button type="button" class="al-fb${o.f === cur ? ' on' : ''}" data-f="${E(o.f)}" style="font-family:'${E(o.f)}','Segoe UI',Tahoma,sans-serif">${E(o.ar ? 'أهلاً بك' : 'Hello')}<small>${E(o.l)}</small></button>`).join('')}</div>`;
+  /* v6.0: اختيار خط الاسم من قائمة منسدلة بسيطة، مع معاينة فورية للاسم بالخط المختار */
+  function fontMenu(id, cur) {
+    const list = FONTS.filter(o => id === 'nFontAr' ? o.ar : !o.ar), smp = id === 'nFontAr' ? 'أحمد' : 'Ahmad';
+    const fam = f => `font-family:'${E(f)}','Segoe UI',Tahoma,sans-serif`;
+    return `<select class="al-sel al-fsel" data-k="${id}" data-prev="al_pv_${id}">${list.map(o => `<option value="${E(o.f)}"${o.f === cur ? ' selected' : ''} style="${fam(o.f)}">${E(o.l)}</option>`).join('')}</select>
+      <div class="al-fprev" id="al_pv_${id}" style="${fam(cur)}">${E(smp)}</div>`;
   }
   function fontSel(k, cur) {
     const grp = (lbl, fn) => `<optgroup label="${E(lbl)}">${FONTS.filter(fn).map(o => `<option value="${E(o.f)}"${o.f === cur ? ' selected' : ''}>${E(o.l)}</option>`).join('')}</optgroup>`;
@@ -477,10 +480,10 @@
       <div class="al-note">${E(L('اسم المتابع يظهر تلقائياً من حسابه كما هو (بدون زخرفة). يمكنك كتابة {name} داخل الترحيب لعرض الاسم فيه أيضاً.', 'The follower name is filled in automatically from their account exactly as is (no decoration). You can also write {name} in the welcome text.'))}</div>
       <div class="al-row"><label class="al-f" style="flex:1;min-width:200px"><span>${E(L('خط الترحيب', 'Welcome font'))}</span>${fontSel('wFont', cfg.wFont)}</label>${rng('wSize', L('حجم الترحيب', 'Welcome size'), 12, 90, 1, 'px')}${clr('wColor', L('لون الترحيب', 'Welcome color'))}${chk('wBold', L('عريض', 'Bold'))}</div>
       <div class="al-two">
-        <div class="al-fcol"><div class="al-sub">${E(L('خط الأسماء العربية', 'Arabic names font'))}</div>${fontGrid('nFontAr', cfg.nFontAr)}</div>
-        <div class="al-fcol"><div class="al-sub">${E(L('خط الأسماء الإنجليزية', 'English names font'))}</div>${fontGrid('nFontEn', cfg.nFontEn)}</div>
+        <div class="al-fcol"><div class="al-sub">${E(L('خط الأسماء العربية', 'Arabic names font'))}</div>${fontMenu('nFontAr', cfg.nFontAr)}</div>
+        <div class="al-fcol"><div class="al-sub">${E(L('خط الأسماء الإنجليزية', 'English names font'))}</div>${fontMenu('nFontEn', cfg.nFontEn)}</div>
       </div>
-      <div class="al-note">${E(L('يُختار الخط تلقائياً حسب لغة اسم المتابع: عربي ← الخط الأول، إنجليزي ← الخط الثاني.', 'The font is picked automatically by the follower name language: Arabic → first font, English → second font.'))}</div>
+      <div class="al-note">${E(L('اختر الخط من القائمة. يُستعمل تلقائياً حسب لغة اسم المتابع: الأول للأسماء العربية والثاني للإنجليزية.', 'Pick a font from the menu. It is used automatically by the follower name language: the first for Arabic names, the second for English names.'))}</div>
       <div class="al-row">${rng('nSize', L('حجم الاسم', 'Name size'), 16, 150, 1, 'px')}${clr('nColor', L('لون الاسم', 'Name color'))}${chk('nBold', L('عريض', 'Bold'))}</div>`);
   }
   function secLook() {
@@ -612,7 +615,8 @@
       if (t.type === 'checkbox') setP(k, t.checked);
       else if (t.type === 'range') { setP(k, +t.value); const o = root.querySelector('#al_' + idk(k) + '_v'); if (o) o.textContent = t.value + (t.dataset.u || ''); }
       else setP(k, t.value);
-      if (k === 'wFont' || k === 'c.t3.font') loadFont(t.value);
+      if (k === 'wFont' || k === 'c.t3.font' || k === 'nFontAr' || k === 'nFontEn') loadFont(t.value);
+      if (t.dataset.prev) { const pv = root.querySelector('#' + t.dataset.prev); if (pv) pv.style.fontFamily = "'" + t.value + "', 'Segoe UI', Tahoma, sans-serif"; }
     });
     root.addEventListener('change', async e => {
       const t = e.target;

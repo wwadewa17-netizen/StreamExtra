@@ -5,10 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "5.9",
-  "releaseDate": "2026-12-03",
+  "version": "6.0",
+  "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
+      "الإصدار 6.0",
+      "اسم المتابع في التنبيه: صار البرنامج يقرأ صفحة «النشاط» في لوحة تحكم Kick مباشرةً، فيظهر اسم حساب المتابع في التنبيه خلال لحظات بدل عبارة «متابع جديد» (والتنبيه يتأخر فقط إذا ما ظهر الاسم بعد 8 ثوانٍ)",
+      "استجابة أسرع وأخفّ: فحص Kick السريع يعمل فقط بعد وصول متابع جديد، وبباقي الوقت يهدأ بدل الفحص كل ثانية",
+      "اختيار خط الاسم صار قائمة منسدلة بسيطة (خط للأسماء العربية وخط للإنجليزية) مع معاينة فورية للاسم بالخط المختار",
       "الإصدار 5.9",
       "تنبيه المتابعة صار فورياً: البرنامج يفحص منصة Kick كل ثانية بحثاً عن متابع جديد، ويعرض اسم حسابه في التنبيه بدل كلمة «متابع جديد» (التأخير الكبير كان بسبب انتظار فحص الأسماء كل 45 ثانية)",
       "الإصدار 5.8",
@@ -138,6 +142,10 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 6.0",
+      "Follower name in the alert: the app now reads the Activity page of your Kick dashboard directly, so the follower's account name appears in the alert within moments instead of the generic \"New follower\" text (the generic text is only used if no name shows up after 8 seconds)",
+      "Faster and lighter: the fast Kick check runs only right after a new follower arrives, and stays calm the rest of the time instead of checking every second",
+      "The name font picker is now a simple dropdown menu (one font for Arabic names, one for English) with a live preview of the name in the chosen font",
       "Version 5.9",
       "Follow alert is now near-instant: the app checks Kick every second for a new follower and shows the account name in the alert instead of the generic \"New follower\" text (the long delay came from waiting for a 45-second name check)",
       "Version 5.8",
