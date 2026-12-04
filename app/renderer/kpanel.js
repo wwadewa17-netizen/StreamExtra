@@ -454,12 +454,14 @@
       if (m && m.j) ingest(m.j, m.page);
     } catch (e) {}
   };
-  X.dashState = m => { if (m && (m.login) && (m.page === 'activity' || m.page === 'mod')) noteLogin(true); else if (m && !m.login && m.page === 'activity') noteLogin(false); };
+  X.dashState = m => { if (m && m.login === false) NL.until = 0; if (m && (m.login) && (m.page === 'activity' || m.page === 'mod')) noteLogin(true); else if (m && !m.login && m.page === 'activity') noteLogin(false); };
+  const NL = { until: 0 };   // v6.4: بدون جلسة موقع Kick لا نكرر المحاولة كل ثانية (كانت تملأ التشخيص بـ webLogin)
   const probing = {};
   async function probe(kind) {
     const st = X.ctx && X.ctx.stats && X.ctx.stats(); const slug = (st && st.slug) || lastSlug; if (!slug || probing[kind]) return;
+    if (NL.until > Date.now()) return;
     probing[kind] = true;
-    try { const r = await api.kickDashProbe({ slug, kind }); if (r && r.ok) { ingest(r.data, kind); noteLogin(false); } else if (r && r.code === 'webLogin') noteLogin(true); }
+    try { const r = await api.kickDashProbe({ slug, kind }); if (r && r.ok) { NL.until = 0; ingest(r.data, kind); noteLogin(false); } else if (r && r.code === 'webLogin') { NL.until = Date.now() + 90000; noteLogin(true); } }
     catch (e) {} finally { probing[kind] = false; }
   }
   /* v5.9: مراقب المتابعين — يفحص Kick كل ثانية (بدل كل 45 ثانية) ويعرض اسم حساب المتابع في التنبيه.
@@ -470,6 +472,7 @@
     const st = X.ctx && X.ctx.stats && X.ctx.stats(); const slug = ((st && st.slug) || lastSlug || '').toLowerCase();
     const next = ms => { FW.t = setTimeout(followWatchTick, ms); };
     if (!slug || DM.on || !linkedNow()) { next(2000); return; }
+    if (NL.until > Date.now()) { next(5000); return; }
     if (FW.slug !== slug) { FW.slug = slug; FW.base = false; }
     const first = !FW.base;
     (async () => {
@@ -478,10 +481,11 @@
       try {
         const r = await api.kickDashProbe({ slug, kind: 'follow' });
         if (r && r.ok) {
+          NL.until = 0;
           if (first) { FQUIET = true; try { ingest(r.data, 'follow'); } finally { FQUIET = false; } FW.base = true; }
           else ingest(r.data, 'follow');
           noteLogin(false);
-        } else if (r && r.code === 'webLogin') noteLogin(true);
+        } else if (r && r.code === 'webLogin') { NL.until = Date.now() + 90000; noteLogin(true); }
       } catch (e) {} finally { probing.follow = false; }
     })().then(() => next(Date.now() < FW.hotUntil ? 700 : (st && st.live === false ? 6000 : 3000)), () => next(2500));   // v6.0: سريع فقط بعد وصول متابع، وهادئ بباقي الوقت
   }

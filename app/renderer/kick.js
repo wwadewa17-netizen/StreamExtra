@@ -807,8 +807,16 @@ body{color:${txt}!important}
     K.retryAt = Date.now() + d;
     K.retryT = setTimeout(() => { if(K.want && chatOk()) openChat(K.room, K.chan, true); }, d);
   }
+  /* v6.4: Pusher القديم متوقف عند Kick (خطأ 4001 دائماً) — الشات يصل عبر صفحة Kick (Centrifugo) + سحب الرسائل. لا نفتح اتصالاً ميتاً */
+  const LEGACY_WS = false;
   function openChat(room, chan, isRetry){
     if(!room) return;
+    if(!LEGACY_WS){
+      if(K.room !== room){ if(K.logSlug && K.logRoom && K.logRoom !== room){ resetChat('kick'); } K.logRoom = room; K.pending = []; }
+      K.room = room; K.chan = chan || 0; K.want = true; K.lastClose = ''; K.lastErr = '';
+      if(K.bridgeOk) setDot('on');
+      return;
+    }
     if(!isRetry && K.ws && K.room === room && K.ws.readyState <= 1) return;
     closeChat();
     if(K.room !== room){ if(K.logSlug && K.logRoom && K.logRoom !== room){ resetChat('kick'); } K.logRoom = room; K.pending = []; }
@@ -922,7 +930,9 @@ body{color:${txt}!important}
   api.onKickDom(domMsg);
   let bstateShown = '';
   api.onBridgeState(m => {
-    if(!chatOk() || !m || bstateShown === m.s) return;
+    if(!chatOk() || !m) return;
+    if(m.s === 'ok'){ if(!K.bridgeOk){ K.bridgeOk = true; paintSync(); } setDot('on'); if(!chatEl().querySelector('.k-msg')) sys(t('kOn')); return; }
+    if(bstateShown === m.s) return;
     if(m.s === 'cf') { bstateShown = 'cf'; sys(t('kBrCf')); }
     else if(m.s === 'fail') { bstateShown = 'fail'; sys(t('kBrFail')); }
   });
@@ -1032,6 +1042,15 @@ body{color:${txt}!important}
     return map[code] ? t(map[code]) : String(code || '');
   }
   ['kClientId', 'kClientSecret'].forEach(id => $(id).addEventListener('input', () => { try{ setConn(); }catch(e){} }));
+  /* v6.4: لو الحساب مربوط وما في جلسة موقع Kick (لازمة لاسم المتابع) نفتح نافذة الدخول مرة وحدة تلقائياً، بدون أي إعدادات إضافية */
+  setTimeout(async () => {
+    try{
+      if(!connected() || LS.get('se_kwl_asked', '')) return;
+      await webRefresh(true); if(K.wl) return;
+      LS.set('se_kwl_asked', '1'); toast(t('kLinkStep2'), 9000);
+      const w = await api.kickWebLogin(); if(w && w.ok) await afterWebLogin();
+    }catch(e){}
+  }, 9000);
   $('kSecEye').onclick = () => { const k = $('kClientSecret'); k.type = k.type === 'password' ? 'text' : 'password'; };
   $('kOpenDev').onclick = () => api.kickOpenDev();
   /* v3.4: معالج الربط (linkgate.js) ينادي هذي بعد نجاح الربط لتحديث الشات والإحصائيات */
@@ -1120,11 +1139,10 @@ body{color:${txt}!important}
     return `<div class="dg">` +
       row('Channel', d.slug || '–', !!d.slug) +
       row('Chat room ID', d.room || '–', !!d.room) +
-      row('Pusher WebSocket (legacy)', d.ws ? t('kStOk') : (K.bridgeOk ? 'n/a (Centrifugo via page)' : t('kStNo')), d.ws || !!K.bridgeOk) +
+      row('Chat transport', 'Kick page (Centrifugo) + API poll · legacy Pusher disabled', !!K.bridgeOk || (d.apiOk || 0) > 0) +
       row('Kick page reader', d.bridgeOn ? (d.loading ? t('kStWait') : (d.cf ? 'Cloudflare ✋' : (d.title || t('kStOk')))) : t('kStNo'), d.bridgeOn && !d.cf) +
       row('Chat frames', (d.chat || 0) + (d.hook ? ' (hook ' + d.hook + ')' : ''), (d.chat || 0) > 0) +
-      (d.wsClose ? row('WS close', d.wsClose) : '') +
-      row('Page messages', d.dom || 0, (d.dom || 0) > 0) +
+      row('Page messages', (d.dom || 0) + ((d.dom || 0) === 0 && (d.apiOk || 0) > 0 ? ' (chat quiet, API poll is working)' : ''), (d.dom || 0) > 0 || (d.apiOk || 0) > 0) +
       row('API poll', (d.apiOk || 0) + ' ok · ' + (d.api || 0) + ' msgs', (d.apiOk || 0) > 0) +
       row('Page entries (DOM)', (d.probe && d.probe.entries) != null ? d.probe.entries : '–', d.probe && d.probe.entries > 0) +
       (Array.isArray(d.pageWs) && d.pageWs.length ? d.pageWs.map(u => row('Page WS', String(u).replace(/^wss:\/\//, '').slice(0, 70))).join('') : '') +
@@ -1132,13 +1150,13 @@ body{color:${txt}!important}
       (Array.isArray(d.rx) && d.rx.length ? row('App received', d.rx.slice(-4).join(' · ')) : '') +
       row('App dropped', JSON.stringify(d.drops || {})) +
       (d.wsUrl ? row('Kick WS', d.wsUrl.replace(/^wss:\/\//, '')) : '') +
-      row('Shown in app', d.shown || 0, (d.shown || 0) > 0) +
+      row('Shown in app', d.shown || 0, (d.shown || 0) > 0 || (d.apiOk || 0) > 0) +
       (Array.isArray(d.kw) && d.kw.length ? d.kw.map(x => row('Kick web ' + (x.tag || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 300)).join('') : '') +
-      row('Kick site login (dashboard)', d.webLogin ? t('kStOk') : 'NOT signed in → Settings → Kick → Sign in', !!d.webLogin) +
+      row('Kick site login (follower names)', d.webLogin ? t('kStOk') : 'NOT signed in → a sign-in window opens once automatically (or Settings → Kick)', !!d.webLogin) +
       (d.followWatch ? row('Follower watcher', d.followWatch.on ? ((d.followWatch.base ? 'ready' : 'reading…') + ' · rows ' + (d.followWatch.rows || 0) + (d.followWatch.last ? ' · last: ' + d.followWatch.last : '')) : t('kStNo'), !!d.followWatch.on && !!d.followWatch.base && !!d.webLogin) + (d.followWatch.tx ? row('Activity page text', d.followWatch.tx) : '') : '') +
       row('Dash windows', (d.dashWins || []).join(', ') || '–', (d.dashWins || []).length > 0) +
       (window.KX && KX.counts ? row('Panels data', 'activity ' + KX.counts().act + ' · mod ' + KX.counts().mod) : '') +
-      (Array.isArray(d.dash) && d.dash.length ? d.dash.map(x => row('Dash ' + (x.page || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 400)).join('') : '') +
+      (Array.isArray(d.dash) && d.dash.length ? d.dash.map(x => row('Dash ' + (x.page || ''), x.status + ' ' + (x.note || '') + (x.n > 1 ? ' ×' + x.n : ''), x.status >= 200 && x.status < 400)).join('') : '') +
       `</div><div class="note">${esc(t('kDiagHelp'))}</div>`;
   }
   async function openDiag(){

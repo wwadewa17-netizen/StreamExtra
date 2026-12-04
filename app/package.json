@@ -5,10 +5,17 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.3",
+  "version": "6.4",
   "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
+      "الإصدار 6.4",
+      "إصلاح التشخيص: حُذف اتصال Pusher القديم الميت (خطأ 4001 / App key not in this cluster) والشات يعمل عبر صفحة Kick + سحب الرسائل، وصار الشات يعرض آخر رسائل آخر 30 دقيقة عند التشغيل فلا يبقى فارغاً",
+      "إصلاح التشخيص: لا تتكرر أسطر Dash follow/live/activity عشرات المرات (تُدمج ×N)، ولا يعيد البرنامج محاولة لوحة Kick كل ثانية بدون جلسة موقع",
+      "اسم المتابع في التنبيه: إذا الحساب مربوط وما في جلسة موقع Kick تفتح نافذة الدخول تلقائياً مرة وحدة (من غير أي إعداد إضافي)، وبعدها يظهر اسم حساب كل متابع في التنبيه",
+      "قارئ صفحة النشاط في لوحة Kick صار يعيد فتح نفسه تلقائياً لو انغلق (كان يبقى مغلقاً حتى إعادة التشغيل فلا يظهر اسم المتابع)",
+      "صلاحيات الربط صارت كاملة (مع الرجوع التلقائي لصلاحيات أقل لو رفضت Kick بعضها)",
+      "الإصدار 6.3 (السابق):",
       "الإصدار 6.3",
       "حُذف شريط وأزرار تسجيل الدخول الإضافية من بنل التنبيهات وصفحة النشاط: صار تسجيل الدخول من مكان واحد فقط، من الإعدادات",
       "زر الربط في الإعدادات صار يكمل كل شي بخطوة وحدة: بعد ربط Kick (OAuth) تفتح نافذة تسجيل دخول موقع Kick مرة وحدة تلقائياً ليتمكن البرنامج من قراءة لوحة التحكم وأخذ اسم المتابع (ربط المطوّر وحده لا يعطي صلاحية لوحة التحكم). تغلق النافذة لتخطّيها",
@@ -156,6 +163,13 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 6.4",
+      "Diagnostics fixes: the dead legacy Pusher connection (error 4001 / App key not in this cluster) was removed; chat runs through the Kick page + message polling and shows the last 30 minutes of messages on start so it is no longer empty",
+      "Diagnostics fixes: Dash follow/live/activity lines no longer repeat dozens of times (merged as xN) and the app no longer retries the Kick dashboard every second without a website session",
+      "Follower name in the alert: if the account is linked but there is no Kick website session, the sign-in window opens once automatically (no extra setup); after that every follower's account name shows in the alert",
+      "The Kick dashboard Activity reader now reopens itself automatically if it closes (it used to stay closed until restart, so no follower name was read)",
+      "Linking now requests full permissions (automatic fallback to fewer if Kick rejects some)",
+      "Version 6.3 (previous):",
       "Version 6.3",
       "Removed the extra sign-in bar and buttons from the Alerts panel and the Activity page: signing in now happens in one place only, Settings",
       "The Settings link button now finishes everything in one go: after linking Kick (OAuth) the Kick website sign-in window opens once automatically so the app can read the dashboard and take the follower name (the developer link alone gives no dashboard access). Close the window to skip it",

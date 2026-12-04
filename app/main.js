@@ -1061,7 +1061,9 @@ const KICK_ID = 'https://id.kick.com';
 const KICK_API = 'https://api.kick.com/public/v1';
 const KICK_SCOPES_BASE = 'user:read channel:read chat:write';
 const KICK_SCOPES_WRITE = KICK_SCOPES_BASE + ' channel:write';
-const KICK_SCOPES_FULL = KICK_SCOPES_WRITE + ' moderation:ban moderation:chat_message:manage';
+const KICK_SCOPES_MOD = KICK_SCOPES_WRITE + ' moderation:ban moderation:chat_message:manage';
+/* v6.4: صلاحيات كاملة (مثل Streamlabs): الأحداث الرسمية (events:subscribe) لأسماء المتابعين والاشتراكات + المكافآت + الكيكس */
+const KICK_SCOPES_FULL = KICK_SCOPES_MOD + ' events:subscribe channel:rewards:read kicks:read';
 const KICK_DEFAULT_REDIRECT = 'http://localhost:8787/callback';
 const KICK_DEFAULT_CLIENT_ID = '01M8RG15V6WZBT6MMD0HJTYHN0'; /* Client ID مدمج (نفس kick-app.json) */
 
@@ -1274,13 +1276,15 @@ async function kickConnect() {
     let j, used = KICK_SCOPES_FULL;
     try { j = await kickAuthFlow(redirect, KICK_SCOPES_FULL); }
     catch (e) {
-      // لو كيك رفضت صلاحيات الإشراف لسبب ما، نرجع تدريجياً: (بدون إشراف) ثم (الأساسية فقط)
+      // لو كيك رفضت بعض الصلاحيات لسبب ما، نرجع تدريجياً: (الكاملة) ← (إشراف بدون أحداث) ← (كتابة) ← (الأساسية فقط)
       if (/scope/i.test(String(e && e.message))) {
-        try { used = KICK_SCOPES_WRITE; j = await kickAuthFlow(redirect, KICK_SCOPES_WRITE); }
-        catch (e2) {
-          if (/scope/i.test(String(e2 && e2.message))) { used = KICK_SCOPES_BASE; j = await kickAuthFlow(redirect, KICK_SCOPES_BASE); }
-          else throw e2;
+        const chain = [KICK_SCOPES_MOD, KICK_SCOPES_WRITE, KICK_SCOPES_BASE];
+        let lastErr = e, got = false;
+        for (const sc of chain) {
+          try { used = sc; j = await kickAuthFlow(redirect, sc); got = true; break; }
+          catch (e2) { lastErr = e2; if (!/scope/i.test(String(e2 && e2.message))) throw e2; }
         }
+        if (!got) throw lastErr;
       }
       else throw e;
     }
@@ -2120,9 +2124,17 @@ async function bridgePoll(w) {
     for (const m of list) {
       const id = String(m.id); if (P.seen.has(id)) continue;
       P.seen.add(id); if (P.seen.size > 1500) P.seen.delete(P.seen.values().next().value);
-      if (!P.base) continue;                                 // أول دفعة = تاريخ قديم، لا نعرضها
+      if (!P.base) continue;                                 // أول دفعة: تُعرض أدناه كسجل حديث فقط
       bridge.api = (bridge.api || 0) + 1;
       send('kick:frame', JSON.stringify({ event: 'App\\Events\\ChatMessageEvent', channel: 'poll', data: JSON.stringify(m) }));
+    }
+    if (!P.base) {
+      /* v6.4: أول دفعة = آخر رسائل الشات (آخر 30 دقيقة، حتى 25 رسالة) نعرضها كسجل في لوحة الشات فقط (لا تذهب للبث ولا تُحفظ)، ليظهر الشات شغّالاً حتى لو ما أحد كتب الآن */
+      const cut = Date.now() - 30 * 60 * 1000;
+      list.filter((x) => { const t = Date.parse(x.created_at || ''); return !isNaN(t) && t >= cut; }).slice(-25).forEach((x) => {
+        send('kick:frame', JSON.stringify({ event: 'App\\Events\\ChatMessageEvent', channel: 'poll', data: JSON.stringify(Object.assign({ __restore: 1 }, x)) }));
+      });
+      try { send('kick:bstate', { s: 'ok' }); } catch (e) {}
     }
     P.base = true;
   } catch (e) { P.fails++; } finally { P.busy = false; }
@@ -2361,7 +2373,12 @@ function domScanStart(D) {
   };
   beat(); D.scanT = setInterval(beat, 2000);   // نبض كل ثانيتين: يعيد التثبيت لو تغيّرت الصفحة ويحدّث التشخيص
 }
-function dlog(page, status, note) { dash.log.push({ t: Date.now(), page, status, note: String(note || '').slice(0, 140) }); if (dash.log.length > 40) dash.log.shift(); }
+function dlog(page, status, note) {
+  note = String(note || '').slice(0, 140);
+  const p = dash.log[dash.log.length - 1];   // v6.4: نفس السطر المكرر يُدمج (×N) بدل ما يملأ التشخيص
+  if (p && p.page === page && p.status === status && p.note === note) { p.n = (p.n || 1) + 1; p.t = Date.now(); return; }
+  dash.log.push({ t: Date.now(), page, status, note, n: 1 }); if (dash.log.length > 40) dash.log.shift();
+}
 function dashClose(page) {
   const D = dash.wins[page]; if (!D) return;
   delete dash.wins[page]; clearTimeout(D.idleT); try { clearInterval(D.scanT); } catch (e) {}
@@ -2369,6 +2386,17 @@ function dashClose(page) {
   try { if (D.w && !D.w.isDestroyed()) D.w.destroy(); } catch (e) {}
 }
 function dashCloseAll() { Object.keys(dash.wins).forEach(dashClose); }
+/* v6.4: حارس قارئ النشاط — لو نافذة صفحة النشاط انغلقت أو انفصل الـ debugger (مثلاً بعد صفحة دخول) تُعاد تلقائياً طالما في جلسة موقع Kick.
+   قبل هذا كانت تبقى مغلقة حتى إعادة تشغيل البرنامج (Dash windows فاضية) فلا يُقرأ اسم أي متابع. */
+setInterval(async () => {
+  try {
+    if (quitting || !dash.slug) return;
+    const cur = dash.wins.activity;
+    if (cur && cur.w && !cur.w.isDestroyed()) return;
+    if (!(await webToken())) return;
+    dashOpen(dash.slug, 'activity');
+  } catch (e) {}
+}, 15000);
 /* v6.2: بعد تسجيل دخول Kick نعيد فتح نوافذ اللوحة فوراً لتقرأ بالجلسة الجديدة */
 function dashRestart() {
   try { const sl = dash.slug, tb = dash.tab; if (!sl) return; dashCloseAll(); dash.domSeen = {}; dashOpen(sl, 'activity'); if (tb && tb !== 'activity' && DASH_PAGES[tb]) dashOpen(sl, tb); } catch (e) {}

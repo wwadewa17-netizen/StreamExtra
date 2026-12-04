@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.4
+----
+- Version 6.4. Diagnostics fixed: removed dead legacy Pusher (4001), chat shows the last 30 minutes of history on start, no repeated Dash/webLogin spam. If the account is linked but the Kick website session is missing, the sign-in window opens once automatically so the follower's ACCOUNT NAME shows in the alert (no extra setup). Linking requests full permissions with automatic fallback. Version bumped to 6.4.
+
 v6.3
 ----
 - Version 6.3. Removed the extra sign-in bar/buttons (Alerts panel, Activity page); sign-in lives only in Settings. The Settings Kick link button now chains the Kick website sign-in once (needed to read the dashboard Activity page for the follower NAME; OAuth alone cannot open it). Close that window to skip. The dashboard watcher restarts right after sign-in. Version bumped to 6.3.
