@@ -231,7 +231,7 @@
     save(); paintAct();
     if (it.type === 'follow') {
       if (it.user || it.demo) alertFollow(it);
-      else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 8000); }   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
+      else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, ((X.ctx && X.ctx.wl && X.ctx.wl()) ? 15000 : 3000)); }   /* v6.5: مع جلسة موقع Kick ننتظر الاسم حتى 15 ث؛ بدونها الاسم مستحيل فلا ننتظر */   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
     }
     if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }

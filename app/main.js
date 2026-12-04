@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, session, desktopCapturer, net, globalShortcut, shell, dialog, screen, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, session, desktopCapturer, net, globalShortcut, shell, dialog, screen, powerSaveBlocker, safeStorage } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -1975,6 +1975,7 @@ ipcMain.handle('kick:webLogout', async () => {
     }
     try { await ses.clearStorageData({ storages: ['localstorage', 'indexdb', 'serviceworkers', 'cachestorage'] }); } catch (e) {}
     webMe = null; webMeAt = 0; kwClose();
+    try { fs.unlinkSync(KSESS_FILE()); } catch (e) {}   // v6.5: تسجيل الخروج يحذف النسخة الاحتياطية أيضاً
     return { ok: true };
   } catch (e) { return { ok: false, code: 'fail', error: e.message }; }
 });
@@ -2568,7 +2569,7 @@ function attachPopupRules(wc) {
 }
 /* v1.3.0: كوكيز الدخول في Kick بدون تاريخ انتهاء (كوكي جلسة) كانت تنمسح كل ما تسكّر البرنامج، فكل مرة تحتاج تسجيل دخول من جديد.
    نعيد حفظها بتاريخ انتهاء (60 يوم) أول ما تظهر، ونجدّدها دورياً، فيبقى دخولك محفوظ. */
-const KEEP_DAYS = 60;
+const KEEP_DAYS = 180;   // v6.5: الدخول يبقى محفوظاً 180 يوم ويُجدَّد تلقائياً
 async function persistKickCookies() {
   try {
     const ses = session.fromPartition(KICK_PART);
@@ -2582,7 +2583,36 @@ async function persistKickCookies() {
       } catch (e) {}
     }
     await ses.cookies.flushStore();
+    await backupKickSession();
   } catch (e) {}
+}
+/* v6.5: نسخة احتياطية مشفّرة (Windows DPAPI عبر safeStorage) لكوكيز دخول Kick، تُستعاد تلقائياً عند التشغيل لو ضاعت من الجلسة.
+   هذا يضمن أنك تسجّل الدخول مرة وحدة فقط ولا تحتاج تكرر. */
+const KSESS_FILE = () => path.join(app.getPath('userData'), 'kick-session.bin');
+async function backupKickSession() {
+  try {
+    if (!safeStorage || !safeStorage.isEncryptionAvailable()) return;
+    const ses = session.fromPartition(KICK_PART);
+    const list = (await ses.cookies.get({})).filter((c) => /(^|\.)kick\.com$/i.test(String(c.domain || '').replace(/^\./, '')) && !/^(__cf|cf_)/i.test(c.name));
+    if (!list.some((c) => c.name === 'session_token' && c.value)) return;   // لا نكتب نسخة فاضية فوق نسخة سليمة
+    const data = list.map((c) => ({ name: c.name, value: c.value, domain: c.domain, path: c.path || '/', httpOnly: !!c.httpOnly, sameSite: c.sameSite || 'unspecified' }));
+    fs.writeFileSync(KSESS_FILE(), safeStorage.encryptString(JSON.stringify({ v: 1, at: Date.now(), cookies: data })));
+  } catch (e) {}
+}
+async function restoreKickSession() {
+  try {
+    if (!safeStorage || !safeStorage.isEncryptionAvailable() || !fs.existsSync(KSESS_FILE())) return false;
+    if (await webToken()) return false;                       // الجلسة موجودة أصلاً
+    const j = JSON.parse(safeStorage.decryptString(fs.readFileSync(KSESS_FILE())));
+    if (!j || !Array.isArray(j.cookies) || !j.cookies.some((c) => c.name === 'session_token')) return false;
+    const ses = session.fromPartition(KICK_PART);
+    for (const c of j.cookies) {
+      const host = String(c.domain || 'kick.com').replace(/^\./, '');
+      try { await ses.cookies.set({ url: 'https://' + host + (c.path || '/'), name: c.name, value: c.value, domain: c.domain, path: c.path || '/', secure: true, httpOnly: !!c.httpOnly, sameSite: c.sameSite || 'unspecified', expirationDate: Math.floor(Date.now() / 1000) + KEEP_DAYS * 86400 }); } catch (e) {}
+    }
+    await ses.cookies.flushStore();
+    return !!(await webToken());
+  } catch (e) { return false; }
 }
 function setupKickSession() {
   const ses = session.fromPartition(KICK_PART);
@@ -2763,7 +2793,7 @@ const gotSingleLock = app.requestSingleInstanceLock();
 if (!gotSingleLock) { app.exit(0); }
 else app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!gotSingleLock) return;
   cleanupOldRecs();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'));
@@ -2775,6 +2805,7 @@ app.whenReady().then(() => {
     }).catch(() => cb({}));
   });
   setupKickSession();
+  try { await restoreKickSession(); } catch (e) {}   // v6.5: استعادة جلسة موقع Kick تلقائياً قبل فتح النافذة
   createWindow();
 });
 app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} });

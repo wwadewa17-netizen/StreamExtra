@@ -5,11 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.4",
+  "version": "6.5",
   "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
-      "الإصدار 6.4",
+      "الإصدار 6.5",
+      "تسجيل الدخول صار بخطوتين فقط وبشكل مرتب: بطاقة «حساب Kick» في الإعدادات تعرض الخطوة 1 (ربط الحساب) والخطوة 2 (دخول موقع Kick لقراءة اسم المتابع) مع علامة ✓ لكل خطوة، وزر واحد لكل خطوة. تسجّل مرة وحدة وتبقى محفوظ",
+      "الدخول يبقى محفوظاً أطول (180 يوم بدل 60) ويُجدَّد تلقائياً، ونسخة احتياطية مشفّرة للجلسة تُستعاد تلقائياً عند تشغيل البرنامج لو ضاعت الكوكيز",
+      "لا مزيد من نوافذ الدخول المتكررة: لو انتهت الجلسة تظهر رسالة هادئة وزر «تسجيل الدخول» مرة وحدة كل 24 ساعة بدل نافذة كل مرة",
+      "تنبيه المتابعة ينتظر اسم الحساب أطول (حتى 15 ثانية) قبل ما يعرض عبارة «متابع جديد»، ولو ما في جلسة موقع Kick لا ينتظر بلا فائدة",
+      "الإصدار 6.4 (السابق):",
       "إصلاح التشخيص: حُذف اتصال Pusher القديم الميت (خطأ 4001 / App key not in this cluster) والشات يعمل عبر صفحة Kick + سحب الرسائل، وصار الشات يعرض آخر رسائل آخر 30 دقيقة عند التشغيل فلا يبقى فارغاً",
       "إصلاح التشخيص: لا تتكرر أسطر Dash follow/live/activity عشرات المرات (تُدمج ×N)، ولا يعيد البرنامج محاولة لوحة Kick كل ثانية بدون جلسة موقع",
       "اسم المتابع في التنبيه: إذا الحساب مربوط وما في جلسة موقع Kick تفتح نافذة الدخول تلقائياً مرة وحدة (من غير أي إعداد إضافي)، وبعدها يظهر اسم حساب كل متابع في التنبيه",
@@ -163,7 +168,12 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 6.4",
+      "Version 6.5",
+      "Sign-in is now just two clear steps: a \"Kick account\" card in Settings shows Step 1 (link the account) and Step 2 (sign in to the Kick website so the follower name can be read), each with a ✓ and its own single button. Sign in once and it stays saved",
+      "The sign-in is kept longer (180 days instead of 60) and renewed automatically, and an encrypted backup of the session is restored automatically on launch if the cookies are lost",
+      "No more repeated sign-in windows: if the session expires you get a quiet message and a single \"Sign in\" button, at most once every 24 hours, instead of a window every time",
+      "The follow alert waits longer for the account name (up to 15 seconds) before showing the generic \"New follower\" text, and does not wait pointlessly when there is no Kick website session",
+      "Version 6.4 (previous):",
       "Diagnostics fixes: the dead legacy Pusher connection (error 4001 / App key not in this cluster) was removed; chat runs through the Kick page + message polling and shows the last 30 minutes of messages on start so it is no longer empty",
       "Diagnostics fixes: Dash follow/live/activity lines no longer repeat dozens of times (merged as xN) and the app no longer retries the Kick dashboard every second without a website session",
       "Follower name in the alert: if the account is linked but there is no Kick website session, the sign-in window opens once automatically (no extra setup); after that every follower's account name shows in the alert",

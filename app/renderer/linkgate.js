@@ -140,20 +140,35 @@
     const name = S.user && (S.user.name || S.user.slug) || '';
     const c = document.getElementById('kkLinkCard'); if (!c) return;
     if (c.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-    const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en()].join('|');
+    const wl = !!(window.KWeb && KWeb.ok());
+    const key = [S.linked, name, hasKey(), S.waiting, S.url, S.err, en(), wl, S.webBusy].join('|');
     if (key === lastCard) return; lastCard = key;
     if (!S.linked) {
-      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('link', 18)}</span><div class="kk-ht"><b>${L('ربط حساب Kick', 'Link Kick account')}</b><small>${L('اضغط الزر، سجّل الدخول في Kick ووافق، وبعدها يتحكم البرنامج بحسابك ويبقى محفوظاً', 'Press the button, sign in to Kick and approve; the app then controls your account and stays linked')}</small></div><span class="kk-pill">${L('غير مربوط', 'Not linked')}</span></div>
+      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('link', 18)}</span><div class="kk-ht"><b>${L('ربط حساب Kick', 'Link Kick account')}</b><small>${L('خطوتان فقط، مرة وحدة وتبقى محفوظة: 1) ربط الحساب (هذا الزر) ثم 2) دخول موقع Kick ليظهر اسم المتابع في التنبيه', 'Just two steps, once, and it stays saved: 1) link the account (this button), then 2) sign in to the Kick website so the follower name shows in the alert')}</small></div><span class="kk-pill">${L('غير مربوط', 'Not linked')}</span></div>
         <button class="save kk-login" id="cpkLink" type="button">${ic('login', 18)}<span>${S.waiting ? L('بانتظار موافقتك في المتصفح...', 'Waiting for your approval...') : L('فتح رابط تسجيل الدخول', 'Open sign-in link')}</span></button>
         ${S.url ? `<div class="lk-url"><input type="text" id="cpkUrl" readonly dir="ltr" value="${E(S.url)}"><button class="sbtn" id="cpkCopy" type="button">${ic('copy', 14)}<span>${L('نسخ الرابط', 'Copy link')}</span></button></div>` : ''}
         ${S.err ? `<div class="lk-err">${E(S.err)}</div>` : ''}`;
       document.getElementById('cpkLink').onclick = async () => { S.err = ''; lastCard = ''; start(); };
       const cp = document.getElementById('cpkCopy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(S.url); toast(L('✔ تم نسخ الرابط', '✔ Link copied')); } catch (e) { const i = document.getElementById('cpkUrl'); i.select(); document.execCommand('copy'); } };
     } else {
-      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('check', 18)}</span><div class="kk-ht"><b dir="ltr">${E(name) || L('مربوط', 'Linked')}</b><small>${L('الحساب مربوط ومحفوظ — يبقى بعد إعادة التشغيل', 'Account linked and saved — stays after restart')} · ${hasKey() ? L('مفتاح البث جاهز', 'stream key ready') : L('مفتاح البث غير مضاف', 'stream key missing')}</small></div><span class="kk-pill ok">${L('مربوط', 'Linked')}</span></div>
+      const wn = (window.KWeb && KWeb.name()) || '';
+      c.innerHTML = `<div class="kk-h"><span class="kk-ic">${ic('check', 18)}</span><div class="kk-ht"><b dir="ltr">${E(name) || L('مربوط', 'Linked')}</b><small>${L('الحساب مربوط ومحفوظ — يبقى بعد إعادة التشغيل', 'Account linked and saved — stays after restart')} · ${hasKey() ? L('مفتاح البث جاهز', 'stream key ready') : L('مفتاح البث غير مضاف', 'stream key missing')}</small></div><span class="kk-pill ${wl ? 'ok' : ''}">${wl ? L('2 من 2 ✓', '2 of 2 ✓') : L('1 من 2', '1 of 2')}</span></div>
+        <div class="kk-steps">
+          <section class="lk-step done"><div class="lk-sh"><span class="lk-n">${ic('check', 14)}</span><div><b>${L('الخطوة 1 · ربط الحساب', 'Step 1 · Link account')}</b><small>${L('تم — مرة وحدة وتبقى محفوظة', 'Done — once, and it stays saved')}</small></div></div></section>
+          <section class="lk-step ${wl ? 'done' : 'now'}"><div class="lk-sh"><span class="lk-n">${wl ? ic('check', 14) : '2'}</span><div><b>${L('الخطوة 2 · دخول موقع Kick', 'Step 2 · Sign in to the Kick website')}</b><small>${wl ? L('تم — يظهر اسم كل متابع في التنبيه', 'Done — every follower name shows in the alert') + (wn ? ' · <span dir="ltr">' + E(wn) + '</span>' : '') : L('مرة وحدة، ليظهر اسم المتابع بدل «متابع جديد». تبقى محفوظة ولا تحتاج تكرارها.', 'Once, so the follower name shows instead of “New follower”. It stays saved; no need to repeat.')}</small></div></div>
+            ${wl ? '' : `<button class="save kk-login" id="cpkWeb" type="button" ${S.webBusy ? 'disabled' : ''}>${ic('login', 18)}<span>${S.webBusy ? L('بانتظار تسجيل الدخول...', 'Waiting for sign-in...') : L('تسجيل الدخول لموقع Kick', 'Sign in to Kick')}</span></button>`}
+          </section>
+        </div>
         <div class="cpk-row"><button class="sbtn" id="cpkManage" type="button">${ic('key', 15)}<span>${L('رابط ومفتاح البث', 'Stream URL & key')}</span></button><button class="sbtn" id="cpkSwitch" type="button">${ic('refresh', 15)}<span>${L('تغيير الحساب', 'Switch account')}</span></button></div>`;
       document.getElementById('cpkManage').onclick = open;
       document.getElementById('cpkSwitch').onclick = async () => { S.linked = false; lastCard = ''; start(); };
+      const wb = document.getElementById('cpkWeb');
+      if (wb) wb.onclick = async () => {
+        if (S.webBusy || !window.KWeb) return;
+        S.webBusy = true; lastCard = ''; paintCard();
+        try { await KWeb.login(); } catch (e) {}
+        S.webBusy = false; lastCard = ''; paintCard();
+      };
     }
   }
   setTimeout(paintCard, 300); setInterval(paintCard, 2000);

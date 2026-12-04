@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.5
+----
+- Version 6.5. Sign-in is now two clear steps in Settings -> Kick account (1: link account, 2: sign in to the Kick website for the follower NAME), each with a check mark. Session kept 180 days and renewed, with an encrypted backup restored on launch. At most one sign-in prompt per 24 hours. The follow alert waits up to 15 s for the account name. Version bumped to 6.5.
+
 v6.4
 ----
 - Version 6.4. Diagnostics fixed: removed dead legacy Pusher (4001), chat shows the last 30 minutes of history on start, no repeated Dash/webLogin spam. If the account is linked but the Kick website session is missing, the sign-in window opens once automatically so the follower's ACCOUNT NAME shows in the alert (no extra setup). Linking requests full permissions with automatic fallback. Version bumped to 6.4.

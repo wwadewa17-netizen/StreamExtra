@@ -1042,12 +1042,14 @@ body{color:${txt}!important}
     return map[code] ? t(map[code]) : String(code || '');
   }
   ['kClientId', 'kClientSecret'].forEach(id => $(id).addEventListener('input', () => { try{ setConn(); }catch(e){} }));
-  /* v6.4: لو الحساب مربوط وما في جلسة موقع Kick (لازمة لاسم المتابع) نفتح نافذة الدخول مرة وحدة تلقائياً، بدون أي إعدادات إضافية */
+  /* v6.5: لو الحساب مربوط وما في جلسة موقع Kick (لازمة لاسم المتابع) نفتح نافذة الدخول، لكن بحد أقصى مرة كل 24 ساعة (بدل مرة وحدة للأبد، وبدل نافذة كل مرة) */
   setTimeout(async () => {
     try{
-      if(!connected() || LS.get('se_kwl_asked', '')) return;
+      if(!connected()) return;
       await webRefresh(true); if(K.wl) return;
-      LS.set('se_kwl_asked', '1'); toast(t('kLinkStep2'), 9000);
+      const last = parseInt(LS.get('se_kwl_ask_at', '0'), 10) || 0;
+      if(Date.now() - last < 86400000) return;
+      LS.set('se_kwl_ask_at', String(Date.now())); toast(t('kLinkStep2'), 9000);
       const w = await api.kickWebLogin(); if(w && w.ok) await afterWebLogin();
     }catch(e){}
   }, 9000);
@@ -1116,6 +1118,22 @@ body{color:${txt}!important}
       if(r && r.ok) await afterWebLogin();
       else if(r && r.code !== 'busy'){ toast(t('kWebFail'), 6000); try{ $('kTokBox').open = true; }catch(e){} }
     } finally { K.busy = false; $('kLoginKick').disabled = false; try{ setConn(); }catch(e){} }
+  };
+  /* v6.5: بطاقة الخطوتين في الإعدادات (linkgate.js) تستخدم هذي الدوال */
+  window.KWeb = {
+    ok: () => !!K.wl,
+    name: () => { try{ return meName() || ''; }catch(e){ return ''; } },
+    login: async () => {
+      if(K.busy) return { ok: false, code: 'busy' };
+      K.busy = true;
+      try{
+        toast(t('kWebOpening'), 6000);
+        const r = await api.kickWebLogin();
+        if(r && r.ok) await afterWebLogin();
+        else if(r && r.code !== 'busy') toast(t('kWebFail'), 6000);
+        return r || { ok: false };
+      } finally { K.busy = false; try{ setConn(); }catch(e){} }
+    }
   };
   $('kTokBtn').onclick = async () => {
     const v = $('kTokIn').value.trim(); if(!v) return;
