@@ -2624,3 +2624,8 @@ html[data-theme=light] #apAlert{box-shadow:0 18px 44px rgba(24,24,27,.28),0 0 20
 #kkLinkCard .kk-steps .lk-ok .sbtn{margin-inline-start:auto}
 #kkLinkCard .kk-steps .kk-g{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;width:100%}
 #kkLinkCard .kk-steps .lk-err{color:var(--err,#ff6b6b);font-size:12px}
+/* v6.9: بطاقة أداء البرنامج */
+#pfRows{display:flex;flex-direction:column;gap:6px;margin:10px 0 8px}
+#pfRows:empty{display:none}
+#pfNote{display:block;margin:6px 0 2px;line-height:1.7}
+#pfBtn[disabled]{opacity:.6}

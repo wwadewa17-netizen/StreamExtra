@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('api', {
   onStatus: (cb) => ipcRenderer.on('stream:status', (_e, p) => cb(p)),
   listCapture: (type) => ipcRenderer.invoke('capture:list', type),
   fetchMedia: (req) => ipcRenderer.invoke('media:fetch', req),
+  perfGet: () => ipcRenderer.invoke('perf:get'),
   siteOpen: (req) => ipcRenderer.invoke('site:open', req),
   siteClean: (urls) => ipcRenderer.send('site:clean', urls),
   siteMute: (req) => ipcRenderer.invoke('site:mute', req),

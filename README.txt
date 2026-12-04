@@ -49,6 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.9
+- Version 6.9. Settings -> General: new "App performance on your PC" card with a "Measure performance now" button (CPU + RAM of the app, UI / GPU / ffmpeg breakdown while live, whole-PC load, verdict Light / Medium / Heavy). Add image / video / audio from a link: page links (Discord, Telegram, Tenor, Imgur...) are resolved to the real file (og:image / og:video), file type is sniffed from content, drag or paste a link; YouTube / other sites use yt-dlp (auto-downloaded to %AppData%\StreamExtra if missing, auto-updated on failure, merged 720p video with audio); image from a YouTube link = thumbnail; "Add sound" on an item now accepts a link too and the audio picker accepts mp4 files.
+
 v6.8
 ----
 - Version 6.8. Alerts system removed completely (button, panel, on-stream follow alert, alerts.js). Settings -> Kick account is now two systems only: 1) Official link (OAuth), 2) Stream code (URL + key); the third link (Kick website sign-in) was removed. Lag reduced: hidden Kick dashboard windows stopped, duplicate chat page reader stopped, no scene drawing on the Home screen when not live, backup 4 ms draw timer only while live, fewer idle polls. Activity/Moderator data that came from the Kick website (follower names, moderation log) is no longer read.

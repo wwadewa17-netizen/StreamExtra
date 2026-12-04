@@ -107,9 +107,9 @@ const I18N = {
     siteNote:'يفتح الموقع في نافذة خاصة وصوتها يصل للبث. سجّل الدخول وشغّل المحتوى من تلك النافذة.',
     siteUrl:'رابط الموقع', siteHint:'مثال: https://www.youtube.com أو أي موقع فيه صوت', openSite:'فتح النافذة / إعادة الاتصال', siteClosed:'تم إغلاق نافذة الموقع',
     addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من الجهاز', fromLink:'من رابط', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
-    linkPh:'https://...', hintAudio:'الصق رابط يوتيوب أو رابط مباشر لملف صوت (mp3, m4a, wav ...)', hintVideo:'الصق رابط يوتيوب أو رابط مباشر لملف فيديو (mp4, webm ...)', hintImage:'الصق رابط مباشر للصورة (png, jpg, gif, webp ...)',
+    linkPh:'https://...', hintAudio:'الصق رابط يوتيوب (يؤخذ صوته) أو رابط مباشر لملف صوت (mp3, m4a, wav ...) أو رابط فيديو', hintVideo:'الصق رابط يوتيوب أو رابط مباشر لفيديو (mp4, webm ...) أو رابط صفحة (تويتر، تيك توك...)', hintImage:'الصق رابط الصورة (ديسكورد، تيليجرام، Tenor، Imgur، png, jpg, gif, webp ...) أو رابط صفحتها',
     downloading:'جاري التحميل...', loading:'جاري التحميل...',
-    eBadUrl:'الرابط غير صالح', eNoYt:'ملف yt-dlp.exe غير موجود، لازم لتشغيل روابط يوتيوب. أعد تشغيل Build_StreamExtra.cmd', eHttp:'تعذر فتح الرابط (خطأ ', eType:'الرابط مش من النوع المطلوب', eBig:'الملف كبير جداً (الحد 400MB)', eFail:'فشل التحميل: ', eEmptyUrl:'اكتب الرابط أولاً',
+    eBadUrl:'الرابط غير صالح', eNoYt:'تعذر تجهيز yt-dlp لروابط يوتيوب. تأكد من الإنترنت (يُحمَّل تلقائياً من GitHub) وجرّب مرة ثانية', ePage:'ما لقيت صورة أو فيديو أو صوت في هذا الرابط. افتح الملف نفسه واختر «نسخ عنوان الصورة/الفيديو» ثم الصقه', eHttp:'تعذر فتح الرابط (خطأ ', eType:'الرابط مش من النوع المطلوب', eBig:'الملف كبير جداً (الحد 400MB)', eFail:'فشل التحميل: ', eEmptyUrl:'اكتب الرابط أولاً',
     pickScreen:'اختر الشاشة', pickWindow:'اختر النافذة', noSources:'ما في مصادر متاحة', changeSource:'تغيير المصدر', camTitle:'إضافة كاميرا', camChecking:'جاري التحقق من الكاميرا...', camFound:'تم العثور على {n} كاميرا', camPick:'اختر الكاميرا:', camOk:'موافق',
     camNone:'ما فيه كاميرا متصلة بالكمبيوتر', camNoneHelp:'وصّل الكاميرا (USB) أو فعّلها، وتأكد أنها تظهر في إعدادات ويندوز، ثم اضغط "إعادة التحقق".',
     camDenied:'ويندوز يمنع البرنامج من استخدام الكاميرا. افتح: الإعدادات ← الخصوصية والأمان ← الكاميرا، وفعّل الوصول لتطبيقات سطح المكتب.',
@@ -191,9 +191,9 @@ const I18N = {
     siteNote:'Opens the site in its own window and sends that window\'s sound to the stream. Sign in and play from that window.',
     siteUrl:'Site link', siteHint:'Example: https://www.youtube.com or any site with sound', openSite:'Open window / reconnect', siteClosed:'The site window was closed',
     addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device', fromLink:'From link', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
-    linkPh:'https://...', hintAudio:'Paste a YouTube link or a direct audio file link (mp3, m4a, wav ...)', hintVideo:'Paste a YouTube link or a direct video file link (mp4, webm ...)', hintImage:'Paste a direct image link (png, jpg, gif, webp ...)',
+    linkPh:'https://...', hintAudio:'Paste a YouTube link (its audio is used), a direct audio file link (mp3, m4a, wav ...) or a video link', hintVideo:'Paste a YouTube link, a direct video file link (mp4, webm ...) or a page link (Twitter, TikTok...)', hintImage:'Paste an image link (Discord, Telegram, Tenor, Imgur, png, jpg, gif, webp ...) or its page link',
     downloading:'Downloading...', loading:'Loading...',
-    eBadUrl:'Invalid link', eNoYt:'yt-dlp.exe is missing (needed for YouTube links). Run Build_StreamExtra.cmd again', eHttp:'Could not open the link (error ', eType:'The link is not the expected type', eBig:'File is too large (400MB max)', eFail:'Download failed: ', eEmptyUrl:'Enter a link first',
+    eBadUrl:'Invalid link', eNoYt:'Could not prepare yt-dlp for YouTube links. Check your internet (it downloads automatically from GitHub) and try again', ePage:'No image, video or audio was found at this link. Open the file itself, use “Copy image/video address” and paste that', eHttp:'Could not open the link (error ', eType:'The link is not the expected type', eBig:'File is too large (400MB max)', eFail:'Download failed: ', eEmptyUrl:'Enter a link first',
     pickScreen:'Choose a screen', pickWindow:'Choose a window', noSources:'No sources available', changeSource:'Change source', camTitle:'Add camera', camChecking:'Checking for a camera...', camFound:'{n} camera(s) found', camPick:'Choose a camera:', camOk:'OK',
     camNone:'No camera is connected to this computer', camNoneHelp:'Plug in the camera (USB) or enable it, make sure it shows in Windows settings, then press "Check again".',
     camDenied:'Windows blocks the app from using the camera. Open: Settings > Privacy & security > Camera and allow desktop apps.',
@@ -1602,21 +1602,17 @@ async function addFromBlob(kind, blob, name){
   }
   return addItem('audio', { assetId:id, name });
 }
-async function addFiles(kind, files){
-  const list = Array.from(files || []).filter(f => (f.type || '').startsWith(ACCEPT[kind]) || !f.type);
+async function addFiles(kind, files, hook){
+  const okType = f => { const ty = f.type || ''; return !ty || ty.startsWith(ACCEPT[kind]) || (kind === 'audio' && ty.startsWith('video/')); };   // v6.9: الصوت يقبل أيضاً ملف فيديو (يُؤخذ صوته)
+  const list = Array.from(files || []).filter(okType);
   if(!list.length) return false;
-  for(const f of list) await addFromBlob(kind, f, f.name);
-  return true;
+  let last = null;
+  for(const f of list){ const it = await addFromBlob(kind, f, f.name); if(it) last = it; if(it && hook) hook(it); }
+  return !!last || list.length > 0;
 }
 /* إضافة صوت مدمج على عنصر (صورة/فيديو/نص...): يُربط به، وزر ▶ في الخلاط يُظهر العنصر ويشغّل الصوت (تسمعه وتتحكم بمستواه) */
 function attachSound(parent){
-  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*';
-  fi.onchange = async () => {
-    const f = fi.files && fi.files[0]; if(!f) return;
-    const a = await addFromBlob('audio', f, f.name); if(!a) return;
-    linkTo(a, parent.id);
-  };
-  fi.click();
+  mediaDialog('audio', { after: a => linkTo(a, parent.id) });   // v6.9: من ملف أو من رابط (يوتيوب / mp3 مباشر)
 }
 /* يتأكد أن المتصفح يقدر يقرأ الملف المحمَّل فعلاً (صوت/فيديو يوتيوب) ويجرّب صيغ MIME بديلة، بدل ما يُضاف عنصر صامت */
 function probeMedia(blob, kind){
@@ -1634,11 +1630,12 @@ async function playableBlob(data, mime, kind){
   return null;
 }
 function fetchError(r){
-  const m = { badUrl:t('eBadUrl'), noYtdlp:t('eNoYt'), type:t('eType'), big:t('eBig') };
+  const m = { badUrl:t('eBadUrl'), noYtdlp:t('eNoYt'), type:t('eType'), big:t('eBig'), page:t('ePage') };
   if(r.code === 'http') return t('eHttp') + r.detail + ')';
   return m[r.code] || (t('eFail') + (r.detail || ''));
 }
-function mediaDialog(kind){
+function mediaDialog(kind, opts){
+  opts = opts || {}; const after = opts.after || null;   // v6.9: after(item) بعد الإضافة (مثلاً ربط الصوت بعنصر)
   const title = { image:'addImage', video:'addVideo', audio:'addAudio' }[kind], hint = { image:'hintImage', video:'hintVideo', audio:'hintAudio' }[kind];
   dlg({ title:t(title), body:`<div class="mtabs"><button class="on" data-mt="dev">${ic('upload')}${t('fromDevice')}</button><button data-mt="lnk">${ic('globe')}${t('fromLink')}</button></div>
     <div id="mtDev"><div class="dropz" id="dropZ">${ic('upload')}<b>${t('chooseFile')}</b><small>${t('dropHere')}</small></div></div>
@@ -1646,12 +1643,12 @@ function mediaDialog(kind){
     actions:[{ label:t('cancel') }, { label:t('add'), kind:'primary', cb:null }],
     onOpen:() => {
       const addBtn = $('dlgA').querySelector('.primary'); addBtn.style.display = 'none';
-      const setTab = n => { document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mt === n)); $('mtDev').style.display = n === 'dev' ? '' : 'none'; $('mtLnk').style.display = n === 'lnk' ? '' : 'none'; addBtn.style.display = n === 'lnk' ? '' : 'none'; if(n === 'lnk') $('lnkIn').focus(); };
+      const setTab = n => { document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mt === n)); $('mtDev').style.display = n === 'dev' ? '' : 'none'; $('mtLnk').style.display = n === 'lnk' ? '' : 'none'; addBtn.style.display = n === 'lnk' ? '' : 'none'; if(n === 'lnk'){ const li = $('lnkIn'); li.focus(); if(!li.value){ try{ navigator.clipboard.readText().then(x => { x = (x || '').trim(); if(/^https?:\/\/\S+$/i.test(x) && !li.value) li.value = x; }).catch(() => {}); }catch(e){} } } };
       document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => setTab(b.dataset.mt));
-      const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = ACCEPT[kind] + '*'; fi.multiple = true; fi.onchange = async () => { if(await addFiles(kind, fi.files)) closeDlg(); }; fi.click(); };
+      const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = kind === 'audio' ? 'audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4' : ACCEPT[kind] + '*'; fi.multiple = !after; fi.onchange = async () => { if(await addFiles(kind, after ? Array.from(fi.files).slice(0, 1) : fi.files, after)) closeDlg(); }; fi.click(); };
       const dz = $('dropZ'); dz.onclick = pick;
       dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
-      dz.ondrop = async e => { e.preventDefault(); dz.classList.remove('over'); if(await addFiles(kind, e.dataTransfer.files)) closeDlg(); };
+      dz.ondrop = async e => { e.preventDefault(); dz.classList.remove('over'); const fl = e.dataTransfer.files; if(fl && fl.length){ if(await addFiles(kind, after ? Array.from(fl).slice(0, 1) : fl, after)) closeDlg(); } else { const tx = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim().split(/\r?\n/)[0]; if(/^https?:\/\//i.test(tx)){ setTab('lnk'); $('lnkIn').value = tx; go(); } } };   // v6.9: تقدر تسحب رابط أيضاً
       const go = async () => {
         const url = $('lnkIn').value.trim(); if(!url){ toast(t('eEmptyUrl')); return; }
         addBtn.disabled = true; addBtn.textContent = t('downloading');
@@ -1659,7 +1656,7 @@ function mediaDialog(kind){
         if(!r.ok){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + fetchError(r), 6000); return; }
         const blob = await playableBlob(r.data, r.mime, kind);
         if(!blob){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + t('eBadMedia'), 8000); return; }
-        await addFromBlob(kind, blob, r.name); closeDlg();
+        const itm = await addFromBlob(kind, blob, r.name); if(itm && after) after(itm); closeDlg();
       };
       addBtn.onclick = e => { e.stopPropagation(); go(); };
       $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };

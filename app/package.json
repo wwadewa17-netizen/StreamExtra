@@ -5,11 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.8",
+  "version": "6.9",
   "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
-      "الإصدار 6.8",
+      "الإصدار 6.9",
+      "إعدادات ← عام ← بطاقة جديدة «أداء البرنامج على جهازك» وزر «قياس الأداء الآن»: يقيس خلال 3 ثوانٍ كم يأخذ البرنامج من المعالج والرام (مع تفصيل الواجهة وكرت الشاشة وترميز ffmpeg أثناء البث) وحمل الجهاز كله، ويعطيك الحكم: خفيف أو متوسط أو ثقيل مع نصيحة لو ثقيل",
+      "إضافة صورة / فيديو / صوت من رابط صارت أقوى: روابط ديسكورد وتيليجرام وTenor وImgur وغيرها (حتى لو رابط صفحة وليس رابط الملف نفسه) تُقرأ تلقائياً، والتعرف على نوع الملف من محتواه، ويمكنك سحب الرابط للنافذة أو لصقه (يُلصق تلقائياً من الحافظة)",
+      "فيديو يوتيوب أو روابط مواقع أخرى (تويتر، تيك توك...) و«صوت» من يوتيوب: جودة فيديو أفضل حتى 720p مع الصوت، وتحميل yt-dlp تلقائياً لو مفقود وتحديثه تلقائياً لو فشل التحميل. صورة من رابط يوتيوب تأخذ الصورة المصغّرة للفيديو",
+      "إضافة صوت للعنصر (صورة/فيديو/نص) صارت من ملف أو من رابط (يوتيوب أو mp3 مباشر)، وملف الصوت يقبل أيضاً ملف فيديو mp4 (يُؤخذ صوته)",
+      "الإصدار 6.8 (السابق):",
       "حذف نظام التنبيهات بالكامل: زر «التنبيهات» وبنل التصميم وتنبيه المتابعة داخل البث وملف alerts.js وكل ما يتعلق به من أنماط وأكواد",
       "بطاقة «حساب Kick» في الإعدادات صارت نظامين فقط: 1 · الربط الرسمي (OAuth)، 2 · كود البث (رابط ومفتاح البث). حُذف الربط الثالث (تسجيل الدخول لموقع Kick) مع بطاقته في الإعدادات ونافذة الدخول التلقائية وأدوات Google / Apple وحقل session_token",
       "تخفيف شديد للتعليق: أُوقفت نوافذ لوحة Kick المخفية (كانت تفتح dashboard.kick.com وتفحص الصفحة كل 100 ملّي ثانية وتراقب المتابعين كل ثانية)، وأُوقف قارئ الشات المكرر (كان البرنامج يفتح صفحة شات Kick مرتين)، ولم يعد المشهد يُرسم 30 مرة بالثانية وأنت في الشاشة الرئيسية بلا بث، ولا يعمل مؤقت الرسم الاحتياطي (4ms) إلا أثناء البث، وتوقفت فحوصات دورية كانت تعمل والإعدادات مغلقة",
@@ -180,7 +185,12 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 6.8",
+      "Version 6.9",
+      "Settings > General > new card \"App performance on your PC\" with a \"Measure performance now\" button: in 3 seconds it measures how much CPU and RAM the app uses (broken down into UI, GPU and the ffmpeg encoder while live) plus the whole PC load, and gives a verdict: light, medium or heavy, with advice when heavy",
+      "Adding an image / video / audio from a link is stronger: Discord, Telegram, Tenor, Imgur and other links (even a page link rather than the file link itself) are read automatically, the file type is detected from its content, and you can drag a link into the window or paste it (auto-pasted from the clipboard)",
+      "YouTube video or other sites (Twitter, TikTok...) and audio from YouTube: better video quality up to 720p with sound, yt-dlp is downloaded automatically if missing and updated automatically if a download fails. An image from a YouTube link takes the video thumbnail",
+      "Adding a sound to an item (image/video/text) now works from a file or a link (YouTube or direct mp3), and the audio file picker also accepts an mp4 video file (its sound is used)",
+      "Version 6.8 (previous):",
       "The alerts system was removed completely: the Alerts button, the design panel, the on-stream follow alert, alerts.js and all of its styles and code",
       "The \"Kick account\" card in Settings now has two systems only: 1 · Official link (OAuth), 2 · Stream code (URL & key). The third link (Kick website sign-in) was removed together with its card in Settings, the automatic sign-in window, the Google / Apple helpers and the session_token field",
       "Big lag reduction: the hidden Kick dashboard windows were stopped (they opened dashboard.kick.com, scanned the page every 100 ms and watched followers every second), the duplicate chat reader was stopped (the app used to open the Kick chat page twice), the scene is no longer drawn 30 times a second while you sit on the Home screen and are not live, the 4 ms backup draw timer only runs while live, and periodic checks that ran while Settings was closed were removed",

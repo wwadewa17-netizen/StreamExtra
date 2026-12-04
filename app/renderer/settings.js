@@ -36,6 +36,12 @@
     lvWant: 'المطلوب', lvOk: 'مطابق لإعداداتك ✓', lvSlow: 'المشفّر لا يلحق — خفّف الدقة أو الإطارات', lvMis: 'الدقة لا تطابق الإعداد', lvUp: 'الدخل أقل من المطلوب — ليس دقة حقيقية', lvUpToast: 'الصورة الواصلة للمشفّر {a} فقط وليست {b}. الخرج مكبّر وليس دقة حقيقية. خفّف الدقة أو الإطارات أو جرّب فحص الجهاز.', lvMeasuring: 'جاري القياس…',
     lvRt: 'أقل من 1× = جهازك لا يلحق بالجودة المختارة',
     sbMeas: 'القياس الفعلي للبث',
+    pfT: 'أداء البرنامج على جهازك', pfS: 'اعرف كم يأخذ البرنامج من المعالج والرام: خفيف أو ثقيل.', pfBtn: 'قياس الأداء الآن', pfBusy: 'جاري القياس… (3 ثوانٍ)',
+    pfHint: 'القياس يستغرق ثوانٍ قليلة. للحصول على أدق نتيجة جرّبه أثناء البث (يشمل ترميز ffmpeg وهو أثقل جزء).',
+    pfCpu: 'المعالج (كل الأنوية)', pfRam: 'الذاكرة (RAM)', pfSys: 'حمل الجهاز كله', pfUi: 'واجهة المشاهد والعناصر', pfGpu: 'كرت الشاشة (GPU)', pfMain: 'النظام الأساسي', pfOther: 'خدمات أخرى', pfEnc: 'ترميز البث (ffmpeg)',
+    pfLight: 'خفيف ✓', pfMid: 'متوسط', pfHeavy: 'ثقيل', pfFail: 'تعذر القياس، جرّب مرة ثانية',
+    pfVLight: 'البرنامج خفيف على جهازك، وجهازك مرتاح.', pfVMid: 'استهلاك متوسط. مقبول، لكن لو تحس بتقطيع خفّف الدقة أو الإطارات.', pfVHeavy: 'البرنامج ثقيل على جهازك الآن: خفّض الدقة (مثلاً 720p) أو الإطارات (30)، وأغلق البرامج غير الضرورية.',
+    pfIdle: 'القياس الآن بدون بث. ابدأ البث وجرّب مرة ثانية لنتيجة أدق.',
     testListenMic: 'تكلّم الآن — تسمع صوتك في سماعاتك (استخدم سماعات رأس لتجنّب الصدى). اضغط «إيقاف التجربة» لقطعه فوراً.',
     testOkMic: '✓ المايك يشتغل وتسمع صوتك الآن. اضغط «إيقاف التجربة» لقطعه.', testAutoStop: 'توقفت تجربة الصوت تلقائياً'
   });
@@ -56,6 +62,12 @@
     lvWant: 'requested', lvOk: 'Matches your settings ✓', lvSlow: 'Encoder is falling behind — lower the resolution or frame rate', lvMis: 'Resolution does not match the setting', lvUp: 'Input is lower than requested — not true resolution', lvUpToast: 'The picture reaching the encoder is only {a}, not {b}. The output is upscaled, not true resolution. Lower the resolution or frame rate, or run the device check.', lvMeasuring: 'Measuring…',
     lvRt: 'Below 1× = your PC cannot keep up with the chosen quality',
     sbMeas: 'Real stream measurements',
+    pfT: 'App performance on your PC', pfS: 'See how much CPU and RAM the app uses: light or heavy.', pfBtn: 'Measure performance now', pfBusy: 'Measuring… (3 seconds)',
+    pfHint: 'The test takes a few seconds. For the most accurate result run it while live (it includes the ffmpeg encoder, the heaviest part).',
+    pfCpu: 'CPU (all cores)', pfRam: 'Memory (RAM)', pfSys: 'Whole PC load', pfUi: 'Studio UI & sources', pfGpu: 'Graphics (GPU)', pfMain: 'Core process', pfOther: 'Other services', pfEnc: 'Stream encoder (ffmpeg)',
+    pfLight: 'Light ✓', pfMid: 'Medium', pfHeavy: 'Heavy', pfFail: 'Measurement failed, try again',
+    pfVLight: 'The app is light on your PC and your PC is comfortable.', pfVMid: 'Medium usage. Fine, but if you see stutter lower the resolution or frame rate.', pfVHeavy: 'The app is heavy on your PC right now: lower the resolution (e.g. 720p) or frame rate (30) and close unneeded programs.',
+    pfIdle: 'Measured while not live. Start streaming and test again for a more accurate result.',
     testListenMic: 'Speak now — you hear your voice in your headphones (use headphones to avoid echo). Press "Stop test" to cut it instantly.',
     testOkMic: '✓ Mic works and you hear yourself. Press "Stop test" to cut it.', testAutoStop: 'Audio test stopped automatically'
   });
@@ -146,6 +158,45 @@
     if (p.state === 'stopped' || p.state === 'error') { renderSb(); }
     renderSb(); paintAuto();
   });
+
+
+  /* ---------- v6.9: قياس أداء البرنامج (خفيف / متوسط / ثقيل) ---------- */
+  (function () {
+    const btn = $('pfBtn'); if (!btn) return;
+    let busy = false;
+    const pct = v => (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + '%';
+    const mb = v => v >= 1024 ? (v / 1024).toFixed(2) + ' GB' : Math.round(v) + ' MB';
+    function level(r) {
+      const memPct = r.totalMemMB ? r.mem / r.totalMemMB * 100 : 0;
+      if (r.cpu >= 35 || r.mem >= 2000 || memPct >= 20 || r.sysCpu >= 90) return 2;
+      if (r.cpu >= 15 || r.mem >= 1000 || memPct >= 10 || r.sysCpu >= 75) return 1;
+      return 0;
+    }
+    function paint(r) {
+      const rows = $('pfRows'), pill = $('pfPill'), note = $('pfNote');
+      const lv = level(r), P = r.parts;
+      const cls = ['ok', 'warn', 'bad'][lv], key = ['pfLight', 'pfMid', 'pfHeavy'][lv];
+      pill.hidden = false; pill.textContent = t(key); pill.className = 'sp-pill ' + cls;
+      const R = [
+        [t('pfCpu'), pct(r.cpu), r.cpu >= 35 ? 'bad' : r.cpu >= 15 ? 'warn' : 'ok'],
+        [t('pfRam'), mb(r.mem), r.mem >= 2000 ? 'bad' : r.mem >= 1000 ? 'warn' : 'ok'],
+        [t('pfSys'), pct(r.sysCpu), r.sysCpu >= 90 ? 'bad' : r.sysCpu >= 75 ? 'warn' : 'ok']
+      ];
+      const sub = (k, name) => P[k] && (P[k].cpu >= 0.1 || P[k].mem >= 1) ? `<div class="sp-r"><span>↳ ${esc(t(name))}</span><b dir="ltr">${esc(pct(P[k].cpu) + ' · ' + mb(P[k].mem))}</b></div>` : '';
+      rows.innerHTML = R.map(([k, v, c]) => `<div class="sp-r ${c}"><span>${esc(k)}</span><b dir="ltr">${esc(v)}</b></div>`).join('')
+        + sub('ui', 'pfUi') + sub('gpu', 'pfGpu') + sub('enc', 'pfEnc') + sub('main', 'pfMain') + sub('other', 'pfOther');
+      note.removeAttribute('data-i');
+      note.textContent = t(['pfVLight', 'pfVMid', 'pfVHeavy'][lv]) + (r.live ? '' : ' ' + t('pfIdle'));
+    }
+    btn.onclick = async () => {
+      if (busy) return; busy = true; btn.disabled = true;
+      const lab = btn.querySelector('span'); const old = lab.textContent; lab.removeAttribute('data-i'); lab.textContent = t('pfBusy');
+      let r = null; try { r = await api.perfGet(); } catch (e) {}
+      busy = false; btn.disabled = false; lab.textContent = t('pfBtn'); lab.setAttribute('data-i', 'pfBtn');
+      if (!r || !r.ok) { try { toast('❌ ' + t('pfFail')); } catch (e) {} return; }
+      paint(r);
+    };
+  })();
 
   /* ---------- ربط اللغة ---------- */
   const _apply = applyI18n;
