@@ -23,7 +23,7 @@ try {
   app.commandLine.appendSwitch('disable-background-timer-throttling');
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
-  app.commandLine.appendSwitch('js-flags', '--expose-gc');   // v7.1: لتحرير الذاكرة الخامل من الواجهة وصفحة الشات
+  app.commandLine.appendSwitch('js-flags', '--expose-gc --max-old-space-size=256 --max-semi-space-size=8');   // v7.1: لتحرير الذاكرة الخامل من الواجهة وصفحة الشات
   app.commandLine.appendSwitch('num-raster-threads', '2');   // v7.1: خيوط رسم أقل = ذاكرة أقل (يؤثر فقط على رسم الواجهة)
 } catch (e) {}
 let psbId = null;   // v5.1: يمنع تعليق النظام/النوم أثناء البث (النوم أو التعليق يقطع البث)
@@ -2379,14 +2379,20 @@ function bridgeStart(slug) {
   bridge.stopped = false; bridge.slug = slug;
   let w;
   try {
-    w = new BrowserWindow({ show: false, width: 520, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickembed', preload: path.join(__dirname, 'bridge-preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+    w = new BrowserWindow({ show: false, width: 520, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, enableWebSQL: false, v8CacheOptions: 'none', partition: 'persist:streamextra-kickembed', preload: path.join(__dirname, 'bridge-preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   } catch (e) { bridge.stopped = true; return false; }
   bridge.w = w;
   try { w.webContents.setAudioMuted(true); } catch (e) {}
   /* v7.1: صفحة الشات المخفية لا تحتاج صوراً ولا فيديو ولا خطوطاً (نقرأ النص وإطارات WebSocket فقط): نمنعها لهذه الصفحة وحدها، بدون التأثير على نوافذ Kick الأخرى */
   try {
     const wid = w.webContents.id;
-    w.webContents.session.webRequest.onBeforeRequest({ urls: ['*://*/*'], types: ['image', 'media', 'font'] }, (d, cb) => { cb(d.webContentsId === wid ? { cancel: true } : {}); });
+    const TRACK = /(googletagmanager|google-analytics|doubleclick|googlesyndication|sentry|datadoghq|segment\.(io|com)|cloudflareinsights|hotjar|clarity\.ms|amplitude|facebook\.net|connect\.facebook|twitter\.com\/i\/|analytics)/i;
+    w.webContents.session.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (d, cb) => {
+      if (d.webContentsId !== wid) return cb({});
+      const ty = d.resourceType;
+      cb(ty === 'image' || ty === 'media' || ty === 'font' || ty === 'ping' || (ty !== 'mainFrame' && TRACK.test(d.url)) ? { cancel: true } : {});   // v7.2: + تتبّع وإعلانات
+    });
+    w.setSize(360, 480);   // نافذة مخفية أصغر = ذاكرة رسم أقل
   } catch (e) {}
   const gcT = setInterval(() => { if (bridge.stopped || bridge.w !== w || w.isDestroyed()) return clearInterval(gcT); try { w.webContents.executeJavaScript('typeof gc==="function"&&gc()').catch(() => {}); } catch (e) {} }, 3 * 60 * 1000);
   w.webContents.setUserAgent(WEB_UA);

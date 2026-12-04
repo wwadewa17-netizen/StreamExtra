@@ -36,12 +36,15 @@
     lvWant: 'المطلوب', lvOk: 'مطابق لإعداداتك ✓', lvSlow: 'المشفّر لا يلحق — خفّف الدقة أو الإطارات', lvMis: 'الدقة لا تطابق الإعداد', lvUp: 'الدخل أقل من المطلوب — ليس دقة حقيقية', lvUpToast: 'الصورة الواصلة للمشفّر {a} فقط وليست {b}. الخرج مكبّر وليس دقة حقيقية. خفّف الدقة أو الإطارات أو جرّب فحص الجهاز.', lvMeasuring: 'جاري القياس…',
     lvRt: 'أقل من 1× = جهازك لا يلحق بالجودة المختارة',
     sbMeas: 'القياس الفعلي للبث',
-    pfT: 'أداء البرنامج على جهازك', pfS: 'اعرف كم يأخذ البرنامج من المعالج والرام: خفيف أو ثقيل.', pfBtn: 'قياس الأداء الآن', pfBusy: 'جاري القياس… (3 ثوانٍ)',
-    pfHint: 'القياس يستغرق ثوانٍ قليلة. للحصول على أدق نتيجة جرّبه أثناء البث (يشمل ترميز ffmpeg وهو أثقل جزء).',
+    pfT: 'أداء البرنامج على جهازك', pfS: 'فحصان منفصلان على طريقة OBS: والموقع مفتوح، وأثناء البث. كل واحد بهدف رام واضح.',
+    pf1T: 'الفحص 1 · والموقع مفتوح (بدون بث)', pf1Goal: 'الهدف: من 200 إلى 400 MB رام', pf1Btn: 'ابدأ الفحص 1',
+    pf2T: 'الفحص 2 · وأنا فاتح بث', pf2Goal: 'الهدف: من 500 إلى 1000 MB رام (يشمل ترميز ffmpeg)', pf2Btn: 'ابدأ الفحص 2',
+    pfBusy: 'جاري القياس… (3 ثوانٍ)', pfNeedLive: 'الفحص 2 يحتاج بثاً شغّالاً: ابدأ البث ثم اضغط الفحص 2',
     pfCpu: 'المعالج (كل الأنوية)', pfRam: 'الذاكرة (RAM)', pfSys: 'حمل الجهاز كله', pfUi: 'واجهة المشاهد والعناصر', pfGpu: 'كرت الشاشة (GPU)', pfMain: 'النظام الأساسي', pfOther: 'خدمات أخرى', pfEnc: 'ترميز البث (ffmpeg)',
     pfLight: 'خفيف ✓', pfMid: 'متوسط', pfHeavy: 'ثقيل', pfFail: 'تعذر القياس، جرّب مرة ثانية',
-    pfVLight: 'البرنامج خفيف على جهازك، وجهازك مرتاح.', pfVMid: 'استهلاك متوسط. مقبول، لكن لو تحس بتقطيع خفّف الدقة أو الإطارات.', pfVHeavy: 'البرنامج ثقيل على جهازك الآن: خفّض الدقة (مثلاً 720p) أو الإطارات (30)، وأغلق البرامج غير الضرورية.',
-    pfIdle: 'القياس الآن بدون بث. ابدأ البث وجرّب مرة ثانية لنتيجة أدق.',
+    pfV1Light: 'ممتاز: ضمن الهدف (400 MB أو أقل)، مثل OBS.', pfV1Mid: 'قريب من الهدف لكنه فوق 400 MB.', pfV1Heavy: 'أعلى بكثير من الهدف. أغلق صفحات Kick الإضافية والبرامج الثقيلة وجرّب مرة ثانية.',
+    pfV2Light: 'ممتاز: ضمن الهدف (1000 MB أو أقل) أثناء البث.', pfV2Mid: 'أعلى قليلاً من الهدف أثناء البث. خفّف الدقة أو الإطارات لو تحس بتقطيع.', pfV2Heavy: 'ثقيل أثناء البث: خفّض الدقة (720p) أو الإطارات (30) وأغلق البرامج غير الضرورية.',
+    pfLiveNow: 'أنت تبث الآن فالرقم يشمل البث. لنتيجة الفحص 1 أوقف البث أولاً.',
     testListenMic: 'تكلّم الآن — تسمع صوتك في سماعاتك (استخدم سماعات رأس لتجنّب الصدى). اضغط «إيقاف التجربة» لقطعه فوراً.',
     testOkMic: '✓ المايك يشتغل وتسمع صوتك الآن. اضغط «إيقاف التجربة» لقطعه.', testAutoStop: 'توقفت تجربة الصوت تلقائياً'
   });
@@ -62,12 +65,15 @@
     lvWant: 'requested', lvOk: 'Matches your settings ✓', lvSlow: 'Encoder is falling behind — lower the resolution or frame rate', lvMis: 'Resolution does not match the setting', lvUp: 'Input is lower than requested — not true resolution', lvUpToast: 'The picture reaching the encoder is only {a}, not {b}. The output is upscaled, not true resolution. Lower the resolution or frame rate, or run the device check.', lvMeasuring: 'Measuring…',
     lvRt: 'Below 1× = your PC cannot keep up with the chosen quality',
     sbMeas: 'Real stream measurements',
-    pfT: 'App performance on your PC', pfS: 'See how much CPU and RAM the app uses: light or heavy.', pfBtn: 'Measure performance now', pfBusy: 'Measuring… (3 seconds)',
-    pfHint: 'The test takes a few seconds. For the most accurate result run it while live (it includes the ffmpeg encoder, the heaviest part).',
+    pfT: 'App performance on your PC', pfS: 'Two separate checks, OBS-style: with the app open, and while streaming. Each has a clear RAM goal.',
+    pf1T: 'Check 1 · App open (not live)', pf1Goal: 'Goal: 200 to 400 MB RAM', pf1Btn: 'Run check 1',
+    pf2T: 'Check 2 · While I stream', pf2Goal: 'Goal: 500 to 1000 MB RAM (includes the ffmpeg encoder)', pf2Btn: 'Run check 2',
+    pfBusy: 'Measuring… (3 seconds)', pfNeedLive: 'Check 2 needs a running stream: go live, then press check 2',
     pfCpu: 'CPU (all cores)', pfRam: 'Memory (RAM)', pfSys: 'Whole PC load', pfUi: 'Studio UI & sources', pfGpu: 'Graphics (GPU)', pfMain: 'Core process', pfOther: 'Other services', pfEnc: 'Stream encoder (ffmpeg)',
     pfLight: 'Light ✓', pfMid: 'Medium', pfHeavy: 'Heavy', pfFail: 'Measurement failed, try again',
-    pfVLight: 'The app is light on your PC and your PC is comfortable.', pfVMid: 'Medium usage. Fine, but if you see stutter lower the resolution or frame rate.', pfVHeavy: 'The app is heavy on your PC right now: lower the resolution (e.g. 720p) or frame rate (30) and close unneeded programs.',
-    pfIdle: 'Measured while not live. Start streaming and test again for a more accurate result.',
+    pfV1Light: 'Excellent: within the goal (400 MB or less), like OBS.', pfV1Mid: 'Close to the goal but above 400 MB.', pfV1Heavy: 'Far above the goal. Close extra Kick pages and heavy programs, then try again.',
+    pfV2Light: 'Excellent: within the goal (1000 MB or less) while streaming.', pfV2Mid: 'A bit above the goal while streaming. Lower the resolution or frame rate if you see stutter.', pfV2Heavy: 'Heavy while streaming: lower the resolution (720p) or frame rate (30) and close unneeded programs.',
+    pfLiveNow: 'You are live, so this number includes the stream. For check 1 stop the stream first.',
     testListenMic: 'Speak now — you hear your voice in your headphones (use headphones to avoid echo). Press "Stop test" to cut it instantly.',
     testOkMic: '✓ Mic works and you hear yourself. Press "Stop test" to cut it.', testAutoStop: 'Audio test stopped automatically'
   });
@@ -160,42 +166,41 @@
   });
 
 
-  /* ---------- v6.9: قياس أداء البرنامج (خفيف / متوسط / ثقيل) ---------- */
+  /* ---------- v7.2: فحصان للأداء (والموقع مفتوح / أثناء البث) بهدف رام لكل فحص ---------- */
   (function () {
-    const btn = $('pfBtn'); if (!btn) return;
-    let busy = false;
+    if (!$('pf1Btn')) return;
+    const GOAL = { 1: { ok: 400, mid: 600 }, 2: { ok: 1000, mid: 1400 } };
     const pct = v => (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + '%';
     const mb = v => v >= 1024 ? (v / 1024).toFixed(2) + ' GB' : Math.round(v) + ' MB';
-    function level(r) {
-      const memPct = r.totalMemMB ? r.mem / r.totalMemMB * 100 : 0;
-      if (r.cpu >= 35 || r.mem >= 2000 || memPct >= 20 || r.sysCpu >= 90) return 2;
-      if (r.cpu >= 15 || r.mem >= 1000 || memPct >= 10 || r.sysCpu >= 75) return 1;
-      return 0;
-    }
-    function paint(r) {
-      const rows = $('pfRows'), pill = $('pfPill'), note = $('pfNote');
-      const lv = level(r), P = r.parts;
-      const cls = ['ok', 'warn', 'bad'][lv], key = ['pfLight', 'pfMid', 'pfHeavy'][lv];
-      pill.hidden = false; pill.textContent = t(key); pill.className = 'sp-pill ' + cls;
-      const R = [
-        [t('pfCpu'), pct(r.cpu), r.cpu >= 35 ? 'bad' : r.cpu >= 15 ? 'warn' : 'ok'],
-        [t('pfRam'), mb(r.mem), r.mem >= 2000 ? 'bad' : r.mem >= 1000 ? 'warn' : 'ok'],
+    const lvRam = (n, m) => m <= GOAL[n].ok ? 0 : m <= GOAL[n].mid ? 1 : 2;
+    const lvCpu = c => c >= 40 ? 2 : c >= 20 ? 1 : 0;
+    function paint(n, r) {
+      const rows = $('pf' + n + 'Rows'), pill = $('pf' + n + 'Pill'), note = $('pf' + n + 'Note'), P = r.parts;
+      const lv = Math.max(lvRam(n, r.mem), lvCpu(r.cpu)), cls = ['ok', 'warn', 'bad'][lv];
+      pill.hidden = false; pill.textContent = t(['pfLight', 'pfMid', 'pfHeavy'][lv]); pill.className = 'sp-pill ' + cls;
+      const rc = lvRam(n, r.mem), R = [
+        [t('pfRam'), mb(r.mem), ['ok', 'warn', 'bad'][rc]],
+        [t('pfCpu'), pct(r.cpu), ['ok', 'warn', 'bad'][lvCpu(r.cpu)]],
         [t('pfSys'), pct(r.sysCpu), r.sysCpu >= 90 ? 'bad' : r.sysCpu >= 75 ? 'warn' : 'ok']
       ];
       const sub = (k, name) => P[k] && (P[k].cpu >= 0.1 || P[k].mem >= 1) ? `<div class="sp-r"><span>↳ ${esc(t(name))}</span><b dir="ltr">${esc(pct(P[k].cpu) + ' · ' + mb(P[k].mem))}</b></div>` : '';
       rows.innerHTML = R.map(([k, v, c]) => `<div class="sp-r ${c}"><span>${esc(k)}</span><b dir="ltr">${esc(v)}</b></div>`).join('')
         + sub('ui', 'pfUi') + sub('gpu', 'pfGpu') + sub('enc', 'pfEnc') + sub('main', 'pfMain') + sub('other', 'pfOther');
-      note.removeAttribute('data-i');
-      note.textContent = t(['pfVLight', 'pfVMid', 'pfVHeavy'][lv]) + (r.live ? '' : ' ' + t('pfIdle'));
+      note.textContent = t('pfV' + n + ['Light', 'Mid', 'Heavy'][lv]) + (n === 1 && r.live ? ' ' + t('pfLiveNow') : '');
     }
-    btn.onclick = async () => {
-      if (busy) return; busy = true; btn.disabled = true;
-      const lab = btn.querySelector('span'); const old = lab.textContent; lab.removeAttribute('data-i'); lab.textContent = t('pfBusy');
+    let busy = false;
+    async function run(n) {
+      if (busy) return;
+      if (n === 2 && !document.body.classList.contains('live')) { try { toast('⚠ ' + t('pfNeedLive'), 6000); } catch (e) {} return; }
+      busy = true; const btn = $('pf' + n + 'Btn'), lab = btn.querySelector('span'); btn.disabled = true; lab.removeAttribute('data-i'); lab.textContent = t('pfBusy');
+      $('pf' + (3 - n) + 'Btn').disabled = true;
       let r = null; try { r = await api.perfGet(); } catch (e) {}
-      busy = false; btn.disabled = false; lab.textContent = t('pfBtn'); lab.setAttribute('data-i', 'pfBtn');
+      busy = false; btn.disabled = false; $('pf' + (3 - n) + 'Btn').disabled = false; lab.textContent = t('pf' + n + 'Btn'); lab.setAttribute('data-i', 'pf' + n + 'Btn');
       if (!r || !r.ok) { try { toast('❌ ' + t('pfFail')); } catch (e) {} return; }
-      paint(r);
-    };
+      paint(n, r);
+    }
+    $('pf1Btn').onclick = () => run(1);
+    $('pf2Btn').onclick = () => run(2);
   })();
 
   /* ---------- ربط اللغة ---------- */
