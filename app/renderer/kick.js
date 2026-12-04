@@ -176,7 +176,7 @@
     kkSendT: 'تسجيل الدخول', kkSendS: 'خطوة وحدة: اضغط الزر وسجّل دخولك بحساب Kick. بعدها كل شي (الشات والأوامر والإرسال) يشتغل.',
     kLoginKick: 'تسجيل الدخول بحساب Kick', kLogoutKick: 'تسجيل الخروج',
     kLoginHint: 'تنفتح نافذة Kick داخل البرنامج: سجّل دخولك بحسابك مرة وحدة وتنغلق لحالها، ويبقى الدخول محفوظاً.',
-    kWebOpening: 'جاري فتح نافذة تسجيل الدخول...', kWebOk: 'تم تسجيل الدخول {n}', kWebFail: 'ما تم تسجيل الدخول. جرّب مرة ثانية، أو افتح «حسابي مربوط بـ Google» تحت الزر.', kWebOut: 'تم تسجيل الخروج',
+    kWebOpening: 'جاري فتح نافذة تسجيل الدخول...', kLinkStep2: 'الخطوة الأخيرة: سجّل دخولك بحساب Kick مرة وحدة لتظهر أسماء المتابعين في التنبيه (أغلق النافذة لتخطيها).', kWebOk: 'تم تسجيل الدخول {n}', kWebFail: 'ما تم تسجيل الدخول. جرّب مرة ثانية، أو افتح «حسابي مربوط بـ Google» تحت الزر.', kWebOut: 'تم تسجيل الخروج',
     kTokT: 'حسابي مربوط بـ Google أو Apple ولا يدخل؟', kTokHelp: 'Google وApple ما بيسمحوا بالدخول من داخل أي برنامج. افتح kick.com في متصفحك العادي وسجّل دخول، ثم F12 ← Application ← Cookies ← kick.com ← انسخ قيمة session_token والصقها هنا (مرة وحدة فقط).', kTokBtn: 'حفظ', kTokBad: 'القيمة غير صالحة.',
     kNeedLoginSend: 'سجّل دخولك أولاً (الإعدادات ← Kick ← تسجيل الدخول).',
     kSyncReadOnly: 'قراءة فقط · للإرسال سجّل دخولك من ⚙', kkLogged: 'تم تسجيل الدخول ✔', kkNotLogged: 'غير مسجّل',
@@ -189,7 +189,7 @@
     kkSendT: 'Sign in', kkSendS: 'One step: press the button and sign in with your Kick account. Chat, commands and sending then all work.',
     kLoginKick: 'Sign in with Kick account', kLogoutKick: 'Sign out',
     kLoginHint: 'A Kick window opens inside the app: sign in to your account once and it closes by itself. The login stays saved.',
-    kWebOpening: 'Opening the sign-in window...', kWebOk: 'Signed in {n}', kWebFail: 'Sign-in did not complete. Try again, or open "Account linked to Google" under the button.', kWebOut: 'Signed out',
+    kWebOpening: 'Opening the sign-in window...', kLinkStep2: 'Last step: sign in to your Kick account once so follower names show in the alert (close the window to skip).', kWebOk: 'Signed in {n}', kWebFail: 'Sign-in did not complete. Try again, or open "Account linked to Google" under the button.', kWebOut: 'Signed out',
     kTokT: 'Account linked to Google or Apple and cannot sign in?', kTokHelp: 'Google and Apple do not allow sign-in inside apps. Open kick.com in your normal browser and sign in, then F12 → Application → Cookies → kick.com → copy the session_token value and paste it here (one time only).', kTokBtn: 'Save', kTokBad: 'Invalid value.',
     kNeedLoginSend: 'Sign in to your Kick account first (Settings → Kick link → Sign in).',
     kSyncReadOnly: 'Read only · sign in from ⚙ to send', kkLogged: 'Signed in ✔', kkNotLogged: 'Not signed in',
@@ -1063,7 +1063,16 @@ body{color:${txt}!important}
       }
       toast(t('kWaitBrowser'), 8000);
       const r = await api.kickConnect();
-      if(r.ok){ K.cfg = r.config; toast(t('kLinked')); fillKick(); startAll(); }
+      if(r.ok){
+        K.cfg = r.config; toast(t('kLinked')); fillKick(); startAll();
+        /* v6.3: تسجيل دخول واحد من الإعدادات: بعد الربط، لو ما في جلسة موقع Kick (اللي تقرأ منها لوحة التحكم اسم المتابع) تفتح نافذة الدخول تلقائياً مرة وحدة. تغلقها لو ما تبي أسماء المتابعين */
+        try{ await webRefresh(true); }catch(e){}
+        if(!K.wl){
+          toast(t('kLinkStep2'), 9000);
+          const w = await api.kickWebLogin();
+          if(w && w.ok) await afterWebLogin();
+        }
+      }
       else{ toast('❌ ' + connectError(r.error), 7000); K.cfg = await api.kickConfig(); fillKick(); }
     } finally { K.busy = false; $('kConnectBtn').disabled = false; }
   };
@@ -1153,7 +1162,7 @@ body{color:${txt}!important}
   function kLang(){ if(window.KX) KX.lang(); renderEnabled(); setConn(); paintStats(); paintInfo(); if(!$('kCatList').hidden) $('kCatSearch').placeholder = t('kCatSearch'); }
 
   /* ---------- ربط لوحات Kick (kpanel.js) ---------- */
-  if(window.KX) KX.ctx = { cfg: () => K.cfg, stats: () => K.stats, reauth: () => reauth(), refresh: f => refresh(!!f), canSend, wl: () => !!K.wl, webLogin: () => { try { $('kLoginKick').click(); } catch(e){} }, room: () => K.room || (K.stats && K.stats.chatroomId) || 0, me: meName };
+  if(window.KX) KX.ctx = { cfg: () => K.cfg, stats: () => K.stats, reauth: () => reauth(), refresh: f => refresh(!!f), canSend, wl: () => !!K.wl, room: () => K.room || (K.stats && K.stats.chatroomId) || 0, me: meName };
 
   /* ---------- init ---------- */
   paintIcons(); applyI18n();

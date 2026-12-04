@@ -25,8 +25,7 @@
     kxModOther: 'إجراء إشراف {u}', kxByWho: 'بواسطة {u}', kxReason: 'السبب: {r}',
     kxfAll: 'الكل', kxfFollow: 'المتابعون', kxfSub: 'الاشتراكات', kxfGift: 'الهدايا', kxfOther: 'أخرى', kxfFirst: 'أول رسالة', kxfBan: 'حظر', kxfTimeout: 'تايم أوت', kxfDelete: 'حذف',
     kxcFollow: 'متابع', kxcSub: 'اشتراك', kxcGift: 'هدية', kxcOther: 'أخرى', kxcBan: 'حظر', kxcTimeout: 'تايم أوت', kxcDelete: 'حذف',
-    kxLoginNote: 'لعرض اسم المتابع في التنبيه لازم تسجّل دخول حسابك على موقع Kick مرة وحدة (ربط المطوّر وحده لا يكفي).',
-    kxLoginBtn: 'تسجيل دخول Kick',
+    kxLoginNote: 'هذه الصفحة تحتاج تسجيل دخول حسابك على Kick (الإعدادات ← تسجيل الدخول بـ Kick).',
     kxSession: 'الجلسة', kxViewers: 'المشاهدون', kxFollowers: 'المتابعون', kxSubs: 'عدد الاشتراكات', kxTime: 'الوقت المباشر',
     kxLive: 'مباشر', kxOff: 'غير متصل',
     kxActEmpty: 'لا يوجد نشاط بعد. المتابعون الجدد والاشتراكات والهدايا تظهر هنا فور حدوثها.',
@@ -76,8 +75,7 @@
     kxModOther: 'Moderation action {u}', kxByWho: 'by {u}', kxReason: 'Reason: {r}',
     kxfAll: 'All', kxfFollow: 'Followers', kxfSub: 'Subs', kxfGift: 'Gifts', kxfOther: 'Other', kxfFirst: 'First chat', kxfBan: 'Bans', kxfTimeout: 'Timeouts', kxfDelete: 'Deletes',
     kxcFollow: 'Followers', kxcSub: 'Subs', kxcGift: 'Gifts', kxcOther: 'Other', kxcBan: 'Bans', kxcTimeout: 'Timeouts', kxcDelete: 'Deletes',
-    kxLoginNote: 'To show the follower name in the alert, sign in to your Kick website account once (the developer link alone is not enough).',
-    kxLoginBtn: 'Sign in to Kick',
+    kxLoginNote: 'This page needs you to sign in to your Kick account (Settings → Sign in with Kick).',
     kxSession: 'Session', kxViewers: 'Viewers', kxFollowers: 'Followers', kxSubs: 'Subscriptions', kxTime: 'Live time',
     kxLive: 'Live', kxOff: 'Offline',
     kxActEmpty: 'No activity yet. New followers, subs and gifts show up here as they happen.',
@@ -235,7 +233,7 @@
       if (it.user || it.demo) alertFollow(it);
       else { FW.hotUntil = Date.now() + 25000; setTimeout(() => { try { if (!it.alerted && window.SEAlerts && Date.now() - it.ts < 120000) { it.alerted = 1; SEAlerts.fire('', {}); } } catch (e) {} }, 8000); }   // v6.0: ننتظر اسم الحساب (يصل غالباً خلال ثانية من لوحة Kick) وبعدها فقط نعرض الاحتياط
     }
-    if (it.type === 'follow' && !it.user && !it.demo) { askNames(); try { if (X.ctx && X.ctx.wl && !X.ctx.wl()) { noteLogin(true); if (!X._lgToast) { X._lgToast = 1; toast(t('kxLoginNote'), 9000); } } } catch (e) {} }
+    if (it.type === 'follow' && !it.user && !it.demo) askNames();
   }
   function actText(a) {
     switch (a.type) {
@@ -333,13 +331,8 @@
   $('kxActF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; F.act = b.dataset.f; paintAct(); });
   $('kxModF').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; F.mod = b.dataset.f; paintMod(); });
   function noteLogin(on) {
-    if (on && X.ctx && X.ctx.wl && X.ctx.wl()) on = false;   // v6.2: الاعتماد على جلسة موقع Kick فعلياً (ربط المطوّر OAuth لا يفتح لوحة التحكم)
-    ['kxActNote', 'kxModNote'].forEach(id => {
-      const e = $(id); if (!e) return; e.hidden = !on; const sp = e.querySelector('span'); if (sp && on) sp.textContent = t('kxLoginNote');
-      if (on && !e.querySelector('.kx-lgbtn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sbtn kx-lgbtn'; b.textContent = t('kxLoginBtn'); b.onclick = () => { if (X.ctx && X.ctx.webLogin) X.ctx.webLogin(); }; e.appendChild(b); }
-      else if (on) { const b = e.querySelector('.kx-lgbtn'); if (b) b.textContent = t('kxLoginBtn'); }
-    });
-    try { if (window.SEAlerts && SEAlerts.loginNeed) SEAlerts.loginNeed(on); } catch (e) {}
+    if (on && X.ctx && X.ctx.wl && X.ctx.wl()) on = false;   // الاعتماد على جلسة موقع Kick فعلياً (ربط المطوّر OAuth وحده لا يفتح لوحة التحكم)
+    ['kxActNote', 'kxModNote'].forEach(id => { const e = $(id); if (!e) return; e.hidden = !on; const sp = e.querySelector('span'); if (sp && on) sp.textContent = t('kxLoginNote'); });
   }
 
   /* تنفيذ إجراء مشرف من الشات (حذف / تايم أوت / حظر) */

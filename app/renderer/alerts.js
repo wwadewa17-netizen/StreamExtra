@@ -577,7 +577,6 @@
               <button type="button" class="dbtn" id="alTestLive">${ico('radio')}<span>${E(L('تجربة على البث', 'Test on stream'))}</span></button>
             </div>
             <div class="al-hint" id="alHint"></div>
-            <div class="al-login" id="alLogin" hidden><span></span><button type="button" class="dbtn primary" id="alLoginBtn"></button></div>
           </div>
           <div class="al-card">
             <div class="al-cap">${E(L('الباقات', 'Packages'))}</div>
@@ -596,18 +595,6 @@
     return el;
   }
 
-  /* v6.2: اسم المتابع يُقرأ من لوحة تحكم Kick، وهذا يحتاج جلسة تسجيل دخول موقع Kick (غير ربط المطوّر) */
-  let needLogin = false;
-  function paintLogin() {
-    if (!root) return;
-    const e = root.querySelector('#alLogin'); if (!e) return;
-    let off = false; try { off = !!(window.KX && KX.ctx && KX.ctx.wl && !KX.ctx.wl()); } catch (x) {}
-    const on = needLogin || off;
-    e.hidden = !on; if (!on) return;
-    e.querySelector('span').textContent = L('لتظهر أسماء المتابعين في التنبيه سجّل دخول حسابك على موقع Kick مرة وحدة، وبعدها يقرأ البرنامج لوحة التحكم تلقائياً.', 'To show follower names in the alert, sign in to your Kick website account once; the app then reads the dashboard automatically.');
-    e.querySelector('button').textContent = L('تسجيل دخول Kick', 'Sign in to Kick');
-  }
-  function loginNeed(on) { needLogin = !!on; paintLogin(); }
   function syncPanel() {
     if (!root) return;
     root.querySelectorAll('[data-fg]').forEach(g => g.querySelectorAll('.al-fb').forEach(b => b.classList.toggle('on', b.dataset.f === cfg[g.dataset.fg])));
@@ -620,7 +607,6 @@
   }
 
   function bind() {
-    root.querySelector('#alLoginBtn').onclick = () => { try { if (window.KX && KX.ctx && KX.ctx.webLogin) KX.ctx.webLogin(); } catch (x) {} };
     root.addEventListener('input', e => {
       const t = e.target;
       if (t.id === 'alX_') { setP('x', clamp(+t.value || 0, 0, W)); return; }
@@ -730,7 +716,6 @@
 
   function open() {
     if (!root) { root = build(); bind(); }
-    paintLogin();
     FONTS.forEach(o => loadFont(o.f));
     root.classList.add('open'); syncPanel();
     paintThumbs(); setTimeout(paintThumbs, 1200); setTimeout(paintThumbs, 3500);
@@ -748,5 +733,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   setTimeout(wire, 600);
 
-  window.SEAlerts = { loginNeed, fire, draw, open, close, cfg: () => cfg, test: (n, toStream) => fire(n || 'Ahmad', { test: true, toStream: !!toStream }), fonts: FONTS };
+  window.SEAlerts = { fire, draw, open, close, cfg: () => cfg, test: (n, toStream) => fire(n || 'Ahmad', { test: true, toStream: !!toStream }), fonts: FONTS };
 })();

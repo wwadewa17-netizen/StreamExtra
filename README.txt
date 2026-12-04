@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.3
+----
+- Version 6.3. Removed the extra sign-in bar/buttons (Alerts panel, Activity page); sign-in lives only in Settings. The Settings Kick link button now chains the Kick website sign-in once (needed to read the dashboard Activity page for the follower NAME; OAuth alone cannot open it). Close that window to skip. The dashboard watcher restarts right after sign-in. Version bumped to 6.3.
+
 v6.2
 ----
 - Version 6.2. Fix for "New follower" appearing without a name: the Kick dashboard Activity page (the name source) needs a Kick WEBSITE sign-in; the developer (OAuth) link alone is not enough and the app used to hide this. Now a "Sign in to Kick" button shows inside the Alerts panel and the Activity page, the dashboard watcher restarts right after sign-in, and the diagnostics gain "Kick site login" and "Activity page text" lines. Version bumped to 6.2.
