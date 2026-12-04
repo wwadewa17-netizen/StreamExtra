@@ -23,6 +23,8 @@ try {
   app.commandLine.appendSwitch('disable-background-timer-throttling');
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+  app.commandLine.appendSwitch('js-flags', '--expose-gc');   // v7.1: لتحرير الذاكرة الخامل من الواجهة وصفحة الشات
+  app.commandLine.appendSwitch('num-raster-threads', '2');   // v7.1: خيوط رسم أقل = ذاكرة أقل (يؤثر فقط على رسم الواجهة)
 } catch (e) {}
 let psbId = null;   // v5.1: يمنع تعليق النظام/النوم أثناء البث (النوم أو التعليق يقطع البث)
 function psbStart() { try { if (psbId === null) psbId = powerSaveBlocker.start('prevent-app-suspension'); } catch (e) {} }
@@ -1564,7 +1566,7 @@ function webIdsViaSocket(slug) {
         const mc = /channel[._](\d+)/.exec(txt); if (mc) chan = parseInt(mc[1], 10) || chan;
         if (room) setTimeout(() => end({ id: chan || undefined, chatroom: { id: room } }), 600);
       });
-      dbg.sendCommand('Network.enable').catch(() => {});
+      dbg.sendCommand('Network.enable', { maxTotalBufferSize: 100000, maxResourceBufferSize: 50000 }).catch(() => {});   // v7.1: لا تخزّن أجسام الردود في الرام (نحتاج إطارات WebSocket فقط)
     } catch (e) { return end(null); }
     w.webContents.setUserAgent(WEB_UA);
     w.loadURL('https://kick.com/' + slug).catch(() => {});
@@ -2381,6 +2383,12 @@ function bridgeStart(slug) {
   } catch (e) { bridge.stopped = true; return false; }
   bridge.w = w;
   try { w.webContents.setAudioMuted(true); } catch (e) {}
+  /* v7.1: صفحة الشات المخفية لا تحتاج صوراً ولا فيديو ولا خطوطاً (نقرأ النص وإطارات WebSocket فقط): نمنعها لهذه الصفحة وحدها، بدون التأثير على نوافذ Kick الأخرى */
+  try {
+    const wid = w.webContents.id;
+    w.webContents.session.webRequest.onBeforeRequest({ urls: ['*://*/*'], types: ['image', 'media', 'font'] }, (d, cb) => { cb(d.webContentsId === wid ? { cancel: true } : {}); });
+  } catch (e) {}
+  const gcT = setInterval(() => { if (bridge.stopped || bridge.w !== w || w.isDestroyed()) return clearInterval(gcT); try { w.webContents.executeJavaScript('typeof gc==="function"&&gc()').catch(() => {}); } catch (e) {} }, 3 * 60 * 1000);
   w.webContents.setUserAgent(WEB_UA);
   const restart = (ms) => {
     if (bridge.stopped || bridge.w !== w) return;
@@ -2460,7 +2468,7 @@ function bridgeStart(slug) {
   w.on('closed', () => restart(5000));
   w.loadURL('https://kick.com/popout/' + slug + '/chat').catch(() => restart(15000));
   // تحديث دوري كل 30 دقيقة لتجنب انتهاء الجلسة
-  bridge.timer = setTimeout(() => { if (!bridge.stopped && bridge.slug === slug) { bridgeStop(); bridgeStart(slug); } }, 30 * 60 * 1000);
+  bridge.timer = setTimeout(() => { if (!bridge.stopped && bridge.slug === slug) { bridgeStop(); bridgeStart(slug); } }, 20 * 60 * 1000);   // v7.1: تجديد كل 20 دقيقة (كان 30) يفرّغ ما تراكم في صفحة الشات
   return true;
 }
 /* ============ v1.3.0: مركز بيانات لوحة Kick (الجلسة / النشاط / المشرف / معلومات البث) ============

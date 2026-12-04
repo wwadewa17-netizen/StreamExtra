@@ -5,11 +5,13 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "7.0",
+  "version": "7.1",
   "releaseDate": "2026-12-05",
   "notes": {
     "ar": [
-      "الإصدار 7.0",
+      "الإصدار 7.1",
+      "تقليل أكبر للرام من النظام نفسه (بدون حذف أي ميزة): تحرير دوري للذاكرة الخامل في الواجهة وصفحة الشات المخفية، منع تحميل الصور والفيديو والخطوط في صفحة شات Kick المخفية (كانت تحتل ذاكرة بلا فائدة)، عدم تخزين ردود الشبكة في الرام، كانفسات الانتقال لا تحجز ذاكرة إلا وقت الانتقال، خيوط رسم أقل، وتجديد صفحة الشات كل 20 دقيقة",
+      "الإصدار 7.0 (السابق):",
       "عند إضافة صورة أو فيديو أو صوت تظهر الآن بطاقتان واضحتان: «من ملفات الجهاز» (تفتح اختيار الملف مباشرة) و«إضافة رابط» (يوتيوب، ديسكورد، تيليجرام، رابط مباشر...)",
       "تقليل استهلاك الرام: الصور الكبيرة تُصغَّر تلقائياً إلى 1920 كحد أقصى (كانت تحتل عشرات الميجابايت لكل صورة)، ونوافذ Kick المخفية بلا صور ولا WebGL، وتنظيف دوري للذاكرة المؤقتة، وحد التحميل من رابط 200MB. الأثر الفعلي يختلف حسب جهازك: قِسه من «قياس الأداء»",
       "الإصدار 6.9 (السابق):",
@@ -188,7 +190,9 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 7.0",
+      "Version 7.1",
+      "Bigger RAM reduction from the system itself (no feature removed): periodic idle memory cleanup in the UI and the hidden chat page, no images/video/fonts loaded in the hidden Kick chat page (they used memory for nothing), no network response buffering in RAM, transition canvases only hold memory during a transition, fewer raster threads, and the chat page refreshes every 20 minutes",
+      "Version 7.0 (previous):",
       "Adding an image, video or audio now shows two clear cards: \"From device files\" (opens the file picker straight away) and \"Add a link\" (YouTube, Discord, Telegram, direct link...)",
       "Lower RAM use: large images are downscaled automatically to 1920 max (each used tens of MB), hidden Kick windows run without images or WebGL, the memory cache is cleared periodically, and the link download limit is 200MB. The real effect depends on your PC: check it with \"Measure performance\"",
       "Version 6.9 (previous):",

@@ -487,12 +487,14 @@ const TRS = ['none', 'fade', 'slide', 'push', 'zoom', 'wipe', 'dip'];
 let trCfg = { type:LS.get('se_tr', 'fade'), dur:parseInt(LS.get('se_trdur', '500'), 10) };
 if(!TRS.includes(trCfg.type)) trCfg.type = 'fade'; if(!(trCfg.dur >= 100 && trCfg.dur <= 3000)) trCfg.dur = 500;
 const snapCv = document.createElement('canvas'), nxtCv = document.createElement('canvas');
-snapCv.width = nxtCv.width = CW; snapCv.height = nxtCv.height = CH;
+snapCv.width = nxtCv.width = 1; snapCv.height = nxtCv.height = 1;   // v7.1: كانفسا الانتقال لا يحجزان ذاكرة إلا أثناء الانتقال نفسه
 const snapCtx = snapCv.getContext('2d'), nxtCtx = nxtCv.getContext('2d');
 let trans = null;
+function endTrCv(){ snapCv.width = nxtCv.width = 1; snapCv.height = nxtCv.height = 1; }
 function startTransition(dir){
   if(trCfg.type === 'none' || !trCfg.dur) return;
-  try{ snapCtx.drawImage(cv, 0, 0); }catch(e){ return; } // آخر إطار من المشهد القديم
+  snapCv.width = nxtCv.width = cv.width; snapCv.height = nxtCv.height = cv.height;
+  try{ snapCtx.drawImage(cv, 0, 0); }catch(e){ endTrCv(); return; } // آخر إطار من المشهد القديم
   trans = { t0:performance.now(), dur:trCfg.dur, type:trCfg.type, dir:dir || 1 };
 }
 function renderFrame(){
@@ -500,7 +502,7 @@ function renderFrame(){
   if(!trans) return;
   const W = cv.width, H = cv.height, p = clamp((performance.now() - trans.t0) / trans.dur, 0, 1);
   const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, d = trans.dir;
-  try{ nxtCtx.drawImage(cv, 0, 0); }catch(err){ trans = null; return; } // إطار المشهد الجديد
+  try{ nxtCtx.drawImage(cv, 0, 0); }catch(err){ trans = null; endTrCv(); return; } // إطار المشهد الجديد
   ctx.save(); ctx.globalAlpha = 1;
   switch(trans.type){
     case 'fade': ctx.drawImage(snapCv, 0, 0); ctx.globalAlpha = e; ctx.drawImage(nxtCv, 0, 0); break;
@@ -512,7 +514,7 @@ function renderFrame(){
     default: break;
   }
   ctx.restore();
-  if(p >= 1) trans = null;
+  if(p >= 1){ trans = null; endTrCv(); }
 }
 /* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (720p→4K) بعد كل إطار */
 let frameMs = 1000 / 30, outHook = null, recT0 = 0, loopNext = 0;   // v5.1: frameMs عشري (1000/fps بالضبط)
@@ -2518,3 +2520,6 @@ S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.
 enterScene(cur()); setStatus('ready');
 api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();
+
+/* v7.1: تحرير الذاكرة الخامل — كل دقيقتين وأنت غير مباشر نطلب من المحرك تنظيف المخلّفات (الرام ينزل بدون أي تأثير على الميزات). لا يعمل أثناء البث حتى لا يسبب تقطيعاً */
+setInterval(() => { try{ if(typeof gc === 'function' && !live) gc(); }catch(e){} }, 120000);

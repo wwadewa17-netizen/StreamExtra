@@ -49,6 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.1
+- Version 7.1. Lower RAM from the system: idle GC (--expose-gc) in UI and hidden chat page, hidden Kick chat page blocks image/media/font requests, CDP network buffers capped, transition canvases allocated only during a transition, 2 raster threads, chat page refresh 20 min.
+
 v7.0
 - Version 7.0. Add image/video/audio now opens with two cards: From device files (opens the picker) / Add a link. Lower RAM: big images downscaled to 1920 max, hidden Kick windows without images/WebGL, periodic cache clearing, 200MB link download cap.
 
