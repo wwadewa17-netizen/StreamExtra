@@ -106,10 +106,10 @@ const I18N = {
     deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين. شريط «البث» يتحكم بمستواه عند المشاهدين، وشريط «أنا» يتحكم بمستوى ويندوز عندك (الالتقاط يكون قبل مستوى ويندوز، فتخفض ما تسمعه فقط ويبقى البث عالياً). ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم شريط «أنا» لذلك الصوت أو أوقف صوت سطح المكتب.', deskTestLive:'التجربة غير متاحة أثناء البث، أوقف البث أولاً حتى لا يسمعها المشاهدون.', attachSound:'إضافة صوت لهذا العنصر', attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه عندك («أنا») وعند المشاهدين («البث»).',
     siteNote:'يفتح الموقع في نافذة خاصة وصوتها يصل للبث. سجّل الدخول وشغّل المحتوى من تلك النافذة.',
     siteUrl:'رابط الموقع', siteHint:'مثال: https://www.youtube.com أو أي موقع فيه صوت', openSite:'فتح النافذة / إعادة الاتصال', siteClosed:'تم إغلاق نافذة الموقع',
-    addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من الجهاز', fromLink:'من رابط', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
+    addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من ملفات الجهاز', fromDeviceD:'اختر ملفاً من جهازك أو اسحبه هنا', fromLink:'إضافة رابط', fromLinkD:'يوتيوب، ديسكورد، تيليجرام، رابط مباشر...', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
     linkPh:'https://...', hintAudio:'الصق رابط يوتيوب (يؤخذ صوته) أو رابط مباشر لملف صوت (mp3, m4a, wav ...) أو رابط فيديو', hintVideo:'الصق رابط يوتيوب أو رابط مباشر لفيديو (mp4, webm ...) أو رابط صفحة (تويتر، تيك توك...)', hintImage:'الصق رابط الصورة (ديسكورد، تيليجرام، Tenor، Imgur، png, jpg, gif, webp ...) أو رابط صفحتها',
     downloading:'جاري التحميل...', loading:'جاري التحميل...',
-    eBadUrl:'الرابط غير صالح', eNoYt:'تعذر تجهيز yt-dlp لروابط يوتيوب. تأكد من الإنترنت (يُحمَّل تلقائياً من GitHub) وجرّب مرة ثانية', ePage:'ما لقيت صورة أو فيديو أو صوت في هذا الرابط. افتح الملف نفسه واختر «نسخ عنوان الصورة/الفيديو» ثم الصقه', eHttp:'تعذر فتح الرابط (خطأ ', eType:'الرابط مش من النوع المطلوب', eBig:'الملف كبير جداً (الحد 400MB)', eFail:'فشل التحميل: ', eEmptyUrl:'اكتب الرابط أولاً',
+    eBadUrl:'الرابط غير صالح', eNoYt:'تعذر تجهيز yt-dlp لروابط يوتيوب. تأكد من الإنترنت (يُحمَّل تلقائياً من GitHub) وجرّب مرة ثانية', ePage:'ما لقيت صورة أو فيديو أو صوت في هذا الرابط. افتح الملف نفسه واختر «نسخ عنوان الصورة/الفيديو» ثم الصقه', eHttp:'تعذر فتح الرابط (خطأ ', eType:'الرابط مش من النوع المطلوب', eBig:'الملف كبير جداً (الحد 200MB)', eFail:'فشل التحميل: ', eEmptyUrl:'اكتب الرابط أولاً',
     pickScreen:'اختر الشاشة', pickWindow:'اختر النافذة', noSources:'ما في مصادر متاحة', changeSource:'تغيير المصدر', camTitle:'إضافة كاميرا', camChecking:'جاري التحقق من الكاميرا...', camFound:'تم العثور على {n} كاميرا', camPick:'اختر الكاميرا:', camOk:'موافق',
     camNone:'ما فيه كاميرا متصلة بالكمبيوتر', camNoneHelp:'وصّل الكاميرا (USB) أو فعّلها، وتأكد أنها تظهر في إعدادات ويندوز، ثم اضغط "إعادة التحقق".',
     camDenied:'ويندوز يمنع البرنامج من استخدام الكاميرا. افتح: الإعدادات ← الخصوصية والأمان ← الكاميرا، وفعّل الوصول لتطبيقات سطح المكتب.',
@@ -190,10 +190,10 @@ const I18N = {
     deskNote:'Captures all PC audio and sends it to viewers. The “Stream” bar sets its level for viewers; the “Me” bar sets your Windows volume (capture happens before Windows volume, so you lower only what you hear and the stream stays loud). Note: embedded sounds or videos you hear from the app can also be picked up by desktop audio; if viewers hear them twice, mute the “Me” bar of that sound or turn desktop audio off.', deskTestLive:'Test is unavailable while live, stop the stream first so viewers do not hear it.', attachSound:'Add sound to this item', attachSoundNote:'Pick an audio file: it is linked to this item and appears in the mixer. Press ▶ next to it to show the item with the sound, and set its level for you (“Me”) and for viewers (“Stream”).',
     siteNote:'Opens the site in its own window and sends that window\'s sound to the stream. Sign in and play from that window.',
     siteUrl:'Site link', siteHint:'Example: https://www.youtube.com or any site with sound', openSite:'Open window / reconnect', siteClosed:'The site window was closed',
-    addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device', fromLink:'From link', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
+    addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device files', fromDeviceD:'Pick a file from your PC or drop it here', fromLink:'Add a link', fromLinkD:'YouTube, Discord, Telegram, direct link...', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
     linkPh:'https://...', hintAudio:'Paste a YouTube link (its audio is used), a direct audio file link (mp3, m4a, wav ...) or a video link', hintVideo:'Paste a YouTube link, a direct video file link (mp4, webm ...) or a page link (Twitter, TikTok...)', hintImage:'Paste an image link (Discord, Telegram, Tenor, Imgur, png, jpg, gif, webp ...) or its page link',
     downloading:'Downloading...', loading:'Loading...',
-    eBadUrl:'Invalid link', eNoYt:'Could not prepare yt-dlp for YouTube links. Check your internet (it downloads automatically from GitHub) and try again', ePage:'No image, video or audio was found at this link. Open the file itself, use “Copy image/video address” and paste that', eHttp:'Could not open the link (error ', eType:'The link is not the expected type', eBig:'File is too large (400MB max)', eFail:'Download failed: ', eEmptyUrl:'Enter a link first',
+    eBadUrl:'Invalid link', eNoYt:'Could not prepare yt-dlp for YouTube links. Check your internet (it downloads automatically from GitHub) and try again', ePage:'No image, video or audio was found at this link. Open the file itself, use “Copy image/video address” and paste that', eHttp:'Could not open the link (error ', eType:'The link is not the expected type', eBig:'File is too large (200MB max)', eFail:'Download failed: ', eEmptyUrl:'Enter a link first',
     pickScreen:'Choose a screen', pickWindow:'Choose a window', noSources:'No sources available', changeSource:'Change source', camTitle:'Add camera', camChecking:'Checking for a camera...', camFound:'{n} camera(s) found', camPick:'Choose a camera:', camOk:'OK',
     camNone:'No camera is connected to this computer', camNoneHelp:'Plug in the camera (USB) or enable it, make sure it shows in Windows settings, then press "Check again".',
     camDenied:'Windows blocks the app from using the camera. Open: Settings > Privacy & security > Camera and allow desktop apps.',
@@ -371,7 +371,24 @@ const liveCaps = {}, liveR = {}, testing = {}, testHit = {}, liveFail = new Set(
 let micDevices = [], camDevices = [];
 async function loadImg(id){
   if(!id || id in imgs) return; imgs[id] = null;
-  try{ const b = await idbGet(id); if(!b){ delete imgs[id]; return; } const im = new Image(); im.src = URL.createObjectURL(b); imgs[id] = im; }catch(e){ delete imgs[id]; }
+  try{
+    let b = await idbGet(id); if(!b){ delete imgs[id]; return; }
+    /* v7.0: توفير رام — الصورة الكبيرة (مثلاً 4K أو صورة كاميرا 12 ميجابكسل) تحتل عشرات الميجابايت مفكوكة داخل الذاكرة.
+       نصغّرها مرة وحدة إلى 1920 كحد أقصى (يكفي لبث 1080p) ونحفظ النسخة المصغّرة. الـ GIF والـ SVG تبقى كما هي حتى لا تفقد الحركة */
+    if(!/gif|svg/i.test(b.type || '')){
+      try{
+        const bm = await createImageBitmap(b), mx = Math.max(bm.width, bm.height);
+        if(mx > 1920){
+          const k = 1920 / mx, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+          const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bm, 0, 0, c.width, c.height);
+          const nb = await new Promise(r => c.toBlob(r, 'image/webp', 0.92)); c.width = c.height = 0;
+          if(nb && nb.size > 0){ b = nb; try{ await idbPut(id, nb); }catch(e){} }
+        }
+        bm.close();
+      }catch(e){}
+    }
+    const im = new Image(); im.src = URL.createObjectURL(b); imgs[id] = im;
+  }catch(e){ delete imgs[id]; }
 }
 
 /* ---- camera / screen / window capture ---- */
@@ -1637,14 +1654,14 @@ function fetchError(r){
 function mediaDialog(kind, opts){
   opts = opts || {}; const after = opts.after || null;   // v6.9: after(item) بعد الإضافة (مثلاً ربط الصوت بعنصر)
   const title = { image:'addImage', video:'addVideo', audio:'addAudio' }[kind], hint = { image:'hintImage', video:'hintVideo', audio:'hintAudio' }[kind];
-  dlg({ title:t(title), body:`<div class="mtabs"><button class="on" data-mt="dev">${ic('upload')}${t('fromDevice')}</button><button data-mt="lnk">${ic('globe')}${t('fromLink')}</button></div>
+  dlg({ title:t(title), body:`<div class="mtabs mchoose"><button class="on" data-mt="dev">${ic('upload')}<span><b>${t('fromDevice')}</b><small>${t('fromDeviceD')}</small></span></button><button data-mt="lnk">${ic('globe')}<span><b>${t('fromLink')}</b><small>${t('fromLinkD')}</small></span></button></div>
     <div id="mtDev"><div class="dropz" id="dropZ">${ic('upload')}<b>${t('chooseFile')}</b><small>${t('dropHere')}</small></div></div>
     <div id="mtLnk" style="display:none"><label class="lbl">${t('fromLink')}</label><input type="url" class="ltr" id="lnkIn" placeholder="${t('linkPh')}" spellcheck="false"><div class="hint">${t(hint)}</div></div>`,
     actions:[{ label:t('cancel') }, { label:t('add'), kind:'primary', cb:null }],
     onOpen:() => {
       const addBtn = $('dlgA').querySelector('.primary'); addBtn.style.display = 'none';
       const setTab = n => { document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mt === n)); $('mtDev').style.display = n === 'dev' ? '' : 'none'; $('mtLnk').style.display = n === 'lnk' ? '' : 'none'; addBtn.style.display = n === 'lnk' ? '' : 'none'; if(n === 'lnk'){ const li = $('lnkIn'); li.focus(); if(!li.value){ try{ navigator.clipboard.readText().then(x => { x = (x || '').trim(); if(/^https?:\/\/\S+$/i.test(x) && !li.value) li.value = x; }).catch(() => {}); }catch(e){} } } };
-      document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => setTab(b.dataset.mt));
+      document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => { setTab(b.dataset.mt); if(b.dataset.mt === 'dev') pick(); });   // v7.0: زر «من ملفات الجهاز» يفتح اختيار الملف فوراً
       const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = kind === 'audio' ? 'audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4' : ACCEPT[kind] + '*'; fi.multiple = !after; fi.onchange = async () => { if(await addFiles(kind, after ? Array.from(fi.files).slice(0, 1) : fi.files, after)) closeDlg(); }; fi.click(); };
       const dz = $('dropZ'); dz.onclick = pick;
       dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');

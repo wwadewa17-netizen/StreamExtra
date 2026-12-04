@@ -517,7 +517,7 @@ const MIME = {
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/mp4', '.webm': 'video/webm',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.svg': 'image/svg+xml'
 };
-const MAX_BYTES = 400 * 1024 * 1024;
+const MAX_BYTES = 200 * 1024 * 1024;   // v7.0: 200MB (كان 400) لتقليل ذروة الرام عند التحميل من رابط
 const isYouTube = (u) => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(u.hostname);
 const ytdlpBundled = () => path.join(process.resourcesPath, 'yt-dlp.exe');
 const ytdlpPath = () => path.join(dataDir, 'yt-dlp.exe');   // v6.9: نسخة في AppData تُحدَّث وتُحمَّل تلقائياً (المجلد الأساسي قد يكون للقراءة فقط)
@@ -674,7 +674,7 @@ function runYtdlpOnce(url, kind) {
     const fmt = kind === 'audio' ? 'bestaudio[ext=m4a]/bestaudio/best'
       : hasFf ? 'bv*[vcodec^=avc1][height<=720]+ba[ext=m4a]/bv*[height<=720]+ba/b[ext=mp4][height<=720]/b[height<=720]/b'
               : 'best[ext=mp4][height<=720]/best[height<=720]/best';
-    const args = ['--no-playlist', '--no-progress', '--no-warnings', '--no-mtime', '--windows-filenames', '--retries', '3', '--fragment-retries', '3', '--socket-timeout', '20', '--max-filesize', '400M', '-f', fmt];
+    const args = ['--no-playlist', '--no-progress', '--no-warnings', '--no-mtime', '--windows-filenames', '--retries', '3', '--fragment-retries', '3', '--socket-timeout', '20', '--max-filesize', '200M', '-f', fmt];
     if (hasFf) args.push('--ffmpeg-location', ffmpegPath());
     if (kind === 'video' && hasFf) args.push('--merge-output-format', 'mp4');
     args.push('-o', path.join(tmp, '%(title).80s.%(ext)s'), '--', url);
@@ -730,6 +730,13 @@ ipcMain.handle('media:fetch', async (_e, req) => {
     return r;
   } catch (e) { return { ok: false, code: 'fail', detail: e.message }; }
 });
+
+/* v7.0: تنظيف دوري لذاكرة التخزين المؤقت (الصور والصفحات المخبأة في الرام) كل 6 دقائق */
+setInterval(() => {
+  try { session.defaultSession.clearCache().catch(() => {}); } catch (e) {}
+  try { if (typeof KICK_PART !== 'undefined') session.fromPartition(KICK_PART).clearCache().catch(() => {}); } catch (e) {}
+  try { session.fromPartition('persist:streamextra-kickweb').clearCache().catch(() => {}); } catch (e) {}
+}, 6 * 60 * 1000).unref();
 
 /* ============ v6.9: قياس ما يأخذه البرنامج من الجهاز (معالج + رام) ============
    نقرأ app.getAppMetrics() مرتين بفاصل ثانيتين ونصف (percentCPU = منذ آخر استدعاء)، ونضيف عملية ffmpeg أثناء البث (هي أثقل جزء غالباً)
@@ -1483,7 +1490,7 @@ function webJsonViaWindow(url) {
   return new Promise((resolve) => {
     let w;
     try {
-      w = new BrowserWindow({ show: false, width: 800, height: 600, webPreferences: { partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+      w = new BrowserWindow({ show: false, width: 800, height: 600, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     } catch (e) { return resolve(null); }
     let finished = false;
     const end = (v) => { if (finished) return; finished = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} resolve(v); };
@@ -1508,7 +1515,7 @@ function webJsonViaPage(slug) {
     if (!/^[a-z0-9_\-]+$/i.test(slug)) return resolve(null);
     let w;
     try {
-      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     } catch (e) { return resolve(null); }
     let finished = false;
     const end = (v) => { if (finished) return; finished = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} resolve(v); };
@@ -1537,7 +1544,7 @@ function webIdsViaSocket(slug) {
     if (!/^[a-z0-9_\-]+$/i.test(slug)) return resolve(null);
     let w;
     try {
-      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     } catch (e) { return resolve(null); }
     let finished = false, dbg = null, room = 0, chan = 0, timer = null;
     const end = (v) => {
@@ -1824,7 +1831,7 @@ async function webUpdateInfo(slug, fields) {
   if (!token) return { ok: false, code: 'webLogin' };
   return new Promise((resolve) => {
     let w;
-    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
+    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
     catch (e) { return resolve({ ok: false, code: 'web' }); }
     let done = false;
     const end = (v) => { if (done) return; done = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} resolve(v); };
@@ -1884,7 +1891,7 @@ function kwOpen(slug) {
   kwClose(); kwSlug = slug;
   return new Promise((resolve) => {
     let w;
-    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
+    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
     catch (e) { return resolve(null); }
     kwWin = w; w.webContents.setUserAgent(WEB_UA);
     let done = false; const fin = (v) => { if (done) return; done = true; resolve(v); };
@@ -2370,7 +2377,7 @@ function bridgeStart(slug) {
   bridge.stopped = false; bridge.slug = slug;
   let w;
   try {
-    w = new BrowserWindow({ show: false, width: 520, height: 700, webPreferences: { partition: 'persist:streamextra-kickembed', preload: path.join(__dirname, 'bridge-preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+    w = new BrowserWindow({ show: false, width: 520, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickembed', preload: path.join(__dirname, 'bridge-preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   } catch (e) { bridge.stopped = true; return false; }
   bridge.w = w;
   try { w.webContents.setAudioMuted(true); } catch (e) {}
@@ -2634,7 +2641,7 @@ function dashOpen(slug, page) {
   if (cur && cur.slug === slug && cur.w && !cur.w.isDestroyed()) return true;
   dashClose(pg);
   let w;
-  try { w = new BrowserWindow({ show: false, width: 900, height: 800, webPreferences: { partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
+  try { w = new BrowserWindow({ show: false, width: 900, height: 800, webPreferences: { images: false, webgl: false, spellcheck: false, partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
   catch (e) { return false; }
   try { w.webContents.setAudioMuted(true); } catch (e) {}
   w.webContents.setUserAgent(WEB_UA);

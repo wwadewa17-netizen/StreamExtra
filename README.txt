@@ -49,6 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.0
+- Version 7.0. Add image/video/audio now opens with two cards: From device files (opens the picker) / Add a link. Lower RAM: big images downscaled to 1920 max, hidden Kick windows without images/WebGL, periodic cache clearing, 200MB link download cap.
+
 v6.9
 - Version 6.9. Settings -> General: new "App performance on your PC" card with a "Measure performance now" button (CPU + RAM of the app, UI / GPU / ffmpeg breakdown while live, whole-PC load, verdict Light / Medium / Heavy). Add image / video / audio from a link: page links (Discord, Telegram, Tenor, Imgur...) are resolved to the real file (og:image / og:video), file type is sniffed from content, drag or paste a link; YouTube / other sites use yt-dlp (auto-downloaded to %AppData%\StreamExtra if missing, auto-updated on failure, merged 720p video with audio); image from a YouTube link = thumbnail; "Add sound" on an item now accepts a link too and the audio picker accepts mp4 files.
 

@@ -5,11 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.9",
-  "releaseDate": "2026-12-04",
+  "version": "7.0",
+  "releaseDate": "2026-12-05",
   "notes": {
     "ar": [
-      "الإصدار 6.9",
+      "الإصدار 7.0",
+      "عند إضافة صورة أو فيديو أو صوت تظهر الآن بطاقتان واضحتان: «من ملفات الجهاز» (تفتح اختيار الملف مباشرة) و«إضافة رابط» (يوتيوب، ديسكورد، تيليجرام، رابط مباشر...)",
+      "تقليل استهلاك الرام: الصور الكبيرة تُصغَّر تلقائياً إلى 1920 كحد أقصى (كانت تحتل عشرات الميجابايت لكل صورة)، ونوافذ Kick المخفية بلا صور ولا WebGL، وتنظيف دوري للذاكرة المؤقتة، وحد التحميل من رابط 200MB. الأثر الفعلي يختلف حسب جهازك: قِسه من «قياس الأداء»",
+      "الإصدار 6.9 (السابق):",
       "إعدادات ← عام ← بطاقة جديدة «أداء البرنامج على جهازك» وزر «قياس الأداء الآن»: يقيس خلال 3 ثوانٍ كم يأخذ البرنامج من المعالج والرام (مع تفصيل الواجهة وكرت الشاشة وترميز ffmpeg أثناء البث) وحمل الجهاز كله، ويعطيك الحكم: خفيف أو متوسط أو ثقيل مع نصيحة لو ثقيل",
       "إضافة صورة / فيديو / صوت من رابط صارت أقوى: روابط ديسكورد وتيليجرام وTenor وImgur وغيرها (حتى لو رابط صفحة وليس رابط الملف نفسه) تُقرأ تلقائياً، والتعرف على نوع الملف من محتواه، ويمكنك سحب الرابط للنافذة أو لصقه (يُلصق تلقائياً من الحافظة)",
       "فيديو يوتيوب أو روابط مواقع أخرى (تويتر، تيك توك...) و«صوت» من يوتيوب: جودة فيديو أفضل حتى 720p مع الصوت، وتحميل yt-dlp تلقائياً لو مفقود وتحديثه تلقائياً لو فشل التحميل. صورة من رابط يوتيوب تأخذ الصورة المصغّرة للفيديو",
@@ -185,7 +188,10 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 6.9",
+      "Version 7.0",
+      "Adding an image, video or audio now shows two clear cards: \"From device files\" (opens the file picker straight away) and \"Add a link\" (YouTube, Discord, Telegram, direct link...)",
+      "Lower RAM use: large images are downscaled automatically to 1920 max (each used tens of MB), hidden Kick windows run without images or WebGL, the memory cache is cleared periodically, and the link download limit is 200MB. The real effect depends on your PC: check it with \"Measure performance\"",
+      "Version 6.9 (previous):",
       "Settings > General > new card \"App performance on your PC\" with a \"Measure performance now\" button: in 3 seconds it measures how much CPU and RAM the app uses (broken down into UI, GPU and the ffmpeg encoder while live) plus the whole PC load, and gives a verdict: light, medium or heavy, with advice when heavy",
       "Adding an image / video / audio from a link is stronger: Discord, Telegram, Tenor, Imgur and other links (even a page link rather than the file link itself) are read automatically, the file type is detected from its content, and you can drag a link into the window or paste it (auto-pasted from the clipboard)",
       "YouTube video or other sites (Twitter, TikTok...) and audio from YouTube: better video quality up to 720p with sound, yt-dlp is downloaded automatically if missing and updated automatically if a download fails. An image from a YouTube link takes the video thumbnail",
