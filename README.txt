@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v6.1
+----
+- Version 6.1. Stronger Kick dashboard watcher: the app watches the Activity page of the Kick dashboard live (MutationObserver, no polling) and puts the new follower's ACCOUNT NAME in the alert the moment it appears. Reads names from the account link / bold text / plain text (Arabic, English, any language), ignores old followers and your own channel, reinstalls itself if Kick reloads the page, and a "Follower watcher" line in the chat diagnostics shows its state. Version bumped to 6.1.
+
 v6.0
 ----
 - Version 6.0. Follower alert shows the follower's ACCOUNT NAME: the app reads the Activity page of the Kick dashboard directly (live, no server polling) and puts the name in the alert; the generic "New follower" text is only a fallback after 8 seconds. Faster/lighter Kick checks (fast mode only right after a follower arrives). The name font picker is now a simple dropdown menu with a live preview. Version bumped to 6.0.

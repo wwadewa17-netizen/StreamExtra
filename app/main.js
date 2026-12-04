@@ -2227,16 +2227,29 @@ function bridgeStart(slug) {
    + مسارات الموقع المعروفة (events / bans ...) نجرّبها عبر جسر الموقع، وكل محاولة ورقم HTTP تظهر في ⓘ تشخيص الشات. */
 const DASH_PAGES = { session: 'session-info', activity: 'activity-feed', mod: 'mod-actions', info: 'stream-info', channel: 'channel-actions' };
 const dash = { wins: {}, log: [], slug: '', tab: '', idle: {}, domSeen: {} };
-/* v6.0: قارئ مباشر لصفحة «النشاط» في لوحة تحكم Kick. الصفحة تعرض المتابع الجديد لحظة حدوثه مع اسم حسابه،
-   فنقرأ الصفحة نفسها كل نصف ثانية (بدون أي طلبات للسيرفر) ونرسل الاسم فوراً للتنبيه. */
-function domScanPage(seedJson, slug) {
+/* v6.1: مراقب المتابعين في لوحة تحكم Kick (احترافي ولحظي).
+   نفتح صفحة «النشاط» في نافذة مخفية بنفس جلسة تسجيل دخولك، ونحقن داخلها مراقباً (MutationObserver):
+   لحظة ما تظهر في الصفحة سطر «فلان تابعك» يلتقط المراقب اسم الحساب ويرسله فوراً للبرنامج ← يُكتب في التنبيه.
+   - أول قراءة للصفحة تُعتبر «خط أساس» (المتابعون القدامى لا يطلع لهم تنبيه)
+   - الأسماء تُقرأ من رابط الحساب أو الخط العريض أو النص (عربي / إنجليزي / أي لغة، مع _ - .)
+   - إعادة تثبيت تلقائية لو أعادت Kick تحميل الصفحة، ونتيجة القراءة تظهر في ⓘ التشخيص */
+function domWatchPage(seedJson, slug) {
   try {
-    var S = window.__seFS;
-    if (!S) { var seed = JSON.parse(seedJson || '[]'), mp = {}; seed.forEach(function (n) { mp[n] = 1; }); S = window.__seFS = { seen: mp, base: seed.length > 0, t0: Date.now(), stable: 0, sig: null, mark: 0 }; }
-    var now = Date.now(), me = String(slug || '').toLowerCase();
-    var STOP = /^(followed|follows|following|follow|you|your|new|follower|followers|just|now|started|is|has|a|an|the|to|ago|sec|secs|second|seconds|min|mins|minute|minutes|hour|hours|hr|hrs|day|days|am|pm|and|channel|activity|feed|today|yesterday|ago|live|stream|chat)$/i;
-    var KW = /\bfollow(?:ed|s|ing)?\b|\bfollower\b|بمتابع|يتابع|تابع/i;
-    var okName = function (t) { t = String(t || '').trim(); return /^[A-Za-z0-9][A-Za-z0-9_\-.]{1,24}$/.test(t) && !/^\d+$/.test(t) && !/^\d+[smhd]$/i.test(t) && !STOP.test(t) && t.toLowerCase() !== me; };
+    var W = window.__seW;
+    if (W) return W.status();
+    var seed = []; try { seed = JSON.parse(seedJson || '[]'); } catch (e) {}
+    var S = { seen: {}, base: seed.length > 0, t0: Date.now(), stable: 0, sig: '', dirty: true, last: 0, rows: 0, sample: [], emitted: 0, err: '' };
+    seed.forEach(function (n) { S.seen[String(n).toLowerCase()] = 1; });
+    var me = String(slug || '').toLowerCase();
+    var STOP = /^(followed|follows|following|follow|you|your|new|follower|followers|just|now|started|is|has|a|an|the|to|ago|sec|secs|second|seconds|min|mins|minute|minutes|hour|hours|hr|hrs|day|days|am|pm|and|channel|activity|feed|today|yesterday|live|stream|chat|kick|view|open|profile|more|less|show|hide|all|of|on|in|at|by|قناتك|قناتي|لقناتك|لك|الآن|الان|منذ|ثانية|ثواني|دقيقة|دقائق|ساعة|ساعات|جديد|تابع|متابع|يتابع|بمتابعتك)$/i;
+    var KW_EN = /\bfollow(?:ed|s|ing)?\b|\bfollower\b/i, KW_AR = /تابع|متابع|يتابع|بمتابعتك/;
+    var NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N}_\-.]{1,24}$/u;
+    var BAD_PATH = /^(dashboard|popout|activity-feed|stream-info|session-info|mod-actions|channel-actions|login|signin|categories|browse|following|community|settings|moderation|creator-dashboard|search|help|terms|privacy)$/i;
+    var okName = function (t) {
+      t = String(t || '').trim().replace(/^@/, '');
+      return NAME_RE.test(t) && !/^\d+$/.test(t) && !/^\d+[smhd]$/i.test(t) && !STOP.test(t) && t.toLowerCase() !== me;
+    };
+    var hasKw = function (s) { return KW_EN.test(s) || KW_AR.test(s); };
     var tooOld = function (t) {
       var m = t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|s|m|h|d)\b/i);
       if (m) { var n = +m[1], u = m[2].toLowerCase().charAt(0); if (u === 'h' || u === 'd') return true; if (u === 'm' && n >= 2) return true; }
@@ -2244,58 +2257,108 @@ function domScanPage(seedJson, slug) {
       if (a) { var hh = +a[1], mm = +a[2]; if (a[3]) { var pm = /pm/i.test(a[3]); if (pm && hh < 12) hh += 12; if (!pm && hh === 12) hh = 0; } var d = new Date(); var diff = Math.abs((d.getHours() * 60 + d.getMinutes()) - (hh * 60 + mm)); if (diff > 3 && diff < 1437) return true; }
       return false;
     };
-    var txtOf = function (el) {   // نصوص العنصر مفصولة بمسافات (حتى لا يلتصق الاسم بكلمة followed)
+    var txtOf = function (el) {
       var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, out = [];
       while ((n = tw.nextNode())) { var x = (n.nodeValue || '').trim(); if (x) out.push(x); if (out.length > 40) break; }
       return out.join(' ').replace(/\s+/g, ' ').trim();
     };
-    var pick = function (el, t) {
-      var a = el.querySelector && el.querySelector('a[href]'), c = [];
-      if (a && okName(txtOf(a))) c.push(txtOf(a));
-      t.split(/[\s,:;·•|()\[\]!@]+/).forEach(function (tok) { if (okName(tok)) c.push(tok); });
-      return c[0] || '';
+    var slugOfHref = function (h) {
+      var m = String(h || '').match(/^(?:https?:\/\/(?:www\.|dashboard\.)?kick\.com)?\/([A-Za-z0-9_\-]{2,25})\/?(?:[?#].*)?$/);
+      return m && !BAD_PATH.test(m[1]) ? m[1] : '';
     };
-    var names = [], dup = {}, w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null), nd, hits = 0;
-    while ((nd = w.nextNode()) && hits < 80) {
-      var v = nd.nodeValue; if (!v || v.length > 160 || !KW.test(v)) continue; hits++;
-      var el = nd.parentElement;
-      for (var up = 0; el && up < 4; up++, el = el.parentElement) {
-        var t = txtOf(el); if (!t || t.length > 220) break;
-        var nm = pick(el, t);
-        if (nm) { if (!tooOld(t) && !dup[nm.toLowerCase()]) { dup[nm.toLowerCase()] = 1; names.push(nm); } else if (tooOld(t)) { S.seen[nm.toLowerCase()] = 1; } break; }
+    var pick = function (el, t, strong) {
+      var c = [], i, k;
+      var as = el.querySelectorAll ? el.querySelectorAll('a[href]') : [];
+      for (i = 0; i < as.length && i < 6; i++) { k = txtOf(as[i]); if (okName(k)) c.push(k); else { k = slugOfHref(as[i].getAttribute('href')); if (k && okName(k)) c.push(k); } }
+      if (c.length) return c[0];
+      var bs = el.querySelectorAll ? el.querySelectorAll('b,strong,[class*="name" i],[class*="user" i],[class*="display" i],[class*="font-bold"],[class*="font-semibold"]') : [];
+      for (i = 0; i < bs.length && i < 8; i++) { k = txtOf(bs[i]); if (okName(k)) return k.replace(/^@/, ''); }
+      if (strong) return '';
+      var toks = t.split(/[\s,:;·•|()\[\]!؟?،]+/);
+      for (i = 0; i < toks.length; i++) { k = toks[i].replace(/^@/, ''); if (okName(k) && !hasKw(k)) return k; }
+      return '';
+    };
+    var collect = function () {
+      var names = [], dup = {}, rows = 0, sample = [];
+      var w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null), nd, hits = 0;
+      while ((nd = w.nextNode()) && hits < 120) {
+        var v = nd.nodeValue; if (!v || v.length > 200 || !hasKw(v)) continue; hits++;
+        var found = false;
+        for (var pass = 0; pass < 2 && !found; pass++) {   // المرحلة 0: رابط/خط عريض فقط (الأدق)، المرحلة 1: النص العادي
+          var el = nd.parentElement;
+          for (var up = 0; el && up < 5; up++, el = el.parentElement) {
+            var t = txtOf(el); if (!t || t.length > 240) break;
+            var nm = pick(el, t, pass === 0);
+            if (nm) {
+              found = true; rows++; if (sample.length < 3) sample.push(t.slice(0, 90));
+              var key = nm.toLowerCase();
+              if (tooOld(t)) S.seen[key] = 1;
+              else if (!dup[key]) { dup[key] = 1; names.push({ n: nm, t: t }); }
+              break;
+            }
+          }
+        }
       }
-    }
-    var sig = names.join(','), fresh = [];
-    if (!S.base) {
-      if (sig === S.sig) S.stable++; else { S.stable = 0; S.sig = sig; }
-      names.forEach(function (n) { S.seen[n.toLowerCase()] = 1; });
-      if (document.readyState === 'complete' && ((S.stable >= 3 && now - S.t0 > 3500) || now - S.t0 > 9000)) S.base = true;
-    } else {
-      names.forEach(function (n) { var k = n.toLowerCase(); if (!S.seen[k]) { S.seen[k] = 1; fresh.push(n); } });
-      if (fresh.length > 3) fresh = [];   // دفعة كبيرة = تحميل قديم وليست متابعين لحظيين
-    }
-    return { f: fresh, a: Object.keys(S.seen).slice(-300), n: names.length, b: S.base ? 1 : 0 };
+      S.rows = rows; if (sample.length) S.sample = sample;
+      return names;
+    };
+    var emit = function (o) { S.emitted++; try { console.log('__SE_FOLLOW__' + JSON.stringify({ n: o.n, t: o.t.slice(0, 120) })); } catch (e) {} };
+    var scan = function () {
+      S.last = Date.now(); S.dirty = false;
+      try {
+        var names = collect(), now = Date.now(), sig = names.map(function (o) { return o.n; }).join(',');
+        if (!S.base) {
+          if (sig === S.sig) S.stable++; else { S.stable = 0; S.sig = sig; }
+          names.forEach(function (o) { S.seen[o.n.toLowerCase()] = 1; });
+          if (document.readyState === 'complete' && ((S.stable >= 6 && now - S.t0 > 3000) || now - S.t0 > 8000)) S.base = true;
+        } else {
+          var fresh = [];
+          names.forEach(function (o) { var k = o.n.toLowerCase(); if (!S.seen[k]) { S.seen[k] = 1; fresh.push(o); } });
+          if (fresh.length <= 3) fresh.forEach(emit);   // دفعة كبيرة = تحميل قديم وليست متابعين لحظيين
+        }
+      } catch (e) { S.err = String(e && e.message || e).slice(0, 80); }
+    };
+    try { new MutationObserver(function () { S.dirty = true; }).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    setInterval(function () { var now = Date.now(); if (now - S.last >= 150 && (S.dirty || !S.base || now - S.last > 2500)) scan(); }, 100);
+    W = window.__seW = { status: function () { return { b: S.base ? 1 : 0, rows: S.rows, sample: S.sample, em: S.emitted, err: S.err, a: Object.keys(S.seen).slice(-300) }; } };
+    return W.status();
   } catch (e) { return { err: String(e && e.message || e).slice(0, 80) }; }
+}
+function domFollowFound(D, nm, ctx) {
+  nm = String(nm || '').trim().replace(/^@/, ''); if (!nm || nm.length > 40) return;
+  const k = nm.toLowerCase(), now = Date.now();
+  D.recent = D.recent || {}; if (D.recent[k] && now - D.recent[k] < 20000) return; D.recent[k] = now;
+  D.lastName = nm; D.lastAt = now;
+  dlog('activity', 200, 'dom NEW follower ' + nm + (ctx ? ' ← ' + String(ctx).slice(0, 50) : ''));
+  send('kick:dash', { page: 'activity', url: '/dom', status: 200, dom: true, j: { data: [{ type: 'follow', username: nm, created_at: new Date().toISOString() }] } });
 }
 function domScanStart(D) {
   if (D.page !== 'activity' || D.scanT) return;
-  D.scanT = setInterval(async () => {
+  if (!D.consoleHook) {
+    D.consoleHook = true;
+    D.w.webContents.on('console-message', (a, b, c) => {   // الاسم يصل لحظياً من داخل الصفحة (يدعم صيغتي Electron القديمة والجديدة)
+      try {
+        const msg = (a && typeof a === 'object' && typeof a.message === 'string') ? a.message : c;
+        if (typeof msg !== 'string' || msg.indexOf('__SE_FOLLOW__') !== 0) return;
+        const o = JSON.parse(msg.slice(13)); domFollowFound(D, o && o.n, o && o.t);
+      } catch (e) {}
+    });
+  }
+  const beat = async () => {
     if (D.busy) return;
     if (!D.w || D.w.isDestroyed() || dash.wins[D.page] !== D) { clearInterval(D.scanT); D.scanT = null; return; }
     D.busy = true;
     try {
       const seed = JSON.stringify((dash.domSeen[D.slug] || []).slice(-300));
-      const r = await D.w.webContents.executeJavaScript('(' + domScanPage.toString() + ')(' + JSON.stringify(seed) + ',' + JSON.stringify(D.slug) + ')');
+      const r = await D.w.webContents.executeJavaScript('(' + domWatchPage.toString() + ')(' + JSON.stringify(seed) + ',' + JSON.stringify(D.slug) + ')');   // يثبّت المراقب مرة واحدة ويرجع حالته
       if (!r) return;
       if (r.err) { if (D.lastErr !== r.err) { D.lastErr = r.err; dlog('activity', 0, 'dom err ' + r.err); } return; }
       if (r.a) dash.domSeen[D.slug] = r.a;
-      if (r.n !== D.lastN) { D.lastN = r.n; dlog('activity', 200, 'dom follow rows ' + r.n + (r.b ? '' : ' (baseline)')); }
-      (r.f || []).forEach((nm) => {
-        dlog('activity', 200, 'dom NEW follower ' + nm);
-        send('kick:dash', { page: 'activity', url: '/dom', status: 200, dom: true, j: { data: [{ type: 'follow', username: nm, created_at: new Date().toISOString() }] } });
-      });
+      D.info = { base: !!r.b, rows: r.rows || 0, sample: r.sample || [], at: Date.now() };
+      if (r.rows !== D.lastN) { D.lastN = r.rows; dlog('activity', 200, 'dom follow rows ' + r.rows + (r.b ? '' : ' (baseline)')); }
     } catch (e) {} finally { D.busy = false; }
-  }, 500);
+  };
+  beat(); D.scanT = setInterval(beat, 2000);   // نبض كل ثانيتين: يعيد التثبيت لو تغيّرت الصفحة ويحدّث التشخيص
 }
 function dlog(page, status, note) { dash.log.push({ t: Date.now(), page, status, note: String(note || '').slice(0, 140) }); if (dash.log.length > 40) dash.log.shift(); }
 function dashClose(page) {
@@ -2426,7 +2489,7 @@ ipcMain.handle('kick:diag', async () => {
   d.fl = frameLog.slice(-8); d.pageWs = (d.probe && d.probe.wsUrls) || [];
   d.cf = /just a moment|attention required|verify you are human|cloudflare/i.test(d.title);
   d.kw = KW_LOG.slice(-14);
-  d.dash = dash.log.slice(-12); d.dashWins = Object.keys(dash.wins);
+  d.dash = dash.log.slice(-12); d.dashWins = Object.keys(dash.wins); try { const A = dash.wins.activity; d.followWatch = A ? Object.assign({ on: true, last: A.lastName || '', lastAt: A.lastAt || 0 }, A.info || {}) : { on: false }; } catch (e) {}
   return d;
 });
 ipcMain.handle('kick:bridgeShow', (_e, slug) => {

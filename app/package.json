@@ -5,10 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "6.0",
+  "version": "6.1",
   "releaseDate": "2026-12-04",
   "notes": {
     "ar": [
+      "الإصدار 6.1",
+      "مراقب لوحة تحكم Kick أقوى وأسرع: صار البرنامج يراقب صفحة «النشاط» في لوحة Kick لحظياً (بدون فحص دوري)، فلحظة ما يظهر سطر المتابعة يلتقط اسم حساب المتابع ويضعه في التنبيه مباشرة",
+      "قراءة الاسم أدق: من رابط الحساب أو الخط العريض أو النص، ويدعم الأسماء العربية والإنجليزية وأي لغة (مع _ - .)، ويتجاهل المتابعين القدامى واسم قناتك",
+      "ثبات أعلى: يعيد المراقب تثبيت نفسه تلقائياً إذا أعادت Kick تحميل الصفحة، وسطر جديد «Follower watcher» في ⓘ التشخيص يوضح حالته وآخر اسم التقطه",
+      "الإصدار 6.0 (السابق):",
       "الإصدار 6.0",
       "اسم المتابع في التنبيه: صار البرنامج يقرأ صفحة «النشاط» في لوحة تحكم Kick مباشرةً، فيظهر اسم حساب المتابع في التنبيه خلال لحظات بدل عبارة «متابع جديد» (والتنبيه يتأخر فقط إذا ما ظهر الاسم بعد 8 ثوانٍ)",
       "استجابة أسرع وأخفّ: فحص Kick السريع يعمل فقط بعد وصول متابع جديد، وبباقي الوقت يهدأ بدل الفحص كل ثانية",
@@ -142,6 +147,11 @@
       "الإصدار 3.6"
     ],
     "en": [
+      "Version 6.1",
+      "Stronger, faster Kick dashboard watcher: the app now watches the Activity page of your Kick dashboard live (no periodic polling), so the moment a follow row appears it grabs the follower's account name and puts it in the alert right away",
+      "More accurate name reading: from the account link, bold text or plain text, with Arabic, English and any-language names (including _ - .), ignoring old followers and your own channel name",
+      "More stable: the watcher reinstalls itself automatically if Kick reloads the page, and a new \"Follower watcher\" line in the ⓘ diagnostics shows its state and the last name it caught",
+      "Version 6.0 (previous):",
       "Version 6.0",
       "Follower name in the alert: the app now reads the Activity page of your Kick dashboard directly, so the follower's account name appears in the alert within moments instead of the generic \"New follower\" text (the generic text is only used if no name shows up after 8 seconds)",
       "Faster and lighter: the fast Kick check runs only right after a new follower arrives, and stays calm the rest of the time instead of checking every second",

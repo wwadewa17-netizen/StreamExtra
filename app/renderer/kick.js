@@ -1125,6 +1125,7 @@ body{color:${txt}!important}
       (d.wsUrl ? row('Kick WS', d.wsUrl.replace(/^wss:\/\//, '')) : '') +
       row('Shown in app', d.shown || 0, (d.shown || 0) > 0) +
       (Array.isArray(d.kw) && d.kw.length ? d.kw.map(x => row('Kick web ' + (x.tag || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 300)).join('') : '') +
+      (d.followWatch ? row('Follower watcher', d.followWatch.on ? ((d.followWatch.base ? 'ready' : 'reading…') + ' · rows ' + (d.followWatch.rows || 0) + (d.followWatch.last ? ' · last: ' + d.followWatch.last : '')) : t('kStNo'), !!d.followWatch.on && !!d.followWatch.base) : '') +
       row('Dash windows', (d.dashWins || []).join(', ') || '–', (d.dashWins || []).length > 0) +
       (window.KX && KX.counts ? row('Panels data', 'activity ' + KX.counts().act + ' · mod ' + KX.counts().mod) : '') +
       (Array.isArray(d.dash) && d.dash.length ? d.dash.map(x => row('Dash ' + (x.page || ''), x.status + ' ' + (x.note || ''), x.status >= 200 && x.status < 400)).join('') : '') +
