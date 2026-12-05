@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   v3.0 · صفحة الصوت في الإعدادات: اختيار مخرج الصوت والمايك (مدخل الصوت) + «تعيين تلقائي» لفحص الإنترنت
+   v3.0 · صفحة الصوت في الإعدادات: اختيار مخرج الصوت والمايك (مدخل الصوت) + «تعيين تلقائي» لفحص الجهاز
    - مخرج الصوت: تُسمع منه تجربة الصوت عبر AudioContext.setSinkId. البث لا يتأثر.
    - المايك: يُطبَّق على كل مصادر المايك الحالية، ويُستعمل لأي مايك جديد.
    ============================================================ */
@@ -10,7 +10,7 @@
     dvOut: 'مخرج الصوت (للتجربة)', dvOutH: 'تجربة الصوت تُسمع من هذا الجهاز. المشاهدون لا يتأثرون.',
     dvMic: 'المايك (مدخل الصوت)', dvMicH: 'يُطبَّق على كل مصادر المايك في المشاهد.',
     dvRefresh: 'تحديث قائمة الأجهزة', dvDefault: 'الجهاز الافتراضي لويندوز', dvDev: 'جهاز صوت',
-    dvAuto: 'تعيين تلقائي بعد الفحص', dvAutoH: 'مفعّل: بعد فحص الإنترنت والجهاز يضبط البرنامج أفضل جودة وإطارات (FPS) مباشرة. مطفأ: تظهر التوصية فقط وتطبّقها أنت بزر «تطبيق التوصية».',
+    dvAuto: 'ضبط تلقائي بعد الفحص', dvAutoH: 'مفعّل: بعد فحص الجهاز والإنترنت يبدّل البرنامج الإعداد غير المناسب إلى الأنسب تلقائياً. مطفأ: يبقى اختيارك كما هو وتظهر لك حالة «مدعوم / غير مدعوم» فقط.',
     dvOutFail: 'تعذر استخدام هذه السماعة، رجعنا للجهاز الافتراضي'
   });
   Object.assign(I18N.en, {
@@ -18,7 +18,7 @@
     dvOut: 'Audio output (for tests)', dvOutH: 'Sound tests play through this device. Viewers are not affected.',
     dvMic: 'Microphone (audio input)', dvMicH: 'Applies to every microphone source in your scenes.',
     dvRefresh: 'Refresh device list', dvDefault: 'Windows default device', dvDev: 'Audio device',
-    dvAuto: 'Auto-set after the check', dvAutoH: 'On: after the internet & device check the app sets the best quality and frame rate (FPS) right away. Off: only the recommendation is shown and you apply it with “Apply recommendation”.',
+    dvAuto: 'Auto-adjust after the check', dvAutoH: 'On: after the device & internet check the app switches an unsuitable setting to the best one automatically. Off: your choice stays as it is and you only see the “Supported / Unsupported” status.',
     dvOutFail: 'Could not use this output device, fell back to the default'
   });
   const BAD = new Set(['default', 'communications']);

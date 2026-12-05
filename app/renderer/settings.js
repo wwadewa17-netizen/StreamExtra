@@ -12,7 +12,6 @@
     general:     { ic: 'palette',  grp: 0 },
     video:       { ic: 'monitor',  grp: 1, foot: true },
     audio:       { ic: 'music',    grp: 1, foot: true },
-    network:     { ic: 'activity', grp: 1, foot: true },
     kick:        { ic: 'link',     grp: 2, foot: true },
     hotkeys:     { ic: 'keyboard', grp: 3 },
     transitions: { ic: 'shuffle',  grp: 3 },
@@ -21,11 +20,11 @@
 
   Object.assign(I18N.ar, {
     grpGeneral: 'عام', grpStream: 'البث', grpKick: 'Kick', grpControl: 'التحكم',
-    stDest: 'وجهة البث', stVideo: 'جودة البث', stEncoder: 'التشفير', stNetwork: 'فحص الإنترنت', stReview: 'مراجعة وقياس',
+    stDest: 'وجهة البث', stVideo: 'جودة البث', stEncoder: 'التشفير', stReview: 'مراجعة وقياس',
     pg_general: 'لغة البرنامج ومظهره.',
-    pg_dest: 'رابط ومفتاح البث من Kick. هنا يُرسل البرنامج الفيديو.', pg_video: 'الدقة والإطارات وجودة الصورة.',
+    pg_dest: 'رابط ومفتاح البث من Kick. هنا يُرسل البرنامج الفيديو.', pg_video: 'فحص جهازك وإنترنتك، اختيار الدقة والإطارات (جودات Kick فقط)، والتأكد أن الجودة ظاهرة في Kick.',
     pg_encoder: 'كيف يضغط البرنامج الفيديو قبل إرساله: السرعة، نمط الإرسال، التأخير.', pg_audio: 'اختر مخرج الصوت والمايك.',
-    pg_network: 'قِس سرعة رفعك وأداء جهازك واحصل على إعداد مقترح.', pg_review: 'ملخص كل إعدادات البث + قياس حقيقي أثناء البث.',
+    pg_review: 'ملخص كل إعدادات البث + قياس حقيقي أثناء البث.',
     pg_kick: 'كل ربط Kick في صفحة وحدة: القناة، رابط ومفتاح البث، وتسجيل الدخول للشات والإشراف.', pg_hotkeys: 'اختصارات لوحة المفاتيح للمشاهد والبث والمايك.', pg_transitions: 'شكل ومدة الانتقال بين المشاهد.',
     pgLangS: 'اختر لغة الواجهة، والاتجاه يتغيّر تلقائياً.', pgThemeS: 'مظهر نهاري أو ليلي.',
     stAutoSaved: 'تُحفظ التغييرات تلقائياً', stAutoDone: 'تم الحفظ تلقائياً', stLiveNote: 'البث شغّال — التغييرات تُطبَّق من البث القادم',
@@ -41,11 +40,11 @@
   });
   Object.assign(I18N.en, {
     grpGeneral: 'General', grpStream: 'Streaming', grpKick: 'Kick', grpControl: 'Controls',
-    stDest: 'Destination', stVideo: 'Stream quality', stEncoder: 'Encoder', stNetwork: 'Network check', stReview: 'Review & measure',
+    stDest: 'Destination', stVideo: 'Stream quality', stEncoder: 'Encoder', stReview: 'Review & measure',
     pg_general: 'App language and appearance.',
-    pg_dest: 'Your Kick stream URL and key. This is where the app sends video.', pg_video: 'Resolution, frame rate and picture quality (bitrate). Ready presets or manual.',
+    pg_dest: 'Your Kick stream URL and key. This is where the app sends video.', pg_video: 'Check your device and internet, pick resolution and frame rate (Kick-supported qualities only), and verify the quality shows on Kick.',
     pg_encoder: 'How the app compresses video before sending: speed, send mode, latency.', pg_audio: 'Pick your audio output and microphone.',
-    pg_network: 'Measure your upload speed and PC performance and get a suggested setup.', pg_review: 'Summary of every stream setting + real measurements while live.',
+    pg_review: 'Summary of every stream setting + real measurements while live.',
     pg_kick: 'All Kick linking in one page: channel, stream URL & key, and sign-in for chat and moderation.', pg_hotkeys: 'Keyboard shortcuts for scenes, streaming and the mic.', pg_transitions: 'Style and duration of scene transitions.',
     pgLangS: 'Pick the interface language; direction switches automatically.', pgThemeS: 'Light or dark appearance.',
     stAutoSaved: 'Changes are saved automatically', stAutoDone: 'Saved automatically', stLiveNote: 'You are live — changes apply to the next stream',

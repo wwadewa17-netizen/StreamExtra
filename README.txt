@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.9
+----
+- Version 7.9. (1) Stream quality is now Kick-only: 480p / 720p / 1080p at 30 or 60 fps. 2K and 4K were removed (Kick does not support them); old saved 2K/4K settings switch to 1080p; max bitrate = 8000 kbps; the "force unsupported" option was removed from the app, main.js and ffargs.js. (2) The Settings tab "Network check" was removed: the device + screen + internet check lives only in Settings -> Stream quality (the "Auto-adjust after the check" switch moved there too); renderer/netcheck.js is now just the measurement library (ping / upload / refresh rate). (3) New button "Check quality on Kick" in Settings -> Stream quality: while live it reads Kick's playlist (the list viewers see in the player's gear menu), shows it as 1080p60 / 720p60 / 480p30 ..., and tells you if your chosen quality (e.g. Full HD = 1080p60) is there, missing, or has a different frame rate. It also refreshes by itself 30/80/150 s after going live. New IPC: kick:qualityCheck (main.js), api.kickQualityCheck (preload.js).
+
 v7.8
 ----
 - Version 7.8. Stream quality system rebuilt (Maintenance tag removed). (1) Settings -> Stream quality first checks the device: screen (size + refresh rate), CPU (real x264 encode test run by the app), memory and upload speed; options stay locked until the check ends (it starts by itself). (2) Every resolution (480p/720p/1080p/2K/4K) and fps (30/60) is marked Supported / May have issues / Unsupported using Kick's official limits (1080p, 60 fps, 8000 kbps, H.264, CBR) and the check results; unsupported options are still usable (sent only because the user chose them: "force"). (3) Choosing a quality auto-sets bitrate, encoder preset (slowest preset the CPU can run faster than real time), 1 s keyframe, CBR, low latency. (4) New files: renderer/qcaps.js (decision engine); main.js IPC quality:probe; ffargs.js supports 480/1440/2160.

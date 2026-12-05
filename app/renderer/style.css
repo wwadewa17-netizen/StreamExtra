@@ -1821,7 +1821,7 @@ html[data-theme=light] .st-brand em{color:#a3202b!important}
 .dv-f{margin-bottom:14px}.dv-f label{display:flex;align-items:center;gap:7px;font-weight:700}.dv-f select{width:100%}
 #mVideo .sp-h{display:none}
 .nc-auto{margin:2px 0 6px}
-#mNetwork .sp-h{display:block;margin-bottom:12px}
+#scCard > .sp-h{display:block;margin-bottom:12px}
 
 /* =====================================================================
    v3.0 · الخلاط الجديد: شريط صوت واحد لكل مصدر + زر كتم بأيقونة (بدل الإيموجي) + بطاقة تجربة واحدة
@@ -2683,3 +2683,28 @@ html[data-theme=light] #apAlert{box-shadow:0 18px 44px rgba(24,24,27,.28),0 0 20
 .sq-st.st-ok{border-color:color-mix(in srgb,#3ddc84 50%,var(--line));background:color-mix(in srgb,#3ddc84 8%,var(--well))}.sq-st.st-ok .sq-st-h b{color:#3ddc84}
 .sq-st.st-risky{border-color:color-mix(in srgb,#ffb454 50%,var(--line));background:color-mix(in srgb,#ffb454 8%,var(--well))}.sq-st.st-risky .sq-st-h b{color:#ffb454}
 .sq-st.st-bad{border-color:color-mix(in srgb,#ff5c6c 50%,var(--line));background:color-mix(in srgb,#ff5c6c 8%,var(--well))}.sq-st.st-bad .sq-st-h b{color:#ff7a88}
+
+/* ===== v7.9: فحص ظهور الجودة في Kick (نسخة من قائمة الجودة في إعدادات مشغّل Kick) ===== */
+.kq-want{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--well)}
+.kq-want small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.kq-want b{display:block;font-size:20px;font-weight:900;letter-spacing:.2px;color:var(--txt);direction:ltr;unicode-bidi:isolate}
+.kq-want .kq-w-n{flex:1;min-width:140px}
+.kq-want .kq-w-t{font-size:12px;color:var(--mut);line-height:1.6;flex:2;min-width:180px}
+.kq-menu{margin-top:12px;border-radius:12px;border:1px solid var(--line);background:var(--well);overflow:hidden;max-width:340px}
+.kq-menu-h{padding:8px 14px;font-size:11px;font-weight:800;color:var(--mut);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.kq-r{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:14px;font-weight:800;direction:ltr;unicode-bidi:isolate}
+.kq-r+.kq-r{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.kq-r .kq-chk{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px solid var(--line2,var(--line))}
+.kq-r .kq-q{flex:1}
+.kq-r .kq-tag{font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(61,220,132,.16);color:#3ddc84;white-space:nowrap}
+.kq-r.hit{background:color-mix(in srgb,#3ddc84 12%,var(--well))}
+.kq-r.hit .kq-chk{border-color:#3ddc84;background:#3ddc84;box-shadow:inset 0 0 0 3px var(--well)}
+.kq-r.near{background:color-mix(in srgb,#ffb454 10%,var(--well))}
+.kq-r.near .kq-chk{border-color:#ffb454}
+.kq-miss{padding:10px 14px;font-size:13px;font-weight:800;direction:ltr;color:#ff7a88;display:flex;align-items:center;gap:10px;border-top:1px dashed color-mix(in srgb,#ff5c6c 45%,var(--line))}
+.kq-miss .kq-chk{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px dashed #ff7a88}
+.kq-verdict-ok{border-color:color-mix(in srgb,#3ddc84 45%,var(--line)) !important;background:color-mix(in srgb,#3ddc84 8%,var(--well)) !important}
+.kq-verdict-bad{border-color:color-mix(in srgb,#ff5c6c 45%,var(--line)) !important;background:color-mix(in srgb,#ff5c6c 8%,var(--well)) !important}
+.kq-verdict-wait{border-color:color-mix(in srgb,#ffb454 45%,var(--line)) !important;background:color-mix(in srgb,#ffb454 8%,var(--well)) !important}
+#kqCard .nc-acts{margin-top:12px}
+#kqCard .sq-note b{color:var(--txt)}

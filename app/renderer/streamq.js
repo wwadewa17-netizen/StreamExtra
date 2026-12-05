@@ -1,16 +1,18 @@
 'use strict';
 /* ============================================================
-   إعدادات جودة البث (v7.8: فحص الجهاز والشاشة والإنترنت أولاً، ثم «مدعوم / قد تظهر مشاكل / غير مدعوم» لكل دقة وإطارات)
-   - دقة البث: 480p / 720p / 1080p (مدعومة من Kick) + 2K / 4K (غير مدعومة: تُستخدم على مسؤوليتك)
+   إعدادات جودة البث (v7.9: جودات Kick فقط + فحص الجهاز والإنترنت + فحص ظهور الجودة في Kick)
+   - دقة البث: 480p / 720p / 1080p فقط (حدود Kick). 2K و4K حُذفتا لأن Kick لا تدعمهما.
+   - فحص الجهاز والشاشة والإنترنت أولاً، ثم «مدعوم / قد تظهر مشاكل / غير مدعوم» لكل دقة وإطارات.
+   - زر «افحص الجودة في Kick»: يقرأ قائمة الجودة التي تعرضها Kick للمشاهدين ويتأكد أن (1080p60 مثلاً) موجودة.
    - الإطارات: 30 أو 60 fps
    - بطاقات جاهزة (خفيف / متوازن / احترافي / فائق) + ضبط يدوي للجودة (Bitrate) وضغط المعالج.
    - يقرأ app.js القيم من الحقول المخفية resSel / fpsSel ومن bitrate / encSel.
    ============================================================ */
 (() => {
-  const RES = { 480: [854, 480, '480p', 'SD'], 720: [1280, 720, '720p', 'HD'], 1080: [1920, 1080, '1080p', 'Full HD'], 1440: [2560, 1440, '1440p', '2K'], 2160: [3840, 2160, '2160p', '4K'] };
+  const RES = { 480: [854, 480, '480p', 'SD'], 720: [1280, 720, '720p', 'HD'], 1080: [1920, 1080, '1080p', 'Full HD'] };
   const FPSL = [30, 60];
-  /* v4.5: حدود Kick (1080p60 وأقصى 8000 kbps). 2K و4K محذوفة لأن Kick ترفضها/تخنقها فيكبر التأخير ولا تزيد الجودة */
-  const UI_RES = QC.RESL;   // v7.8: كل الدقات تظهر؛ غير المدعوم منها يُعلَّم «غير مدعوم» ويبقى قابلاً للاستخدام
+  /* v7.9: الجودات المسموحة في Kick فقط (480p / 720p / 1080p). 2K و4K محذوفتان لأن Kick لا تدعمهما */
+  const UI_RES = QC.RESL;
   const LADDER = QC.LADDER;
   const REC = QC.REC;
   const ENC = QC.ENC_LIST;
@@ -42,14 +44,12 @@
     spFRes: 'الدقة والإطارات', spFBr: 'جودة الفيديو', spFEnc: 'التشفير', spFAud: 'الصوت', spFKf: 'الإطار المفتاحي', spFLat: 'نمط التأخير',
     sqT: 'جودة البث', sqS: 'اختر الدقة والإطارات، أو ابدأ ببطاقة جاهزة. كل شي يتضبط لك تلقائياً.',
     sqRes: 'دقة البث', sqPreset_light: 'خفيف', sqPreset_balanced: 'متوازن', sqPreset_pro: 'احترافي', sqPreset_smooth: 'سلس',
-    sqNoteLim: 'حدود Kick الرسمية: أقصى 1080p و60 إطار و8000 kbps (H.264 و CBR). أي خيار فوق ذلك يظهر «غير مدعوم»: تقدر تستخدمه لكن Kick قد ترفضه أو تخفّضه وقد يزيد التأخير.',
+    sqNoteLim: 'حدود Kick الرسمية: أقصى 1080p و60 إطار و8000 kbps (H.264 و CBR). لذلك تظهر هنا الجودات المسموحة في Kick فقط (480p / 720p / 1080p).',
     sqRecTag: '★ موصى به', sqPerHour: 'تقريباً \u200E{g} GB\u200E لكل ساعة بث',
     sqSumRes: 'الدقة', sqSumFps: 'الإطارات', sqSumBr: 'الجودة',
     sqNoteOk: 'الإعداد مناسب. لو انقطع البث أو سخن الجهاز، خفّف الدقة أو الإطارات.',
     sqNoteLowBr: '⚠ الجودة (Bitrate) منخفضة لهذه الدقة؛ ستظهر الصورة ضعيفة. اختر الموصى به ({r} kbps).',
     sqNoteHeavy: '⚠ هذه الدقة تحتاج معالج قوي ورفع إنترنت عالٍ. لو تقطّع البث، اختر دقة أقل أو 30 إطار.',
-    sqNoteKick: '⚠ حدود Kick المعلنة: أقصى دقة 1080p و60 إطار وأقصى بت ريت 8000 kbps (H.264 و CBR). البرنامج يرسل الدقة المختارة فعلياً، لكن Kick هي اللي تقرر ما تقبله وما يظهر للمشاهدين في خيارات الجودة، وقد ترفض أو تخفّض ما فوق 1080p.',
-    sqNote4k: '⚠ بث 4K يتطلب جهازاً قوياً جداً ورفعاً ثابتاً (20+ Mbps)، وبعض المنصات تحدّ الدقة والجودة القصوى المسموحة. جرّب «فحص الإنترنت والجهاز» أولاً.',
     sqNoteFps30: 'لعرض خيار 1080p60 عند المشاهدين اختر 60 إطار. مع 30 إطار يظهر 1080p30 فقط.',
     sqNoteLat: 'التأخير المنخفض مفعّل دائماً في كل الجودات (إطار مفتاحي كل ثانية، بدون B-frames). سرعة الترميز القصوى محدودة تلقائياً حسب الدقة والإطارات حتى لا يتأخر الجهاز فيكبر التأخير.',
     sqNoteUp: 'المشهد يُرسم فعلياً بدقة البث ({w}×{h}) — النص والأشكال حادّة، والكاميرا والشاشة تُلتقط بنفس الدقة إذا جهازك يدعمها. الصور والفيديوهات منخفضة الدقة تبقى بتفاصيلها الأصلية. بعد بدء البث ستجد القياس الحقيقي في صفحة «مراجعة وقياس».'
@@ -74,14 +74,12 @@
     spFRes: 'Resolution & frame rate', spFBr: 'Video quality', spFEnc: 'Encoder', spFAud: 'Audio', spFKf: 'Keyframe', spFLat: 'Latency mode',
     sqT: 'Stream quality', sqS: 'Pick resolution and frame rate, or start with a ready preset. Everything adjusts automatically.',
     sqRes: 'Stream resolution', sqPreset_light: 'Light', sqPreset_balanced: 'Balanced', sqPreset_pro: 'Pro', sqPreset_smooth: 'Smooth',
-    sqNoteLim: 'Kick official limits: max 1080p, 60 fps and 8,000 kbps (H.264, CBR). Anything above shows as "Unsupported": you can still use it, but Kick may reject or downscale it and the delay may grow.',
+    sqNoteLim: 'Kick official limits: max 1080p, 60 fps and 8,000 kbps (H.264, CBR). So only Kick-supported qualities are listed here (480p / 720p / 1080p).',
     sqRecTag: '★ Recommended', sqPerHour: 'About {g} GB per hour of streaming',
     sqSumRes: 'Resolution', sqSumFps: 'Frame rate', sqSumBr: 'Bitrate',
     sqNoteOk: 'Settings look good. If the stream drops or your PC gets hot, lower the resolution or frame rate.',
     sqNoteLowBr: '⚠ Bitrate is low for this resolution; the picture will look soft. Pick the recommended value ({r} kbps).',
     sqNoteHeavy: '⚠ This resolution needs a strong CPU and fast upload. If the stream stutters, choose a lower resolution or 30 fps.',
-    sqNoteKick: '⚠ Kick\'s published limits: max 1080p, 60 fps and 8,000 kbps (H.264, CBR). The app really sends the resolution you pick, but Kick decides what it accepts and which quality options viewers see, and it may reject or downscale anything above 1080p.',
-    sqNote4k: '⚠ 4K streaming needs a very strong PC and a steady upload (20+ Mbps), and some platforms cap the maximum resolution/bitrate. Run the "Internet & device check" first.',
     sqNoteFps30: 'To offer 1080p60 to viewers choose 60 fps. With 30 fps only 1080p30 is possible.',
     sqNoteLat: 'Low latency is always on in every quality (keyframe every second, no B-frames). The slowest encoder preset is capped automatically by resolution and frame rate so your PC does not fall behind and grow the delay.',
     sqNoteUp: 'The scene is truly rendered at the stream resolution ({w}×{h}) — text and shapes are sharp, and the camera/screen are captured at that resolution when your device supports it. Low-resolution images/videos keep their own detail. After you go live, see the real measurements in "Review & measure".'
@@ -101,12 +99,11 @@
     sqBest: 'اختر الأنسب لجهازي', sqSup: 'مدعوم', sqRisk: 'قد تظهر مشاكل', sqUnsup: 'غير مدعوم',
     sqOkT: '✓ مدعوم', sqOkS: 'كل شيء مناسب لهذه الجودة تم ضبطه تلقائياً على جهازك.',
     sqRiskT: '⚠ مدعوم لكن قد تظهر مشاكل', sqRiskS: 'يعمل، لكن على الحد الأقصى لجهازك أو إنترنتك.',
-    sqBadT: '✕ غير مدعوم', sqBadS: 'تقدر تستخدمه، لكن ممكن تظهر مشاكل في البث (تقطيع أو تأخير أو رفض من Kick).',
+    sqBadT: '✕ غير مدعوم', sqBadS: 'تقدر تستخدمه، لكن ممكن تظهر مشاكل في البث (تقطيع أو تأخير).',
     sqAuto: 'ضُبط تلقائياً', sqAutoBr: 'جودة الفيديو', sqAutoEnc: 'ضغط المعالج', sqAutoKf: 'إطار مفتاحي كل ثانية', sqAutoCbr: 'CBR ثابت', sqAutoLat: 'تأخير منخفض',
     sqLat_ok: 'التأخير المتوقع: منخفض', sqLat_risky: 'التأخير: قد يرتفع أحياناً', sqLat_bad: 'التأخير: قد يرتفع كثيراً',
     sqAutoSwitched: 'الإعداد السابق غير مدعوم لجهازك، فاخترنا الأنسب: {q}',
-    sqBadToast: 'هذا الخيار غير مدعوم لجهازك أو لمنصة Kick — يمكنك استخدامه لكن ممكن تظهر مشاكل',
-    sqR_platform: 'Kick تدعم حتى 1080p و60 إطار و8000 kbps فقط؛ فوق ذلك قد ترفضه أو تخفّضه ويزيد التأخير.',
+    sqBadToast: 'هذا الخيار غير مدعوم لجهازك أو إنترنتك الحاليين — يمكنك استخدامه لكن ممكن تظهر مشاكل',
     sqR_cpu: 'معالج جهازك لا يلحق ترميز هذه الجودة بالوقت الحقيقي (≈{x}× والحد الأدنى {n}×)، فسيتأخر البث ويتقطع.',
     sqR_cpuTight: 'المعالج على الحد (≈{x}×): قد يتقطع البث لو شغّلت لعبة ثقيلة بنفس الوقت.',
     sqR_net: 'رفع إنترنتك ({u} Mbps) أقل من المطلوب لهذه الجودة (يلزم حوالي {n} Mbps).',
@@ -134,12 +131,11 @@
     sqBest: 'Pick the best for my device', sqSup: 'Supported', sqRisk: 'May have issues', sqUnsup: 'Unsupported',
     sqOkT: '✓ Supported', sqOkS: 'Everything suitable for this quality was set automatically on your device.',
     sqRiskT: '⚠ Supported, but problems may appear', sqRiskS: 'It works, but at the limit of your device or internet.',
-    sqBadT: '✕ Unsupported', sqBadS: 'You can still use it, but problems may appear on stream (stutter, delay, or rejection by Kick).',
+    sqBadT: '✕ Unsupported', sqBadS: 'You can still use it, but problems may appear on stream (stutter or delay).',
     sqAuto: 'Set automatically', sqAutoBr: 'Video bitrate', sqAutoEnc: 'CPU compression', sqAutoKf: 'Keyframe every 1 s', sqAutoCbr: 'Constant CBR', sqAutoLat: 'Low latency',
     sqLat_ok: 'Expected delay: low', sqLat_risky: 'Delay: may rise at times', sqLat_bad: 'Delay: may rise a lot',
     sqAutoSwitched: 'Your previous setting is not supported by your device, so we picked the best: {q}',
-    sqBadToast: 'This option is not supported by your device or Kick — you can use it but problems may appear',
-    sqR_platform: 'Kick supports up to 1080p, 60 fps and 8,000 kbps only; above that it may reject or downscale it and the delay grows.',
+    sqBadToast: 'This option is not supported by your current device or internet — you can use it but problems may appear',
     sqR_cpu: 'Your CPU cannot encode this quality in real time (≈{x}×, minimum {n}×), so the stream will lag and stutter.',
     sqR_cpuTight: 'The CPU is at its limit (≈{x}×): the stream may stutter if you run a heavy game at the same time.',
     sqR_net: 'Your upload ({u} Mbps) is below what this quality needs (about {n} Mbps).',
@@ -155,6 +151,104 @@
     sqI_netUnknown: 'Internet could not be measured, so the upload verdict is unavailable. Pick a quality that fits your upload speed.',
     sqNoteOk2: 'Note: "Supported" means your device, screen and internet can carry the quality. If your situation changes (heavy game, Wi-Fi) check again.'
   });
+
+  /* ============ v7.9: فحص ظهور الجودة في Kick ============
+     يقرأ قائمة الجودة التي تعرضها Kick للمشاهدين (نفس قائمة ⚙ الإعدادات في مشغّل Kick: 1080p60 / 720p60 / 480p30 ...)
+     ويتأكد أن الجودة التي اخترتَها (الدقة + P + الإطارات) موجودة فعلاً. تعمل أثناء البث فقط لأن Kick لا تنشئ القائمة إلا والبث شغّال. */
+  Object.assign(I18N.ar, {
+    kqT: 'فحص ظهور الجودة في Kick', kqS: 'يتأكد أن الجودة التي اخترتها تظهر فعلاً للمشاهدين في Kick (⚙ الإعدادات ← الجودة في مشغّل Kick).',
+    kqRun: 'افحص الجودة في Kick', kqAgain: 'أعد فحص Kick', kqBusy: 'جارٍ قراءة قائمة Kick…',
+    kqChose: 'اخترت', kqShows: 'تظهر في Kick باسم',
+    kqWantT: 'هذا هو الاسم الذي يراه المشاهد عند الضغط على ⚙ الإعدادات في مشغّل Kick. ابدأ البث ثم اضغط «افحص الجودة في Kick» للتأكد أنها موجودة.',
+    kqWantLive: 'البث شغّال: اضغط «افحص الجودة في Kick» لتتأكد أن هذه الجودة ظاهرة في قائمة الجودة عند المشاهدين.',
+    kqPillNo: 'لم تُفحص', kqPillWait: 'ابدأ البث أولاً', kqPillBusy: 'جارٍ الفحص…', kqPillOk: 'موجودة في Kick', kqPillBad: 'غير موجودة', kqPillNear: 'موجودة بإطارات مختلفة', kqPillErr: 'تعذّر الفحص',
+    kqMenuT: 'قائمة الجودة في مشغّل Kick (⚙ الإعدادات)', kqHit: 'اخترتها', kqNear: 'نفس الدقة', kqMiss: 'غير موجودة',
+    kqV_exact: '✓ جودة {q} موجودة في Kick: المشاهد يراها في ⚙ الإعدادات ويقدر يختارها. ({n} جودات متاحة)',
+    kqV_fps: '⚠ الدقة {h}p ظاهرة لكن بـ {got} إطار فقط بدل {fps}. غالباً جهازك أو إنترنتك لا يلحقان {fps2} إطار؛ جرّب {h2}p30 أو خفّف الحمل ثم أعد الفحص.',
+    kqV_fpsHi: '⚠ الدقة {h}p ظاهرة في Kick بـ {got} إطار، وليس {fps} كما اخترت. أعد الفحص بعد دقيقة، وتأكد من الإطارات في «مراجعة وقياس».',
+    kqV_none: '✕ جودة {q} غير موجودة في قائمة Kick حالياً. أعلى جودة ظاهرة حالياً هي {top} فقط. Kick تحتاج أحياناً من دقيقة إلى دقيقتين بعد بدء البث لتجهيز الجودات، فأعد الفحص. لو بقيت غير موجودة فـ Kick هي التي تقرر الجودات المعروضة لقناتك.',
+    kqE_noChannel: 'اكتب اسم قناتك أو سجّل الدخول من «الإعدادات ← Kick» حتى يعرف البرنامج أي قناة يفحص.',
+    kqE_offline: 'لا يوجد بث شغّال على Kick الآن. ابدأ البث أولاً، فـ Kick لا تعرض قائمة الجودة إلا أثناء البث.',
+    kqE_fail: 'تعذّر قراءة قائمة الجودة من Kick الآن. انتظر قليلاً بعد بدء البث وأعد الفحص، وتأكد من تسجيل الدخول لموقع Kick من «الإعدادات ← Kick».',
+    kqAt: 'آخر فحص: {time}'
+  });
+  Object.assign(I18N.en, {
+    kqT: 'Check the quality on Kick', kqS: 'Confirms that the quality you picked really shows for viewers on Kick (⚙ Settings → Quality in the Kick player).',
+    kqRun: 'Check quality on Kick', kqAgain: 'Check Kick again', kqBusy: 'Reading Kick\'s quality list…',
+    kqChose: 'You picked', kqShows: 'Shows on Kick as',
+    kqWantT: 'This is the name viewers see when they click ⚙ Settings in the Kick player. Start streaming, then press “Check quality on Kick” to confirm it is there.',
+    kqWantLive: 'You are live: press “Check quality on Kick” to confirm this quality is in the viewers\' quality list.',
+    kqPillNo: 'Not checked', kqPillWait: 'Go live first', kqPillBusy: 'Checking…', kqPillOk: 'Available on Kick', kqPillBad: 'Not available', kqPillNear: 'Different frame rate', kqPillErr: 'Check failed',
+    kqMenuT: 'Quality list in the Kick player (⚙ Settings)', kqHit: 'Your choice', kqNear: 'Same resolution', kqMiss: 'Not available',
+    kqV_exact: '✓ {q} is available on Kick: viewers see it in ⚙ Settings and can select it. ({n} qualities available)',
+    kqV_fps: '⚠ {h}p shows up, but at {got} fps instead of {fps}. Your PC or internet probably cannot keep up with {fps2} fps; try {h2}p30 or reduce the load, then check again.',
+    kqV_fpsHi: '⚠ {h}p shows on Kick at {got} fps, not {fps} as you picked. Check again in a minute and review the frame rate in “Review & measure”.',
+    kqV_none: '✕ {q} is not in Kick\'s quality list right now. Highest quality shown: {top}. Kick sometimes needs one to two minutes after the stream starts to prepare the qualities, so check again. If it stays missing, Kick itself decides which qualities it offers for your channel.',
+    kqE_noChannel: 'Type your channel name or sign in from “Settings → Kick” so the app knows which channel to check.',
+    kqE_offline: 'No stream is live on Kick right now. Go live first: Kick only shows the quality list while streaming.',
+    kqE_fail: 'Could not read the quality list from Kick right now. Wait a little after going live and check again, and make sure you are signed in to the Kick website in “Settings → Kick”.',
+    kqAt: 'Last check: {time}'
+  });
+
+  const KQ = { r: null, err: '', busy: false, at: 0 };
+  const kqName = (res, fps) => res + 'p' + fps;                              // مثل 1080p60
+  function kqMatch(list, res, fps) {
+    const exact = list.find(x => x.h === res && Math.abs(x.fps - fps) <= 5);   // Kick قد تعرض 59.94 على أنها 60
+    if (exact) return { k: 'exact', row: exact };
+    const same = list.find(x => x.h === res);
+    if (same) return { k: 'fps', row: same };
+    return { k: 'none', row: null };
+  }
+  function kqPaint() {
+    if (!$('kqCard')) return;
+    const res = $r(), fps = $f(), want = kqName(res, fps), lv = isLive();
+    const L = KQ.r && KQ.r.ok ? KQ.r.list : null;
+    const m = L ? kqMatch(L, res, fps) : null;
+    // الشارة
+    const pill = $('kqPill');
+    const ps = KQ.busy ? ['kqPillBusy', ''] : m ? (m.k === 'exact' ? ['kqPillOk', 'ok'] : m.k === 'fps' ? ['kqPillNear', 'warn'] : ['kqPillBad', 'bad']) : KQ.err ? (KQ.err === 'offline' ? ['kqPillWait', 'warn'] : ['kqPillErr', 'bad']) : lv ? ['kqPillNo', ''] : ['kqPillWait', 'warn'];
+    pill.textContent = t(ps[0]); pill.className = 'sp-pill ' + ps[1];
+    // الاسم المتوقع: «اخترت Full HD ← تظهر في Kick باسم 1080p60»
+    setHtml($('kqWant'), `<div class="kq-w-n"><small>${esc(t('kqChose'))}</small><b>${esc(RES[res][3])}</b></div>`
+      + `<div class="kq-w-n"><small>${esc(t('kqShows'))}</small><b>${esc(want)}</b></div>`
+      + `<div class="kq-w-t">${esc(t(lv ? 'kqWantLive' : 'kqWantT'))}</div>`);
+    // نسخة من قائمة الجودة في مشغّل Kick
+    const menu = $('kqMenu');
+    if (L) {
+      const rows = L.map(x => {
+        const hit = m && m.row === x, near = m && m.k === 'fps' && m.row === x;
+        const cls = m && m.k === 'exact' && hit ? 'hit' : near ? 'near' : '';
+        const tag = cls === 'hit' ? `<span class="kq-tag">✓ ${esc(t('kqHit'))}</span>` : near ? `<span class="kq-tag" style="background:rgba(255,180,84,.18);color:#ffb454">${esc(t('kqNear'))}</span>` : '';
+        return `<div class="kq-r ${cls}"><span class="kq-chk"></span><span class="kq-q">${esc(x.label || kqName(x.h, x.fps))}</span>${tag}</div>`;
+      }).join('');
+      const miss = m && m.k !== 'exact' ? `<div class="kq-miss"><span class="kq-chk"></span><span>${esc(want)} — ${esc(t('kqMiss'))}</span></div>` : '';
+      setHtml(menu, `<div class="kq-menu-h">${ic('radio', 13)}<span>${esc(t('kqMenuT'))}</span></div>${rows}${miss}`);
+      menu.hidden = false;
+    } else { menu.hidden = true; }
+    // الحكم
+    const v = $('kqVerdict');
+    let h = '', cls = '';
+    if (m) {
+      if (m.k === 'exact') { h = t('kqV_exact', { q: want, n: L.length }); cls = 'kq-verdict-ok'; }
+      else if (m.k === 'fps') { h = t(m.row.fps < fps ? 'kqV_fps' : 'kqV_fpsHi', { h: res, h2: res, got: m.row.fps, fps, fps2: fps }); cls = 'kq-verdict-wait'; }
+      else { h = t('kqV_none', { q: want, top: L[0].label || kqName(L[0].h, L[0].fps) }); cls = 'kq-verdict-bad'; }
+      h = `<div>${esc(h)}</div><div>${esc(t('kqAt', { time: new Date(KQ.at).toLocaleTimeString() }))}</div>`;
+    } else if (KQ.err) { h = `<div>${esc(t('kqE_' + KQ.err))}</div>`; cls = KQ.err === 'offline' ? 'kq-verdict-wait' : 'kq-verdict-bad'; }
+    v.hidden = !h; v.className = 'sq-note ' + cls; setHtml(v, h);
+    $('kqRunT').textContent = t(KQ.busy ? 'kqBusy' : (KQ.r || KQ.err) ? 'kqAgain' : 'kqRun');
+    $('kqRun').disabled = KQ.busy;
+  }
+  async function kqRun(silent) {
+    if (KQ.busy) return;
+    if (!isLive()) { KQ.r = null; KQ.err = 'offline'; kqPaint(); if (!silent) toast(t('kqE_offline'), 6000); return; }
+    KQ.busy = true; kqPaint();
+    let r = null; try { r = await api.kickQualityCheck(); } catch (e) { r = { ok: false, code: 'err' }; }
+    KQ.busy = false; KQ.at = Date.now();
+    if (r && r.ok && r.list && r.list.length) { KQ.r = r; KQ.err = ''; }
+    else { KQ.r = null; KQ.err = (r && r.code === 'noChannel') ? 'noChannel' : (r && r.code === 'offline') ? 'offline' : 'fail'; }
+    kqPaint();
+  }
+  window.SQK = { run: kqRun, paint: kqPaint };
 
   const DEFS = { bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };
   const ABR = [96, 128, 160, 192, 256], KF = [1, 2];
@@ -282,7 +376,6 @@
     ensureHidden(); evalAll(); fillBitrateOpts();
     { const ce = $('encSel'), cap = capIdx($r(), $f()); if (ENC.indexOf(ce.value) > cap) ce.value = ENC[cap]; Array.from(ce.options).forEach(o => { o.disabled = ENC.indexOf(o.value) > cap; }); }   // v5.3
     const res = $r(), fps = $f(), br = $b(), M = EV.matrix, cur = M[res + '@' + fps];
-    $('qForce').value = (res > QC.KICK.res || br > QC.KICK.kbps) ? '1' : '0';   // v7.8: خيار «غير مدعوم» فوق حدود Kick يُرسل فقط لأن المستخدم اختاره
     const seg = (cls, attr, k, big, small, c, on) => `<button type="button" ${attr}="${k}" class="st-${c.status}${on ? ' on' : ''}"><b>${big}</b><small>${small}</small><em class="bd">${esc(badge(c.status))}</em></button>`;
     $('sqResSeg').innerHTML = UI_RES.map(k => seg('', 'data-res', k, RES[k][3], RES[k][2], M[k + '@' + fps], +k === res)).join('');
     $('sqFpsSeg').innerHTML = FPSL.map(f => seg('', 'data-fps', f, f, 'fps', M[res + '@' + f], f === fps)).join('');
@@ -309,6 +402,7 @@
     const rd = ready();
     $('sqBody').classList.toggle('locked', !rd); $('sqLock').hidden = rd;
     paintScan();
+    kqPaint();
     finalSum();
     try { paintIcons(); } catch (e) {}
   }
@@ -410,6 +504,16 @@
   $('sqStat').onclick = e => { if (e.target.closest('[data-act="best"]')) window.SQS.applyBest(); };
   $('scRun').onclick = run;
   $('scStop').onclick = () => { if (SC.ctl) SC.ctl.abort(); };
+  $('kqRun').onclick = () => kqRun(false);
+  /* حالة البث تغيّر نتيجة فحص Kick: عند بدء البث أو إيقافه نصفّر النتيجة القديمة */
+  try {
+    if (window.api && api.onStatus) api.onStatus(p => {
+      if (!p) return;
+      if (p.state === 'live' || p.state === 'stopped' || p.state === 'error') { KQ.r = null; KQ.err = ''; KQ.busy = false; kqPaint(); paintScan(); }
+    });
+    /* بعد 30 / 80 / 150 ثانية من بدء البث يفحص البرنامج Kick تلقائياً (main.js)؛ نحدّث البطاقة بنفس النتيجة بدون ما تضغط الزر */
+    if (window.api && api.onVerify) api.onVerify(p => { if (p && p.final && isLive()) kqRun(true); });
+  } catch (e) {}
   ['bitrate', 'encSel', 'rcSel', 'kfSel', 'llSel', 'abrSel', 'achSel', 'kUrl', 'kKey'].forEach(id => { const el = $(id); el.addEventListener('change', paint); el.addEventListener('input', finalSum); });
   $('spReset').onclick = () => {
     $('rcSel').value = DEFS.rc; $('kfSel').value = String(DEFS.kf); $('llSel').value = String(DEFS.ll); $('abrSel').value = String(DEFS.abr); $('achSel').value = String(DEFS.ach);

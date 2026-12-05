@@ -18,12 +18,10 @@
    + إزالة force-cfr من x264 (يتعارض مع vfr: كان سيعيد توليد التوقيت ويخلق انحرافاً بين الصوت والصورة).
    ============================================================ */
 
-const SQ_DIM = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };   // v7.8: 1440/2160 «غير مدعومة» من Kick لكن تُرسل لو اختارها المستخدم (force)
+const SQ_DIM = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080] };   // v7.9: الدقات المسموحة في Kick فقط (2K و4K حُذفتا)
 const ENC_LIST = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'];
 /* v5.3: أبطأ preset مسموح لكل دقة/إطارات (فوقه يصعب على أغلب الأجهزة أن يبقى الترميز أسرع من الزمن الحقيقي فيكبر التأخير) */
-function encCap(res, fps) {   // v7.8: يشمل 480p و1440p و2160p (مطابق لـ qcaps.js)
-  if (res >= 2160) return 'ultrafast';
-  if (res >= 1440) return fps === 60 ? 'ultrafast' : 'superfast';
+function encCap(res, fps) {   // v7.9: 480p / 720p / 1080p فقط (مطابق لـ qcaps.js)
   if (res >= 1080) return fps === 60 ? 'superfast' : 'veryfast';
   if (res >= 720) return fps === 60 ? 'veryfast' : 'faster';
   return fps === 60 ? 'faster' : 'fast';
@@ -31,10 +29,9 @@ function encCap(res, fps) {   // v7.8: يشمل 480p و1440p و2160p (مطابق
 
 function buildFfmpegArgs(s, target) {
   s = s || {};
-  const res = SQ_DIM[parseInt(s.res, 10)] ? parseInt(s.res, 10) : 720;
-  const force = parseInt(s.force, 10) === 1;   // v7.8: المستخدم اختار إعداداً «غير مدعوم» عن علم
+  const rr = parseInt(s.res, 10), res = SQ_DIM[rr] ? rr : (rr > 1080 ? 1080 : 720);   // v7.9: أي دقة أعلى من 1080 (إعداد قديم) تصير 1080
   const [vw, vh] = SQ_DIM[res];
-  const br = Math.min(force ? 12000 : 8000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
+  const br = Math.min(8000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
   const fps = parseInt(s.fps, 10) === 60 ? 60 : 30;
   const encWant = ENC_LIST.includes(s.enc) ? s.enc : 'faster';
   const enc = ENC_LIST.indexOf(encWant) > ENC_LIST.indexOf(encCap(res, fps)) ? encCap(res, fps) : encWant;   // v5.3
@@ -63,7 +60,7 @@ function buildFfmpegArgs(s, target) {
     '-i', 'pipe:0',
     '-vf', 'scale=' + vw + ':' + vh + ':flags=bicubic,setsar=1,format=yuv420p',
     '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high',
-    '-level', (res >= 2160 ? (fps === 60 ? '5.2' : '5.1') : res >= 1440 ? (fps === 60 ? '5.1' : '5.0') : (fps === 60 && res >= 1080) ? '4.2' : '4.1'),
+    '-level', (fps === 60 && res >= 1080) ? '4.2' : '4.1',
     '-pix_fmt', 'yuv420p',
     '-fps_mode', 'vfr', '-enc_time_base', '1/90000',                         // v5.2: لا حشو بإطارات مكرّرة (انظر أعلى الملف)
     '-force_key_frames', 'expr:if(isnan(prev_forced_t),gte(t,0),gte(t,prev_forced_t+' + kf + '))',            // v5.2: مفتاح كل kf ثانية حقيقية مهما كان عدد الإطارات

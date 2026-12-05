@@ -1,10 +1,11 @@
 'use strict';
 /* ============================================================
-   v7.8 — محرّك قدرات البث (يُستخدم من streamq.js ومُختبَر في Node)
+   v7.9 — محرّك قدرات البث (يُستخدم من streamq.js ومُختبَر في Node)
+   v7.9: الجودات المسموحة في Kick فقط (480p / 720p / 1080p × 30 / 60 إطار). حُذفت 2K و4K لأن Kick لا تدعمهما.
    يأخذ نتيجة فحص الجهاز والشاشة والإنترنت ويحكم على كل (دقة × إطارات):
      ok     = مدعوم: كل شيء مناسب له ومضبوط تلقائياً
      risky  = يعمل لكن قد تظهر مشاكل (حدّ ضيّق)
-     bad    = غير مدعوم: يمكن استخدامه لكن قد يؤثر على البث (تأخير / تقطيع / رفض من المنصة)
+     bad    = غير مدعوم لجهازك أو إنترنتك الحاليين (تأخير / تقطيع)
    حدود Kick الرسمية (help.kick.com): أقصى 1920×1080 و60 إطار و8000 kbps، H.264 فقط، CBR، إطار مفتاحي ≤ 2 ثانية، صوت ستيريو 48kHz.
    ============================================================ */
 (function (root, factory) {
@@ -12,19 +13,17 @@
   else root.QC = factory();
 })(this, function () {
   const KICK = { res: 1080, fps: 60, kbps: 8000 };
-  const DIM = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
-  const RESL = [480, 720, 1080, 1440, 2160];
+  const DIM = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080] };
+  const RESL = [480, 720, 1080];
   const FPSL = [30, 60];
-  const LADDER = [1000, 1500, 2000, 2500, 3500, 4500, 6000, 7000, 8000, 10000, 12000];
+  const LADDER = [1000, 1500, 2000, 2500, 3500, 4500, 5000, 6000, 7000, 8000];   // أقصى بت ريت تقبله Kick = 8000
   /* الموصى به لكل دقة/إطارات (بتات أعلى = صورة أنظف، أقصى ما تقبله Kick = 8000) */
-  const REC = { 480: { 30: 2500, 60: 3500 }, 720: { 30: 5000, 60: 7000 }, 1080: { 30: 8000, 60: 8000 }, 1440: { 30: 10000, 60: 12000 }, 2160: { 30: 12000, 60: 12000 } };
+  const REC = { 480: { 30: 2500, 60: 3500 }, 720: { 30: 5000, 60: 7000 }, 1080: { 30: 8000, 60: 8000 } };
   /* الحد الأدنى المعقول لصورة مقبولة */
-  const MINBR = { 480: { 30: 1000, 60: 1500 }, 720: { 30: 2500, 60: 3500 }, 1080: { 30: 4500, 60: 6000 }, 1440: { 30: 9000, 60: 12000 }, 2160: { 30: 12000, 60: 12000 } };
+  const MINBR = { 480: { 30: 1000, 60: 1500 }, 720: { 30: 2500, 60: 3500 }, 1080: { 30: 4500, 60: 6000 } };
   const ENC_LIST = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'];
   /* نفس منطق ffargs.js بالضبط: أبطأ preset مسموح */
   function encCap(res, fps) {
-    if (res >= 2160) return 'ultrafast';
-    if (res >= 1440) return fps === 60 ? 'ultrafast' : 'superfast';
     if (res >= 1080) return fps === 60 ? 'superfast' : 'veryfast';
     if (res >= 720) return fps === 60 ? 'veryfast' : 'faster';
     return fps === 60 ? 'faster' : 'fast';
@@ -51,9 +50,7 @@
     const hard = [], soft = [], info = [];
     const cap = encCap(res, fps), capI = ENC_LIST.indexOf(cap);
 
-    // 1) حدود المنصة
-    const overPlatform = res > KICK.res || fps > KICK.fps;
-    if (overPlatform) hard.push({ c: 'platform' });
+    // 1) كل الخيارات ضمن حدود Kick (أقصى 1080p و60 إطار و8000 kbps)
 
     // 2) المعالج: أفضل preset ضمن الحد يبقي الترميز أسرع من الزمن الحقيقي
     let enc, speed = null;
@@ -71,8 +68,7 @@
     // 3) الإنترنت
     const usable = usableKbps(net);
     const rec = REC[res][fps], minBr = MINBR[res][fps];
-    const maxBr = overPlatform ? 12000 : KICK.kbps;
-    let bitrate = snapDown(Math.min(rec, maxBr, usable));
+    let bitrate = snapDown(Math.min(rec, KICK.kbps, usable));
     if (net) {
       if (usable < minBr) hard.push({ c: 'net', u: +(net.mbps).toFixed(1), n: +(minBr / 1000 / 0.7).toFixed(1) });
       else if (bitrate < minBr * 1.15 && bitrate < rec) soft.push({ c: 'netTight', b: bitrate });
@@ -87,7 +83,7 @@
     if (probe && probe.memGB > 0 && probe.memGB < 6 && res >= 1080) soft.push({ c: 'ram', g: probe.memGB });
 
     const status = hard.length ? 'bad' : soft.length ? 'risky' : 'ok';
-    return { res, fps, status, hard, soft, info, enc, speed, bitrate, rec, minBr, over: overPlatform, force: overPlatform };
+    return { res, fps, status, hard, soft, info, enc, speed, bitrate, rec, minBr };
   }
 
   function evaluate(ctx) {

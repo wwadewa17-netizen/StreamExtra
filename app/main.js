@@ -56,20 +56,19 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2, force: 0 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
 
 /* v4.5: حدود Kick الفعلية (AWS IVS): أقصى 1080p و60 إطار و8000 kbps. أي شي فوق هذا يخلّي Kick يرفض/يخنق البث فيتراكم التأخير ولا تزيد الجودة */
 const KICK_LIMITS = { res: 1080, fps: 60, kbps: 8000 };
-const KNOWN_RES = [480, 720, 1080, 1440, 2160];
+const KNOWN_RES = [480, 720, 1080];   // v7.9: الدقات المسموحة في Kick فقط (2K و4K حُذفتا)
 function clampKick(s) {
   const o = { ...s };
-  /* v7.8: الإعدادات «غير المدعومة» (فوق حدود Kick) مسموحة فقط إذا اختارها المستخدم عن علم (force=1). بدونها نبقى ضمن حدود Kick */
-  const force = parseInt(o.force, 10) === 1; o.force = force ? 1 : 0;
-  let r = parseInt(o.res, 10); if (!KNOWN_RES.includes(r)) r = 1080;
-  if (!force && r > KICK_LIMITS.res) r = KICK_LIMITS.res;
+  /* v7.9: لا شيء فوق حدود Kick: أي إعداد قديم 2K/4K يتحوّل تلقائياً إلى 1080p، ولا يوجد خيار «force» بعد الآن */
+  delete o.force;
+  let r = parseInt(o.res, 10); if (!KNOWN_RES.includes(r)) r = (r > KICK_LIMITS.res ? KICK_LIMITS.res : 1080);
   o.res = r;
   o.fps = parseInt(o.fps, 10) === 60 ? 60 : 30;
-  o.bitrate = Math.min(force ? 12000 : KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
+  o.bitrate = Math.min(KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
   /* v5.3: التأخير المنخفض إلزامي، والإطار المفتاحي 1–2 ثانية، وحد أعلى لـ preset حسب الدقة/الإطارات (يبقى الترميز أسرع من الزمن الحقيقي) */
   o.ll = 1; o.kf = Math.min(2, Math.max(1, parseInt(o.kf, 10) || 1));
   const cap = ENC_LIST.indexOf(encCap(o.res, o.fps)), cur = ENC_LIST.indexOf(o.enc);
@@ -104,7 +103,7 @@ function loadSettings() {
     r.restored = true;
   }
   const c = clampKick(s);
-  const changed = c.res !== s.res || c.fps !== s.fps || c.force !== s.force || c.bitrate !== s.bitrate || c.enc !== s.enc || c.kf !== s.kf || c.ll !== s.ll;
+  const changed = c.res !== s.res || c.fps !== s.fps || ('force' in s) || c.bitrate !== s.bitrate || c.enc !== s.enc || c.kf !== s.kf || c.ll !== s.ll;
   s = c;
   if (changed || r.restored) savePersist('settings.json', s);
   return s;
@@ -171,16 +170,27 @@ async function kickQualityNow() {
   if (!slug) return { code: 'noChannel' };
   const ch = await webChannel(slug);
   const pu = ch && (ch.playback_url || (ch.livestream && ch.livestream.playback_url));
-  if (!pu) return { code: 'noPlayback' };
-  let txt = '';
+  if (!pu) return { code: isLive ? 'noPlayback' : 'offline', slug };
+  let txt = '', status = 0;
   try {
     const res = await net.fetch(pu, { headers: { 'user-agent': WEB_UA, referer: 'https://kick.com/', origin: 'https://kick.com' } });
+    status = res.status;
     if (res.ok) txt = await res.text();
   } catch (e) {}
   const list = parseMaster(txt);
-  if (!list.length) return { code: 'noList' };
-  return { code: 'ok', list, top: list[0] };
+  if (!list.length) return { code: (status === 404 || status === 403) && !isLive ? 'offline' : 'noList', slug, status };
+  return { code: 'ok', list, top: list[0], slug };
 }
+/* v7.9: زر «فحص الجودة في Kick» — يقرأ قائمة الجودات التي تعرضها Kick للمشاهدين (نفس قائمة إعدادات المشغّل: 1080p60 / 720p60 / 480p ...) */
+ipcMain.handle('kick:qualityCheck', async () => {
+  try {
+    const r = await kickQualityNow();
+    if (r.code !== 'ok') return { ok: false, code: r.code, slug: r.slug || '', status: r.status || 0, live: !!isLive };
+    /* اسم العرض: الارتفاع + p + عدد الإطارات دائماً (مثل 1080p60) */
+    const list = r.list.map((x) => ({ w: x.w, h: x.h, fps: x.fps, kbps: x.kbps, label: x.h + 'p' + x.fps }));
+    return { ok: true, slug: r.slug, live: !!isLive, list, top: list[0], at: Date.now() };
+  } catch (e) { return { ok: false, code: 'err', error: e.message, live: !!isLive }; }
+});
 /* v5.2: عمر أحدث بيانات عند Kick = الآن - (وقت آخر مقطع + مدته). نقرأ قائمة التشغيل الرئيسية ثم قائمة أعلى جودة.
    إذا لم تتوفر EXT-X-PROGRAM-DATE-TIME أو كانت القيمة غير منطقية نرجع ok:false ولا نعرض رقماً مضلّلاً. */
 function parseMasterUris(txt, base) {

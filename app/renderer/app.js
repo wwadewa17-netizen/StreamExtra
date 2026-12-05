@@ -408,7 +408,7 @@ async function loadImg(id){
 
 /* ---- camera / screen / window capture ---- */
 const camErr = e => { const n = e && e.name || ''; return n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy' : n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError' ? 'none' : 'fail'; };
-const capDim = () => { const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 3840)), Math.max(720, Math.min(d[1], 2160))]; };   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
+const capDim = () => { const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 1920)), Math.max(720, Math.min(d[1], 1080))]; };   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 1080p) ما دام الجهاز يدعمها
 async function openCam(deviceId, hi){
   const cd = capDim(), base = hi ? { width:{ ideal:cd[0] }, height:{ ideal:cd[1] }, frameRate:{ ideal:settings.fps === 60 ? 60 : 30 } } : {};
   if(deviceId){ try{ return await navigator.mediaDevices.getUserMedia({ video:Object.assign({ deviceId:{ exact:deviceId } }, base), audio:false }); }catch(e){ if(camErr(e) === 'denied' || camErr(e) === 'busy') throw e; } }   // الجهاز المحدد غير موجود: نجرّب أي كاميرا
@@ -529,7 +529,7 @@ function renderFrame(){
   ctx.restore();
   if(p >= 1) trans = null;
 }
-/* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (720p→4K) بعد كل إطار */
+/* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (480p→1080p) بعد كل إطار */
 let frameMs = 1000 / 30, outHook = null, recT0 = 0, loopNext = 0;   // v5.1: frameMs عشري (1000/fps بالضبط)
 /* v4.5: التقاط الإطارات يدوياً (requestFrame) عشان نقدر نخفّف الحمل بأمان لما الجهاز أو الإنترنت ما يلحق (بدل ما يتراكم التأخير لدقائق) */
 let capTrack = null, shedLvl = 0, shedTick = 0, pressLvl = 0;
@@ -1940,7 +1940,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ================= Settings & language ================= */
-let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:8000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:1, ll:1, abr:160, ach:2, force:0 };
+let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:8000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:1, ll:1, abr:160, ach:2 };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }
@@ -2087,9 +2087,9 @@ function applyDock(){ document.documentElement.style.setProperty('--dock-h', doc
 })();
 
 /* صفحات الإعدادات: لكل قسم صفحة كاملة (الأزرار على اليمين). العناوين والأوصاف في settings.js */
-const MT = { general:'general', video:'stVideo', encoder:'stEncoder', audio:'audioTab', network:'stNetwork', review:'stReview', kick:'kickTab', hotkeys:'hkTitle', transitions:'transition', private:'privTab', updates:'updTab' };
-const PANES = { general:'mGeneral', video:'mVideo', encoder:'mEncoder', audio:'mAudio', network:'mNetwork', review:'mReview', kick:'mKick', hotkeys:'mHotkeys', transitions:'mTransitions', private:'mPrivate', updates:'mUpdates' };
-const TAB_ALIAS = { streaming:'kick', dest:'kick', recording:'video', controls:'hotkeys' };   // أسماء الصفحات القديمة
+const MT = { general:'general', video:'stVideo', encoder:'stEncoder', audio:'audioTab', review:'stReview', kick:'kickTab', hotkeys:'hkTitle', transitions:'transition', private:'privTab', updates:'updTab' };
+const PANES = { general:'mGeneral', video:'mVideo', encoder:'mEncoder', audio:'mAudio', review:'mReview', kick:'mKick', hotkeys:'mHotkeys', transitions:'mTransitions', private:'mPrivate', updates:'mUpdates' };
+const TAB_ALIAS = { streaming:'kick', dest:'kick', recording:'video', controls:'hotkeys', network:'video' };   // أسماء الصفحات القديمة
 let curTab = 'general';
 function openSettings(tab){ document.body.classList.remove('k-bigmode'); fillForm(); $('hkGlobal').checked = hkGlobal; mTab(tab || curTab || 'general'); $('ov').classList.add('open'); stopAllTests(); }
 function closeSettingsModal(){ if(hkRec) stopRec(); $('ov').classList.remove('open'); }
@@ -2142,7 +2142,7 @@ function fixIngestFields(){
   if(n.url !== $('kUrl').value.trim()) $('kUrl').value = n.url;
   if(n.key && n.key !== $('kKey').value.trim()) $('kKey').value = n.key;
 }
-const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, force:($('qForce') && $('qForce').value === '1') ? 1 : 0, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 1, ll:1, abr:parseInt($('abrSel').value, 10) || 160, ach:$('achSel').value === '1' ? 1 : 2 });
+const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 1, ll:1, abr:parseInt($('abrSel').value, 10) || 160, ach:$('achSel').value === '1' ? 1 : 2 });
 $('kUrl').addEventListener('change', fixIngestFields);
 $('saveBtn').onclick = async () => {
   settings = collectSettings();
@@ -2210,7 +2210,7 @@ async function startStream(){
     const fps = settings.fps === 60 ? 60 : 30, dim = window.SQ ? SQ.dims(settings.res) : [CW, CH];
     frameMs = 1000 / fps;   // v5.1: بدون تقريب
     let srcCv = cv;
-    if(dim[0] !== cv.width || dim[1] !== cv.height){     // دقة بث أعلى (1080p / 2K / 4K): نرسم المشهد من جديد بدقة البث نفسها (مش تكبير لصورة 720p)
+    if(dim[0] !== cv.width || dim[1] !== cv.height){     // دقة بث أعلى (1080p): نرسم المشهد من جديد بدقة البث نفسها (مش تكبير لصورة 720p)
       outCv = document.createElement('canvas'); outCv.width = dim[0]; outCv.height = dim[1];
       const oc = outCv.getContext('2d', { alpha:false }); oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = 'high';
       const k = dim[0] / CW;

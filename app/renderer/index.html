@@ -372,6 +372,8 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <!-- v7.8: 1) فحص الجهاز والشاشة والإنترنت أولاً -->
           <section class="sp-card" id="scCard">
             <header><span class="sp-ic"><i data-ic="activity"></i></span><span class="sp-t"><b data-i="scT"></b><small data-i="scS"></small></span><span class="sp-pill" id="scPill"></span></header>
+            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="autoQ" checked><span class="k-sw"></span><b data-i="dvAuto"></b></label>
+            <small class="sp-h" data-i="dvAutoH"></small>
             <div class="sc-chips" id="scChips"></div>
             <div class="nc-bar" id="scBar" hidden><i id="scBarI"></i></div>
             <div class="nc-step" id="scStep" hidden></div>
@@ -396,9 +398,19 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
                 <div class="sq-stat" id="sqStat"></div>
                 <div class="sq-sum" id="sqSum"></div>
                 <div class="sq-f"><label data-i="bitrate"></label><select id="bitrate"></select><small class="sp-h" data-i="spBrH"></small></div>
-                <select id="resSel" hidden></select><select id="fpsSel" hidden></select><input type="hidden" id="qForce" value="0">
+                <select id="resSel" hidden></select><select id="fpsSel" hidden></select>
                 <div class="sq-note" id="sqNote" hidden></div>
               </div>
+            </div>
+          </section>
+          <!-- v7.9: 3) فحص ظهور الجودة في Kick (قائمة الجودة التي يراها المشاهد في إعدادات مشغّل Kick) -->
+          <section class="sp-card" id="kqCard">
+            <header><span class="sp-ic"><i data-ic="radio"></i></span><span class="sp-t"><b data-i="kqT"></b><small data-i="kqS"></small></span><span class="sp-pill" id="kqPill"></span></header>
+            <div class="kq-want" id="kqWant"></div>
+            <div class="kq-menu" id="kqMenu" hidden></div>
+            <div class="sq-note" id="kqVerdict" hidden></div>
+            <div class="nc-acts">
+              <button class="sbtn" id="kqRun" type="button"><i data-ic="radio"></i><span id="kqRunT"></span></button>
             </div>
           </section>
         </div>
@@ -427,24 +439,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <div hidden>
             <select id="abrSel"></select><select id="achSel"></select>
           </div>
-        </div>
-
-        <!-- ================= فحص الإنترنت ================= -->
-        <div class="m-body" id="mNetwork">
-          <section class="sp-card">
-            <header><span class="sp-ic"><i data-ic="activity"></i></span><span class="sp-t"><b data-i="ncT"></b><small data-i="ncNote"></small></span></header>
-            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="autoQ" checked><span class="k-sw"></span><b data-i="dvAuto"></b></label>
-            <small class="sp-h" data-i="dvAutoH"></small>
-            <div class="nc" id="nc">
-              <div class="nc-acts">
-                <button class="sbtn" id="ncRun" type="button"><i data-ic="zap"></i><span id="ncRunT"></span></button>
-                <button class="sbtn" id="ncStop" type="button" hidden><i data-ic="x"></i><span data-i="ncCancel"></span></button>
-              </div>
-              <div class="nc-bar" id="ncBar" hidden><i id="ncBarI"></i></div>
-              <div class="nc-step" id="ncStep" hidden></div>
-              <div class="nc-res" id="ncRes" hidden></div>
-            </div>
-          </section>
         </div>
 
         <!-- ================= مراجعة وقياس (مخفي) ================= -->
@@ -572,7 +566,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <div class="st-grp" data-i="grpStream"></div>
         <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span></button>
         <button data-mtab="audio" type="button"><i data-ic="music"></i><span data-i="audioTab"></span></button>
-        <button data-mtab="network" type="button"><i data-ic="activity"></i><span data-i="stNetwork"></span></button>
         <div class="st-grp" data-i="grpKick"></div>
         <button data-mtab="kick" type="button"><i data-ic="link"></i><span data-i="kickTab"></span></button>
         <div class="st-grp" data-i="grpControl"></div>
