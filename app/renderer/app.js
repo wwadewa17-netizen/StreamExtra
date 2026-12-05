@@ -324,6 +324,9 @@ Object.assign(I18N.ar, {
   media:'صورة / فيديو', media_d:'ملف من جهازك أو رابط (صورة، فيديو، يوتيوب)', sound:'صوت', sound_d:'ملف صوت أو رابط (mp3، يوتيوب...)',
   mediaBtnTip:'إضافة صورة أو فيديو', soundBtnTip:'إضافة صوت',
   mpTitleV:'إضافة صورة أو فيديو', mpTitleA:'إضافة صوت', mpFiles:'من الملفات', mpLink:'من رابط', mpAdd:'إضافة',
+  addImg:'إضافة صورة', addVid:'إضافة فيديو', addAud:'إضافة صوت',
+  mpTitleI:'إضافة صورة', mpTitleVd:'إضافة فيديو', mpPickI:'اختر صورة', mpPickVd:'اختر فيديو', mpHintI:'png, jpg, gif, webp, svg', mpHintVd:'mp4, webm, mov, mkv',
+  mpLinkHintI:'الصق رابط صورة مباشر', mpLinkHintVd:'الصق رابط فيديو مباشر، أو رابط يوتيوب',
   mpPickV:'اختر صورة أو فيديو', mpPickA:'اختر ملف صوت', mpDrop:'أو اسحب الملفات وأفلتها هنا',
   mpHintV:'صور: png, jpg, gif, webp — فيديو: mp4, webm, mov', mpHintA:'mp3, m4a, wav, ogg, flac (ويُقبل ملف فيديو فيُضاف صوته فقط)',
   mpLinkHintV:'الصق رابط صورة أو فيديو مباشر، أو رابط يوتيوب', mpLinkHintA:'الصق رابط يوتيوب أو رابط مباشر لملف صوت',
@@ -333,6 +336,9 @@ Object.assign(I18N.en, {
   media:'Image / Video', media_d:'A file from your PC or a link (image, video, YouTube)', sound:'Sound', sound_d:'An audio file or a link (mp3, YouTube...)',
   mediaBtnTip:'Add image or video', soundBtnTip:'Add sound',
   mpTitleV:'Add image or video', mpTitleA:'Add sound', mpFiles:'From files', mpLink:'From link', mpAdd:'Add',
+  addImg:'Add image', addVid:'Add video', addAud:'Add sound',
+  mpTitleI:'Add image', mpTitleVd:'Add video', mpPickI:'Choose an image', mpPickVd:'Choose a video', mpHintI:'png, jpg, gif, webp, svg', mpHintVd:'mp4, webm, mov, mkv',
+  mpLinkHintI:'Paste a direct image link', mpLinkHintVd:'Paste a direct video link, or a YouTube link',
   mpPickV:'Choose an image or video', mpPickA:'Choose an audio file', mpDrop:'or drag & drop files here',
   mpHintV:'Images: png, jpg, gif, webp — Video: mp4, webm, mov', mpHintA:'mp3, m4a, wav, ogg, flac (a video file is accepted too: only its sound is added)',
   mpLinkHintV:'Paste a direct image or video link, or a YouTube link', mpLinkHintA:'Paste a YouTube link or a direct audio file link',
@@ -646,9 +652,9 @@ function wantPlay(it, sc, real){
   const p = parentOf(it, sc); return p ? p.visible : !!playing[it.id];
 }
 const isDesk = it => it.type === 'deskaudio';
-const sVol = it => clamp((it.vol == null ? 100 : it.vol) / 100, 0, 2);
+const sVol = it => clamp((it.vol == null ? 100 : it.vol) / 100, 0, sMax / 100);
 const streamGain = it => it.muted ? 0 : sVol(it);                                                    // كم يصل للمشاهدين من هذا المصدر
-const sMax = 200;
+const sMax = 400;   // v7.7: أقصى مستوى 400% (+12 dB) بدل 200%
 const testMode = id => testing[id] || trial[id] || '';                                                // '' | 'stream'
 const testGainOf = it => streamGain(it);                                                              // مستوى مسار التجربة = مستواه في البث
 const canRouteTest = it => it.type === 'mic' || (it.type === 'siteaudio' && routeApps);
@@ -991,7 +997,8 @@ function switchScene(id){
 }
 function createScene(name){
   const sc = mkScene(name), prev = cur();
-  if(prev) prev.items.filter(i => LIVE.has(i.type)).forEach(i => { const c = mkItem(i.type, JSON.parse(JSON.stringify(i))); c.id = uid(); sc.items.push(c); }); // المايك وصوت الجهاز يكملوا بالمشهد الجديد
+  // v7.7: المشهد الجديد يبدأ بدون أي عنصر (لا صوت سطح المكتب ولا تطبيقات منسوخة). نحتفظ فقط بإعدادات المايك الأساسي لأنه موجود دائماً في خلاط كل مشهد
+  if(prev){ const pm = prev.items.find(i => i.type === 'mic' && i.builtin) || prev.items.find(i => i.type === 'mic'); if(pm){ const c = mkItem('mic', JSON.parse(JSON.stringify(pm))); c.id = uid(); c.builtin = true; sc.items.push(c); } }
   ensureMic(sc); S.scenes.push(sc); switchScene(sc.id); persist();
 }
 function dupScene(){
@@ -1201,7 +1208,7 @@ const volDb = v => { const g = clamp(+v, 0, sMax) / 100; if(g <= 0) return '−�
 const obsTicks = () => `<div class="obs-ticks" aria-hidden="true">${[-60, -50, -40, -30, -20, -10, 0].map(d => `<span style="--x:${((d + 60) / 60 * 100).toFixed(2)}%">${d}</span>`).join('')}</div>`;
 function mxBar(id, v, muted, full){
   const tip = esc(t(muted ? 'unmuteStr' : 'muteStr'));
-  return `<div class="mbar obs ${full ? 'full' : 'mini'} ${muted ? 'muted' : ''}"><div class="mb-c"><div class="meter"><i data-m="${id}"></i></div>${obsTicks()}</div><div class="obs-fader"><div class="fd"><input type="range" data-mv="${id}" min="0" max="${sMax}" value="${Math.round(v)}" style="--p:${(Math.round(v) / sMax * 100).toFixed(1)}%"><i class="fz" title="0 dB"></i></div><output>${volDb(v)}</output><button class="vbtn ${muted ? 'on' : ''}" data-a="mute" type="button" title="${tip}" aria-label="${tip}">${ic(muted ? 'volumeoff' : 'volume', 16)}</button></div></div>`;
+  return `<div class="mbar obs ${full ? 'full' : 'mini'} ${muted ? 'muted' : ''}"><div class="mb-c"><div class="meter"><i data-m="${id}"></i></div>${obsTicks()}</div><div class="obs-fader"><div class="fd"><input type="range" data-mv="${id}" min="0" max="${sMax}" value="${Math.round(v)}" style="--p:${(Math.round(v) / sMax * 100).toFixed(1)}%"><i class="fz" style="left:${(10000 / sMax).toFixed(2)}%" title="0 dB"></i></div><output>${volDb(v)}</output><button class="vbtn ${muted ? 'on' : ''}" data-a="mute" type="button" title="${tip}" aria-label="${tip}">${ic(muted ? 'volumeoff' : 'volume', 16)}</button></div></div>`;
 }
 function renderMixer(){
   const sc = cur(), list = sc.items.filter(i => i.type === 'audio' || i.type === 'video' || LIVE.has(i.type));
@@ -1572,18 +1579,20 @@ window.addEventListener('wheel', e => { if(ctxEl && !ctxEl.contains(e.target)) c
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 /* v7.6: «صورة / فيديو» و«صوت» زرّان فقط، كل واحد يفتح بنل (من الملفات أو من رابط). المايك موجود دائماً في الخلاط فلا يُضاف من هنا */
-const ADD_VISUAL = ['text', 'media', 'cam', 'screen', 'window', 'chat'], ADD_AUDIO = ['deskaudio', 'sound'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
-const ADD_ICON = Object.assign({ media:'image', sound:'music' }, ICON_OF);
+const ADD_VISUAL = ['text', 'image', 'video', 'cam', 'screen', 'window', 'chat'], ADD_AUDIO = ['deskaudio', 'sound'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
+const ADD_ICON = Object.assign({ sound:'music' }, ICON_OF);
+const ADD_LABEL = { image:'addImg', video:'addVid', sound:'addAud' };   // v7.7: ثلاثة أماكن منفصلة: إضافة صورة / فيديو / صوت
 function addKind(k){
-  if(k === 'media') openMediaPanel('visual');
+  if(k === 'image') openMediaPanel('image');
+  else if(k === 'video') openMediaPanel('video');
   else if(k === 'sound') openMediaPanel('audio');
   else if(k === 'cam') cameraDialog();
   else if(k === 'screen' || k === 'window') captureDialog(k);
   else addItem(k);
 }
-const addItems = () => ADD_VISUAL.map(k => ({ label:t(k), icon:ADD_ICON[k], run:() => addKind(k) })).concat([{ sep:1 }], ADD_AUDIO.map(k => ({ label:t(k), icon:ADD_ICON[k], run:() => addKind(k) })));
+const addItems = () => ADD_VISUAL.map(k => ({ label:t(ADD_LABEL[k] || k), icon:ADD_ICON[k], run:() => addKind(k) })).concat([{ sep:1 }], ADD_AUDIO.map(k => ({ label:t(ADD_LABEL[k] || k), icon:ADD_ICON[k], run:() => addKind(k) })));
 function addDialog(){
-  const card = k => `<button class="addc" data-k="${k}"><span class="ai">${ic(ADD_ICON[k])}</span><span><b>${esc(t(k))}</b><small>${esc(t(k + '_d'))}</small></span></button>`;
+  const card = k => `<button class="addc" data-k="${k}"><span class="ai">${ic(ADD_ICON[k])}</span><span><b>${esc(t(ADD_LABEL[k] || k))}</b><small>${esc(t(k + '_d'))}</small></span></button>`;
   dlg({ title:t('addSource'), wide:true, body:`<div class="agroup">${t('grpVisual')}</div><div class="addgrid">${ADD_VISUAL.map(card).join('')}</div><div class="agroup">${t('grpAudio')}</div><div class="addgrid">${ADD_AUDIO.map(card).join('')}</div>`, actions:[{ label:t('cancel') }],
     onOpen:() => { $('dlgB').onclick = e => { const b = e.target.closest('.addc'); if(!b) return; closeDlg(); addKind(b.dataset.k); }; } });
 }

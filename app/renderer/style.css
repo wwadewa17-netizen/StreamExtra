@@ -2635,5 +2635,11 @@ html[data-theme=light] #apAlert{box-shadow:0 18px 44px rgba(24,24,27,.28),0 0 20
 .mp .mp-st.busy{color:var(--ac-t)}
 .mp #mpUrl{width:100%;box-sizing:border-box}
 .preview.drop-files{outline:2px dashed var(--ac);outline-offset:-6px}
-#addMedia,#addSound{color:var(--ac-t)}
 .g-mic select{width:100%;margin:6px 0 8px}
+
+/* ===== v7.7: «صيانة» على نظام جودة البث في الإعدادات ===== */
+.maint-tag{font-style:normal;font-size:10.5px;font-weight:800;line-height:1;padding:3px 7px;border-radius:99px;background:#ffb020;color:#1a1200;margin-inline-start:auto;flex:none}
+.maint-banner{display:flex;align-items:center;gap:10px;padding:11px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #ffb020;background:rgba(255,176,32,.12);color:#ffb020;font-size:13px}
+.maint-banner svg{width:18px;height:18px;flex:none}
+.maint-banner b{font-weight:800;padding:2px 9px;border-radius:99px;background:#ffb020;color:#1a1200;font-size:12px}
+.maint-banner span{color:var(--txt)}

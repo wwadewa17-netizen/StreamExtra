@@ -267,8 +267,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
       <div class="list" id="srcList"></div>
       <div class="dock-foot">
         <button class="icon-btn" id="addSrc" data-tt="addSource"><i data-ic="plus"></i></button>
-        <button class="icon-btn" id="addMedia" type="button" data-tt="mediaBtnTip"><i data-ic="image"></i></button>
-        <button class="icon-btn" id="addSound" type="button" data-tt="soundBtnTip"><i data-ic="music"></i></button>
         <button class="icon-btn" id="srcDel" data-tt="delSource"><i data-ic="minus"></i></button>
         <button class="icon-btn" id="srcProps" data-tt="props"><i data-ic="settings"></i></button>
         <span class="sp"></span>
@@ -371,6 +369,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 
         <!-- ================= جودة الفيديو ================= -->
         <div class="m-body" id="mVideo">
+          <div class="maint-banner"><i data-ic="settings"></i><b data-i="maint"></b><span data-i="maintNote"></span></div>
           <section class="sp-card">
             <header><span class="sp-ic"><i data-ic="zap"></i></span><span class="sp-t"><b data-i="sqT"></b><small data-i="sqS"></small></span></header>
             <div class="sq" id="sq">
@@ -554,7 +553,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <div class="st-grp" data-i="grpPlatform"></div>
         <button data-mtab="platform" type="button"><i data-ic="radio"></i><span data-i="platTab"></span><em class="upd-dot" id="platDot" hidden></em></button>
         <div class="st-grp" data-i="grpStream"></div>
-        <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span></button>
+        <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span><em class="maint-tag" data-i="maint"></em></button>
         <button data-mtab="audio" type="button"><i data-ic="music"></i><span data-i="audioTab"></span></button>
         <button data-mtab="network" type="button"><i data-ic="activity"></i><span data-i="stNetwork"></span></button>
         <div class="st-grp" data-i="grpKick"></div>

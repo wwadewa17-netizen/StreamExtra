@@ -13,7 +13,7 @@
     video:['mp4', 'm4v', 'mov', 'webm', 'mkv', 'ogv'],
     audio:['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'weba']
   };
-  const ACCEPT = { visual:'image/*,video/*', audio:'audio/*,video/*' };
+  const ACCEPT = { visual:'image/*,video/*', image:'image/*', video:'video/*', audio:'audio/*,video/*' };   /* v7.7: image / video / audio = ثلاثة بنلات منفصلة */
 
   /* نوع الملف من الـ MIME أو الامتداد (بعض الملفات مثل mkv/mov تصل بدون MIME) */
   function kindOf(f){
@@ -74,6 +74,8 @@
     for(let i = 0; i < list.length; i++){
       const f = list[i]; let kind = kindOf(f);
       if(mode === 'audio') kind = kind === 'audio' || kind === 'video' ? 'audio' : '';
+      else if(mode === 'image') kind = kind === 'image' ? 'image' : '';
+      else if(mode === 'video') kind = kind === 'video' ? 'video' : '';
       else if(kind === 'audio') kind = '';
       if(!kind){ out.bad.push(f.name); continue; }
       if(onStatus) onStatus(t('mpReading') + (list.length > 1 ? ` (${i + 1}/${list.length})` : ''));
@@ -93,12 +95,13 @@
   /* ================= البنل ================= */
   function openMediaPanel(mode){
     const A = mode === 'audio'; let alive = true, busy = false;
+    const SX = A ? 'A' : mode === 'image' ? 'I' : mode === 'video' ? 'Vd' : 'V';   // لاحقة مفاتيح النصوص لكل بنل
     const body = `<div class="mp">
       <div class="mtabs"><button type="button" class="on" data-pn="dev">${ic('upload')}${esc(t('mpFiles'))}</button><button type="button" data-pn="lnk">${ic('globe')}${esc(t('mpLink'))}</button></div>
-      <div id="mpDev"><div class="dropz" id="mpDrop" tabindex="0">${ic(A ? 'music' : 'image')}<b>${esc(t(A ? 'mpPickA' : 'mpPickV'))}</b><small>${esc(t('mpDrop'))}</small><small class="mp-ext">${esc(t(A ? 'mpHintA' : 'mpHintV'))}</small></div></div>
-      <div id="mpLnk" hidden><label class="lbl" for="mpUrl">${esc(t('fromLink'))}</label><input type="url" class="ltr" id="mpUrl" placeholder="${esc(t('linkPh'))}" spellcheck="false" autocomplete="off"><div class="hint">${esc(t(A ? 'mpLinkHintA' : 'mpLinkHintV'))}</div><div class="mp-row"><button type="button" class="dbtn primary" id="mpGo">${esc(t('mpAdd'))}</button></div></div>
+      <div id="mpDev"><div class="dropz" id="mpDrop" tabindex="0">${ic(A ? 'music' : mode === 'video' ? 'video' : 'image')}<b>${esc(t('mpPick' + SX))}</b><small>${esc(t('mpDrop'))}</small><small class="mp-ext">${esc(t('mpHint' + SX))}</small></div></div>
+      <div id="mpLnk" hidden><label class="lbl" for="mpUrl">${esc(t('fromLink'))}</label><input type="url" class="ltr" id="mpUrl" placeholder="${esc(t('linkPh'))}" spellcheck="false" autocomplete="off"><div class="hint">${esc(t('mpLinkHint' + SX))}</div><div class="mp-row"><button type="button" class="dbtn primary" id="mpGo">${esc(t('mpAdd'))}</button></div></div>
       <div class="mp-st" id="mpSt" hidden></div></div>`;
-    dlg({ title:t(A ? 'mpTitleA' : 'mpTitleV'), body, actions:[{ label:t('cancel') }],
+    dlg({ title:t('mpTitle' + SX), body, actions:[{ label:t('cancel') }],
       onOpen:() => {
         dlgClose = () => { alive = false; };
         const st = (msg, cls) => { const e = $('mpSt'); if(!e) return; e.hidden = !msg; e.className = 'mp-st ' + (cls || ''); e.textContent = msg || ''; };
@@ -121,10 +124,10 @@
           if(busy) return; const raw = $('mpUrl').value.trim(); if(!raw){ st('❌ ' + t('eEmptyUrl'), 'err'); return; }
           const url = normUrl(raw); if(!url){ st('❌ ' + t('eBadUrl'), 'err'); return; }
           setBusy(true); st(t('mpBusy'), 'busy');
-          let r; try{ r = await api.fetchMedia({ url, kind:A ? 'audio' : 'media' }); }catch(e){ r = { ok:false, code:'fail', detail:e && e.message }; }
+          let r; try{ r = await api.fetchMedia({ url, kind:A ? 'audio' : mode === 'image' ? 'image' : mode === 'video' ? 'video' : 'media' }); }catch(e){ r = { ok:false, code:'fail', detail:e && e.message }; }
           if(!alive) return;
           if(!r || !r.ok){ setBusy(false); st('❌ ' + fetchErr(r || {}), 'err'); return; }
-          const kind = A ? 'audio' : (String(r.mime || '').startsWith('image/') ? 'image' : 'video');
+          const kind = A ? 'audio' : mode === 'image' ? 'image' : mode === 'video' ? 'video' : (String(r.mime || '').startsWith('image/') ? 'image' : 'video');
           const pb = await playable(r.data, r.mime, kind);
           if(!alive) return; if(!pb){ setBusy(false); st('❌ ' + t('eBadMedia'), 'err'); return; }
           const it = await commit(kind, pb.blob, r.name, pb);
@@ -151,6 +154,4 @@
   window.openMediaPanel = openMediaPanel;
   window.SEMedia = { kindOf, ingestFiles, probe };
   bindDrop();
-  const hook = (id, mode) => { const b = $(id); if(b) b.onclick = () => openMediaPanel(mode); };
-  hook('addMedia', 'visual'); hook('addSound', 'audio');
 })();

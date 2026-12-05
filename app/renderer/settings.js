@@ -20,6 +20,7 @@
   };
 
   Object.assign(I18N.ar, {
+    maint: 'صيانة', maintNote: 'نظام جودة البث تحت الصيانة حالياً.',
     grpGeneral: 'عام', grpStream: 'البث', grpKick: 'Kick', grpControl: 'التحكم',
     stDest: 'وجهة البث', stVideo: 'جودة البث', stEncoder: 'التشفير', stNetwork: 'فحص الإنترنت', stReview: 'مراجعة وقياس',
     pg_general: 'لغة البرنامج ومظهره.',
@@ -40,6 +41,7 @@
     testOkMic: '✓ المايك يشتغل وتسمع صوتك الآن. اضغط «إيقاف التجربة» لقطعه.', testAutoStop: 'توقفت تجربة الصوت تلقائياً'
   });
   Object.assign(I18N.en, {
+    maint: 'Maintenance', maintNote: 'The stream quality system is currently under maintenance.',
     grpGeneral: 'General', grpStream: 'Streaming', grpKick: 'Kick', grpControl: 'Controls',
     stDest: 'Destination', stVideo: 'Stream quality', stEncoder: 'Encoder', stNetwork: 'Network check', stReview: 'Review & measure',
     pg_general: 'App language and appearance.',
