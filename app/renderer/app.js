@@ -320,6 +320,24 @@ function redo(){
 }
 
 
+Object.assign(I18N.ar, {
+  media:'صورة / فيديو', media_d:'ملف من جهازك أو رابط (صورة، فيديو، يوتيوب)', sound:'صوت', sound_d:'ملف صوت أو رابط (mp3، يوتيوب...)',
+  mediaBtnTip:'إضافة صورة أو فيديو', soundBtnTip:'إضافة صوت',
+  mpTitleV:'إضافة صورة أو فيديو', mpTitleA:'إضافة صوت', mpFiles:'من الملفات', mpLink:'من رابط', mpAdd:'إضافة',
+  mpPickV:'اختر صورة أو فيديو', mpPickA:'اختر ملف صوت', mpDrop:'أو اسحب الملفات وأفلتها هنا',
+  mpHintV:'صور: png, jpg, gif, webp — فيديو: mp4, webm, mov', mpHintA:'mp3, m4a, wav, ogg, flac (ويُقبل ملف فيديو فيُضاف صوته فقط)',
+  mpLinkHintV:'الصق رابط صورة أو فيديو مباشر، أو رابط يوتيوب', mpLinkHintA:'الصق رابط يوتيوب أو رابط مباشر لملف صوت',
+  mpBusy:'جاري التحميل…', mpReading:'جاري قراءة الملف…', mpBadFile:'ملف غير مدعوم أو تالف: {n}'
+});
+Object.assign(I18N.en, {
+  media:'Image / Video', media_d:'A file from your PC or a link (image, video, YouTube)', sound:'Sound', sound_d:'An audio file or a link (mp3, YouTube...)',
+  mediaBtnTip:'Add image or video', soundBtnTip:'Add sound',
+  mpTitleV:'Add image or video', mpTitleA:'Add sound', mpFiles:'From files', mpLink:'From link', mpAdd:'Add',
+  mpPickV:'Choose an image or video', mpPickA:'Choose an audio file', mpDrop:'or drag & drop files here',
+  mpHintV:'Images: png, jpg, gif, webp — Video: mp4, webm, mov', mpHintA:'mp3, m4a, wav, ogg, flac (a video file is accepted too: only its sound is added)',
+  mpLinkHintV:'Paste a direct image or video link, or a YouTube link', mpLinkHintA:'Paste a YouTube link or a direct audio file link',
+  mpBusy:'Downloading…', mpReading:'Reading the file…', mpBadFile:'Unsupported or damaged file: {n}'
+});
 const RATIO = new Set(['image', 'video', 'screen', 'window', 'cam']);
 const CAPT = new Set(['screen', 'window', 'cam']);
 const keepR = it => RATIO.has(it.type) && !(it.type === 'cam' && it.keep === false);   // الكاميرا: قفل النسبة اختياري
@@ -342,8 +360,14 @@ function mkItem(type, o){
   return it;
 }
 function mkScene(name){ return { id:uid(), name, bg:['#0a0305', '#4a0814'], items:[] }; }
+/* v7.6: المايك موجود دائماً في خلاط كل مشهد (لا يُضاف من العناصر ولا يظهر في قائمة العناصر). أول مايك في المشهد = المايك الأساسي */
+function ensureMic(sc){
+  const mics = sc.items.filter(i => i.type === 'mic');
+  if(mics.length){ const m = mics.find(i => i.builtin) || mics[0]; m.builtin = true; m.visible = true; return m; }
+  const m = mkItem('mic', { name:t('mic'), builtin:true }); sc.items.unshift(m); return m;
+}
 function defaultScenes(){
-  const sc = mkScene(t('welcomeScene'));
+  const sc = mkScene(t('welcomeScene')); ensureMic(sc);
   return { scenes:[sc], current:sc.id };
 }
 function loadScenes(){
@@ -357,6 +381,8 @@ function loadScenes(){
           sc.sounds.forEach(sn => sc.items.push(mkItem('audio', { name:sn.name, assetId:sn.assetId, vol:sn.vol == null ? 100 : sn.vol, loop:!!sn.loop, auto:!!sn.auto })));
         }
         delete sc.sounds; delete sc.vol;
+        sc.items.forEach(i => { if(i.type === 'audio') i.link = null; });   // v7.6: نظام «ربط الصوت بعنصر» حُذف؛ الأصوات القديمة المربوطة صارت أصواتاً مستقلة
+        ensureMic(sc);
       });
       if(!d.scenes.some(s => s.id === d.current)) d.current = d.scenes[0].id;
       return d;
@@ -966,7 +992,7 @@ function switchScene(id){
 function createScene(name){
   const sc = mkScene(name), prev = cur();
   if(prev) prev.items.filter(i => LIVE.has(i.type)).forEach(i => { const c = mkItem(i.type, JSON.parse(JSON.stringify(i))); c.id = uid(); sc.items.push(c); }); // المايك وصوت الجهاز يكملوا بالمشهد الجديد
-  S.scenes.push(sc); switchScene(sc.id); persist();
+  ensureMic(sc); S.scenes.push(sc); switchScene(sc.id); persist();
 }
 function dupScene(){
   const src = cur(), sc = JSON.parse(JSON.stringify(src)), map = {}; sc.id = uid(); sc.name = `${src.name} (${t('copyOf')})`;
@@ -1002,7 +1028,7 @@ function addItem(type, o){
 }
 function removeItem(id){
   const sc = cur(), i = sc.items.findIndex(x => x.id === id); if(i < 0) return;
-  const it = sc.items[i]; stopCap(id); clearHide(id); dropMedia(it);
+  const it = sc.items[i]; if(it.builtin) return; stopCap(id); clearHide(id); dropMedia(it);
   sc.items.forEach(x => { if(x.link === id){ x.link = null; playing[x.id] = false; } });
   sc.items.splice(i, 1); if(sel === id) sel = null; endTest(id); liveFail.delete(id);
   syncLive(); pruneSites(); reconcile(); renderSources(); renderProps(); renderMixer(); updateSel(); persist(); gcAssets();
@@ -1063,7 +1089,7 @@ function renderScenes(){
 }
 function srcRow(it, nested){
   const sc = cur(), kids = !nested && childrenOf(it, sc).length > 0, audio = it.type === 'audio', nv = noVisual(it);
-  return `<div class="src ${it.id === sel ? 'on' : ''} ${it.visible ? '' : 'off'} ${nested ? 'nested' : ''} ${audio ? 'is-audio' : ''}" data-id="${it.id}" ${audio ? 'draggable="true"' : ''}>
+  return `<div class="src ${it.id === sel ? 'on' : ''} ${it.visible ? '' : 'off'} ${nested ? 'nested' : ''} ${audio ? 'is-audio' : ''}" data-id="${it.id}">
     ${nested ? `<span class="lnk">${ic('link', 13)}</span>` : ''}<span class="ico">${ic(ICON_OF[it.type], 16)}</span><span class="nm">${esc(it.name)}</span>
     ${kids ? `<button class="icon-btn trig ${it.visible ? 'on' : ''}" data-a="vis" title="${t(it.visible ? 'hideAndStop' : 'showWithSound')}">${ic(it.visible ? 'stop' : 'play', 13)}</button>` : ''}
     <button class="icon-btn" data-a="vis" title="${t(it.visible ? 'hide' : 'show')}">${ic(it.visible ? 'eye' : 'eyeoff')}</button>
@@ -1072,6 +1098,7 @@ function srcRow(it, nested){
 function renderSources(){
   const sc = cur(), rows = [];
   sc.items.slice().reverse().forEach(it => {
+    if(it.builtin) return;   // المايك الأساسي يظهر في الخلاط فقط
     if(it.type === 'audio' && parentOf(it, sc)) return;
     rows.push(srcRow(it, false));
     if(it.type !== 'audio') childrenOf(it, sc).forEach(k => rows.push(srcRow(k, true)));
@@ -1116,16 +1143,11 @@ function renderProps(){
     h += `<div class="grid2" style="margin-top:8px">${selOpt('deviceId', 'camDevice', it.deviceId || '', opts, true).replace('<label class="f">', '<label class="f full">')}${selOpt('fit', 'fit', it.fit, [['cover', 'cover'], ['contain', 'contain'], ['stretch', 'stretch']])}${selOpt('shape', 'camShape', it.shape || 'rect', [['rect', 'shapeRect'], ['round', 'shapeRound'], ['circle', 'shapeCircle']])}</div>${chk('mirror', 'mirror', it.mirror)}${chk('keep', 'keepRatio', it.keep !== false)}<div class="btn-row" style="margin-top:10px"><button class="sbtn" data-act="changeSrc">${ic('camera')}${t('camCheckBtn')}</button></div><div class="note">${t('camNote')}</div>`;
   }
   if(it.type === 'screen' || it.type === 'window') h += `<div class="btn-row" style="margin-top:10px"><button class="sbtn" data-act="changeSrc">${ic(ICON_OF[it.type])}${t('changeSource')}</button></div>`;
-  if(!noVisual(it)) h += `<div class="btn-row" style="margin-top:10px"><button class="sbtn" data-act="attachSound">${ic('music')}${t('attachSound')}</button></div><div class="note">${t('attachSoundNote')}</div>`;
   if(it.type === 'video' || it.type === 'audio'){
     h += `<div class="sub">${t('soundOpts')}</div><div class="grid2">${rng('vol', 'volume', it.vol, 0, sMax)}</div>${chk('loop', 'loop', it.loop)}${testPanel(it)}`;
     if(it.type === 'video') h += chk('hideEnd', 'hideEnd', it.hideEnd);
   }
-  if(it.type === 'audio'){
-    const parents = sc.items.filter(x => x.type !== 'audio' && x.id !== it.id);
-    h += `<div class="grid2" style="margin-top:10px">${selOpt('link', 'linkTo', it.link || '', [['', t('noLink')]].concat(parents.map(p => [p.id, p.name])), true).replace('<label class="f">', '<label class="f full">')}</div>`;
-    if(it.link) h += `<div class="note">${t('linkNote')}</div>`; else h += chk('auto', 'auto', it.auto);
-  }
+  if(it.type === 'audio') h += chk('auto', 'auto', it.auto);
   if(LIVE.has(it.type)){
     h += `<div class="sub">${t('liveOpts')}</div>`;
     if(it.type === 'mic'){
@@ -1429,8 +1451,15 @@ function onVolInput(e){
   const it = cur().items.find(i => i.id === k); if(it) setVol(it, v);
 }
 let gearId = null;
+function micBlock(it){
+  if(it.type !== 'mic') return '';
+  const opts = [['', t('defaultMic')]].concat(micDevices.map(d => [d.deviceId, d.label || 'Microphone']));
+  if(it.deviceId && !opts.some(o => o[0] === it.deviceId)) opts.push([it.deviceId, it.deviceName || it.deviceId]);
+  return `<div class="g-sec g-mic"><b>${ic('mic', 15)}<span>${t('micDevice')}</span></b><select data-mk="deviceId">${opts.map(([a, b]) => `<option value="${esc(a)}" ${String(it.deviceId || '') === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
+    <label class="chk"><input type="checkbox" data-mk="echo" ${it.echo ? 'checked' : ''}> <span>${t('micEcho')}</span></label><label class="chk"><input type="checkbox" data-mk="noise" ${it.noise ? 'checked' : ''}> <span>${t('micNoise')}</span></label><label class="chk"><input type="checkbox" data-mk="agc" ${it.agc ? 'checked' : ''}> <span>${t('micAgc')}</span></label><small>${t('micNote')}</small></div>`;
+}
 function gearBody(it){
-  return `<div class="g-sec"><b>${ic('volume', 15)}<span>${t('streamBarFull')}</span></b><small>${t('streamNote')}</small>${mxBar(it.id, it.vol, it.muted, true)}</div>${testCard(it)}<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
+  return `<div class="g-sec"><b>${ic('volume', 15)}<span>${t('streamBarFull')}</span></b><small>${t('streamNote')}</small>${mxBar(it.id, it.vol, it.muted, true)}</div>${micBlock(it)}${testCard(it)}<div class="btn-row"><button class="sbtn" data-a="reset">${ic('center')}${t('resetVol')}</button></div>`;
 }
 function fillGear(it){ $('dlgB').innerHTML = gearBody(it); }
 function refreshGear(){ if(!gearId) return; const it = cur().items.find(x => x.id === gearId); if(it) fillGear(it); }
@@ -1439,6 +1468,17 @@ function gearDialog(id){
   dlg({ title:`${it.name || t(it.type)} · ${t('audioSettings')}`, body:gearBody(it), actions:[{ label:t('ok'), kind:'primary' }],
     onOpen:() => { gearId = id; dlgClose = () => { gearId = null; stopAllTests(); reconcile(); renderMixerSoon(); }; } });
 }
+/* v7.6: إعدادات المايك (الجهاز + إلغاء الصدى/الضجيج/التحكم التلقائي) من نافذة إعدادات الصوت في الخلاط */
+$('dlgB').addEventListener('change', e => {
+  const el = e.target, k = el.dataset && el.dataset.mk; if(!k || !gearId) return;
+  const it = cur().items.find(x => x.id === gearId); if(!it || it.type !== 'mic') return;
+  if(k === 'deviceId'){
+    const name = el.selectedOptions[0] ? el.selectedOptions[0].textContent : '';
+    S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'mic'){ i.deviceId = el.value; i.deviceName = el.value ? name : ''; } }));
+    try{ settings.micDev = el.value; const sel = $('micDevSel'); if(sel && [...sel.options].some(o => o.value === el.value)) sel.value = el.value; }catch(err){}
+  } else it[k] = el.checked;
+  liveFail.delete(it.id); syncLive(); persist();
+});
 $('dlgB').addEventListener('click', e => {
   if(!gearId) return; const b = e.target.closest('[data-a]'); if(!b || b.disabled) return;
   const it = cur().items.find(x => x.id === gearId); if(!it) return; const a = b.dataset.a;
@@ -1531,16 +1571,19 @@ window.addEventListener('blur', closeCtx); window.addEventListener('resize', clo
 window.addEventListener('wheel', e => { if(ctxEl && !ctxEl.contains(e.target)) closeCtx(); }, { passive:true, capture:true });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-const ADD_VISUAL = ['text', 'video', 'image', 'cam', 'screen', 'window', 'chat'], ADD_AUDIO = ['deskaudio', 'mic', 'audio'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
+/* v7.6: «صورة / فيديو» و«صوت» زرّان فقط، كل واحد يفتح بنل (من الملفات أو من رابط). المايك موجود دائماً في الخلاط فلا يُضاف من هنا */
+const ADD_VISUAL = ['text', 'media', 'cam', 'screen', 'window', 'chat'], ADD_AUDIO = ['deskaudio', 'sound'], ADD_TYPES = ADD_VISUAL.concat(ADD_AUDIO);
+const ADD_ICON = Object.assign({ media:'image', sound:'music' }, ICON_OF);
 function addKind(k){
-  if(k === 'image' || k === 'video' || k === 'audio') mediaDialog(k);
+  if(k === 'media') openMediaPanel('visual');
+  else if(k === 'sound') openMediaPanel('audio');
   else if(k === 'cam') cameraDialog();
   else if(k === 'screen' || k === 'window') captureDialog(k);
   else addItem(k);
 }
-const addItems = () => ADD_VISUAL.map(k => ({ label:t(k), icon:ICON_OF[k], run:() => addKind(k) })).concat([{ sep:1 }], ADD_AUDIO.map(k => ({ label:t(k), icon:ICON_OF[k], run:() => addKind(k) })));
+const addItems = () => ADD_VISUAL.map(k => ({ label:t(k), icon:ADD_ICON[k], run:() => addKind(k) })).concat([{ sep:1 }], ADD_AUDIO.map(k => ({ label:t(k), icon:ADD_ICON[k], run:() => addKind(k) })));
 function addDialog(){
-  const card = k => `<button class="addc" data-k="${k}"><span class="ai">${ic(ICON_OF[k])}</span><span><b>${esc(t(k))}</b><small>${esc(t(k + '_d'))}</small></span></button>`;
+  const card = k => `<button class="addc" data-k="${k}"><span class="ai">${ic(ADD_ICON[k])}</span><span><b>${esc(t(k))}</b><small>${esc(t(k + '_d'))}</small></span></button>`;
   dlg({ title:t('addSource'), wide:true, body:`<div class="agroup">${t('grpVisual')}</div><div class="addgrid">${ADD_VISUAL.map(card).join('')}</div><div class="agroup">${t('grpAudio')}</div><div class="addgrid">${ADD_AUDIO.map(card).join('')}</div>`, actions:[{ label:t('cancel') }],
     onOpen:() => { $('dlgB').onclick = e => { const b = e.target.closest('.addc'); if(!b) return; closeDlg(); addKind(b.dataset.k); }; } });
 }
@@ -1584,88 +1627,7 @@ function sceneMenu(sc){
 }
 $('addSrc').onclick = () => { if(ctxSkip){ ctxSkip = false; return; } addDialog(); };
 
-/* ---- media (file / link) ---- */
-const ACCEPT = { image:'image/', video:'video/', audio:'audio/' };
-function videoSize(blob){ return new Promise(res => { const v = document.createElement('video'), u = URL.createObjectURL(blob); v.preload = 'metadata'; v.onloadedmetadata = () => { res([v.videoWidth || 640, v.videoHeight || 360]); URL.revokeObjectURL(u); }; v.onerror = () => { res([640, 360]); URL.revokeObjectURL(u); }; v.src = u; }); }
-async function addFromBlob(kind, blob, name){
-  const id = uid(); name = (name || t(kind)).replace(/\.[^.]+$/, '');
-  try{ await idbPut(id, blob); }catch(e){ return null; }
-  if(kind === 'image'){
-    await loadImg(id); const im = imgs[id];
-    await new Promise(r => { if(!im || im.complete) r(); else { im.onload = r; im.onerror = r; } });
-    const nw = (im && im.naturalWidth) || 640, nh = (im && im.naturalHeight) || 360, k = Math.min(1, 900 / nw, 560 / nh);
-    return addItem('image', { assetId:id, name, w:Math.round(nw * k), h:Math.round(nh * k) });
-  }
-  if(kind === 'video'){
-    const [nw, nh] = await videoSize(blob), k = Math.min(1, 960 / nw, 540 / nh);
-    return addItem('video', { assetId:id, name, w:Math.round(nw * k), h:Math.round(nh * k) });
-  }
-  return addItem('audio', { assetId:id, name });
-}
-async function addFiles(kind, files){
-  const list = Array.from(files || []).filter(f => (f.type || '').startsWith(ACCEPT[kind]) || !f.type);
-  if(!list.length) return false;
-  for(const f of list) await addFromBlob(kind, f, f.name);
-  return true;
-}
-/* إضافة صوت مدمج على عنصر (صورة/فيديو/نص...): يُربط به، وزر ▶ في الخلاط يُظهر العنصر ويشغّل الصوت (تسمعه وتتحكم بمستواه) */
-function attachSound(parent){
-  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*';
-  fi.onchange = async () => {
-    const f = fi.files && fi.files[0]; if(!f) return;
-    const a = await addFromBlob('audio', f, f.name); if(!a) return;
-    linkTo(a, parent.id);
-  };
-  fi.click();
-}
-/* يتأكد أن المتصفح يقدر يقرأ الملف المحمَّل فعلاً (صوت/فيديو يوتيوب) ويجرّب صيغ MIME بديلة، بدل ما يُضاف عنصر صامت */
-function probeMedia(blob, kind){
-  return new Promise(res => {
-    const el = kind === 'video' ? document.createElement('video') : new Audio(), u = URL.createObjectURL(blob); let done = false, tm = 0;
-    const fin = ok => { if(done) return; done = true; clearTimeout(tm); el.onloadedmetadata = el.onerror = null; try{ el.removeAttribute('src'); el.load(); }catch(e){} URL.revokeObjectURL(u); res(ok); };
-    tm = setTimeout(() => fin(false), 8000);
-    el.preload = 'metadata'; el.onloadedmetadata = () => fin(true); el.onerror = () => fin(false); el.src = u;
-  });
-}
-async function playableBlob(data, mime, kind){
-  if(kind === 'image') return new Blob([data], { type:mime });
-  const list = [mime]; (kind === 'audio' ? ['audio/mp4', 'audio/webm', 'audio/mpeg', 'audio/ogg', 'video/mp4', 'video/webm'] : ['video/mp4', 'video/webm']).forEach(x => { if(!list.includes(x)) list.push(x); });
-  for(const ty of list){ const b = new Blob([data], { type:ty }); if(await probeMedia(b, kind)) return b; }
-  return null;
-}
-function fetchError(r){
-  const m = { badUrl:t('eBadUrl'), noYtdlp:t('eNoYt'), type:t('eType'), big:t('eBig') };
-  if(r.code === 'http') return t('eHttp') + r.detail + ')';
-  return m[r.code] || (t('eFail') + (r.detail || ''));
-}
-function mediaDialog(kind){
-  const title = { image:'addImage', video:'addVideo', audio:'addAudio' }[kind], hint = { image:'hintImage', video:'hintVideo', audio:'hintAudio' }[kind];
-  dlg({ title:t(title), body:`<div class="mtabs"><button class="on" data-mt="dev">${ic('upload')}${t('fromDevice')}</button><button data-mt="lnk">${ic('globe')}${t('fromLink')}</button></div>
-    <div id="mtDev"><div class="dropz" id="dropZ">${ic('upload')}<b>${t('chooseFile')}</b><small>${t('dropHere')}</small></div></div>
-    <div id="mtLnk" style="display:none"><label class="lbl">${t('fromLink')}</label><input type="url" class="ltr" id="lnkIn" placeholder="${t('linkPh')}" spellcheck="false"><div class="hint">${t(hint)}</div></div>`,
-    actions:[{ label:t('cancel') }, { label:t('add'), kind:'primary', cb:null }],
-    onOpen:() => {
-      const addBtn = $('dlgA').querySelector('.primary'); addBtn.style.display = 'none';
-      const setTab = n => { document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mt === n)); $('mtDev').style.display = n === 'dev' ? '' : 'none'; $('mtLnk').style.display = n === 'lnk' ? '' : 'none'; addBtn.style.display = n === 'lnk' ? '' : 'none'; if(n === 'lnk') $('lnkIn').focus(); };
-      document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => setTab(b.dataset.mt));
-      const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = ACCEPT[kind] + '*'; fi.multiple = true; fi.onchange = async () => { if(await addFiles(kind, fi.files)) closeDlg(); }; fi.click(); };
-      const dz = $('dropZ'); dz.onclick = pick;
-      dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
-      dz.ondrop = async e => { e.preventDefault(); dz.classList.remove('over'); if(await addFiles(kind, e.dataTransfer.files)) closeDlg(); };
-      const go = async () => {
-        const url = $('lnkIn').value.trim(); if(!url){ toast(t('eEmptyUrl')); return; }
-        addBtn.disabled = true; addBtn.textContent = t('downloading');
-        let r; try{ r = await api.fetchMedia({ url, kind }); }catch(e){ r = { ok:false, code:'fail', detail:e.message }; }
-        if(!r.ok){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + fetchError(r), 6000); return; }
-        const blob = await playableBlob(r.data, r.mime, kind);
-        if(!blob){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + t('eBadMedia'), 8000); return; }
-        await addFromBlob(kind, blob, r.name); closeDlg();
-      };
-      addBtn.onclick = e => { e.stopPropagation(); go(); };
-      $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };
-    } });
-}
-
+/* ---- v7.6: إضافة الصور/الفيديو/الصوت من ملفات أو روابط: في media.js ---- */
 
 /* ---- الكاميرا: تحقق من وجود كاميرا + معاينة حيّة + موافق ---- */
 async function scanCams(){
@@ -1775,21 +1737,6 @@ $('srcList').addEventListener('contextmenu', e => {
   if(it){ select(it.id); ctxMenu(e.clientX, e.clientY, itemMenu(it)); }
   else ctxMenu(e.clientX, e.clientY, [{ label:t('addSource'), icon:'plus', sub:addItems() }]);
 });
-/* drag an audio row onto an image/video/... row to link them */
-let dragId = null;
-$('srcList').addEventListener('dragstart', e => { const r = e.target.closest('.src.is-audio'); if(!r){ e.preventDefault(); return; } dragId = r.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); r.classList.add('dragging'); });
-$('srcList').addEventListener('dragover', e => {
-  if(!dragId) return; const r = e.target.closest('.src'); document.querySelectorAll('#srcList .drop').forEach(x => x.classList.remove('drop')); $('srcList').classList.remove('unlink-zone');
-  if(r && !r.classList.contains('is-audio')){ e.preventDefault(); r.classList.add('drop'); } else if(!r){ e.preventDefault(); $('srcList').classList.add('unlink-zone'); }
-});
-$('srcList').addEventListener('drop', e => {
-  if(!dragId) return; e.preventDefault(); const a = cur().items.find(i => i.id === dragId), r = e.target.closest('.src');
-  if(a){ if(r && !r.classList.contains('is-audio')) linkTo(a, r.dataset.id); else if(!r && a.link) linkTo(a, null); }
-  dragEnd();
-});
-function dragEnd(){ dragId = null; document.querySelectorAll('#srcList .drop,#srcList .dragging').forEach(x => x.classList.remove('drop', 'dragging')); $('srcList').classList.remove('unlink-zone'); }
-$('srcList').addEventListener('dragend', dragEnd);
-
 /* ===== v4.0: سحب وإفلات العناصر لإعادة ترتيب الطبقات (سلس + خط مؤشر + أنيميشن) ===== */
 (function(){
   const list = $('srcList'); let st = null, justDragged = false;
@@ -1865,7 +1812,6 @@ $('tabProps').addEventListener('input', e => {
   const k = el.dataset.k, it = selItem(); if(!k || !it) return;
   let v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value;
   if(el.tagName === 'SELECT' && k === 'weight') v = parseInt(v, 10);
-  if(k === 'link'){ linkTo(it, v || null); return; }
   if(it.type === 'chat' && k === 'url'){ it.url = v; it.chan = window.SEChatSrc ? SEChatSrc.parse(v) : ''; persist(); return; }
   if(it.type === 'chat' && k === 'size') v = Math.max(10, Math.min(120, v));
   if(k === 'w' || k === 'h') v = Math.max(10, v);
@@ -1888,7 +1834,6 @@ $('tabProps').addEventListener('click', e => {
   else if(act === 'fitScr'){ fitItem(it); syncGeom(); updateSel(); persist(); }
   else if(act === 'centerIt'){ it.x = Math.round((CW - it.w) / 2); it.y = Math.round((CH - it.h) / 2); syncGeom(); updateSel(); persist(); }
   else if(act === 'changeSrc'){ if(it.type === 'cam') cameraDialog(it.id); else captureDialog(it.type, it.id); }
-  else if(act === 'attachSound') attachSound(it);
   else if(act === 'test') toggleTest(it, a.dataset.tm);
   else if(act === 'openSite'){ const u = normUrl(it.url); if(!u){ toast(t('eBadUrl')); return; } it.url = u; liveFail.delete(it.id); if(!it.visible) it.visible = true; dropLiveCap('site:' + u); teardownLive(it.id); renderSources(); renderProps(); syncLive(); persist(); }
 });
@@ -1940,15 +1885,19 @@ $('pv').addEventListener('contextmenu', e => {
   else ctxMenu(e.clientX, e.clientY, [{ label:t('addSource'), icon:'plus', sub:addItems() }, { sep:1 }, { label:t('sceneProps'), icon:'sliders', run:() => { select(null); openDrawer(); } }]);
 });
 $('pv').addEventListener('dblclick', e => { if(selItem() && !(e.target.dataset && e.target.dataset.h)) openDrawer(); });
-window.addEventListener('pointermove', e => {
-  if(!drag) return; const p = toCanvas(e), dx = p.x - drag.p.x, dy = p.y - drag.p.y, it = drag.it, o = drag.o;
+/* v7.6: سحب/تغيير حجم العنصر بدون تأخير. قبل: الإطار (مربع التحديد) يتحرك فوراً مع الماوس، أما محتوى العنصر على الكانفس فكان يُرسم بموعد المؤقت (30 مرة/ث، وأثناء البث 15 مرة/ث للمعاينة) فيتأخر خلف الإطار.
+   الآن: الموضع يُحسب مرة لكل إطار شاشة (rAF) ويُرسم الكانفس مباشرة في نفس اللحظة مع مربع التحديد، فيتحركان معاً بنفس الإطار. */
+let dragPt = null, dragRaf = 0;
+function previewNow(){ try{ const f = frames; renderFrame(); frames = f; }catch(e){} }
+function dragApply(){
+  dragRaf = 0; if(!drag || !dragPt) return; const p = toCanvas(dragPt), dx = p.x - drag.p.x, dy = p.y - drag.p.y, it = drag.it, o = drag.o;
   if(drag.mode === 'move'){
     let nx = Math.round(o.x + dx), ny = Math.round(o.y + dy), th = 7 * p.k;
     for(const c of [0, (CW - it.w) / 2, CW - it.w]) if(Math.abs(nx - c) < th) nx = Math.round(c);
     for(const c of [0, (CH - it.h) / 2, CH - it.h]) if(Math.abs(ny - c) < th) ny = Math.round(c);
     it.x = nx; it.y = ny;
   } else {
-    const hd = drag.hd, keep = keepR(it) || (RATIO.has(it.type) && e.shiftKey), ratio = o.w / o.h;
+    const hd = drag.hd, keep = keepR(it) || (RATIO.has(it.type) && dragPt.shift), ratio = o.w / o.h;
     let nw = o.w, nh = o.h;
     if(hd.includes('e')) nw = o.w + dx; if(hd.includes('w')) nw = o.w - dx;
     if(hd.includes('s')) nh = o.h + dy; if(hd.includes('n')) nh = o.h - dy;
@@ -1956,9 +1905,13 @@ window.addEventListener('pointermove', e => {
     it.w = Math.round(nw); it.h = Math.round(nh);
     it.x = hd.includes('w') ? Math.round(o.x + o.w - it.w) : o.x; it.y = hd.includes('n') ? Math.round(o.y + o.h - it.h) : o.y;
   }
-  updateSel(); syncGeom();
-});
-window.addEventListener('pointerup', () => { if(drag){ drag = null; persist(); } });
+  updateSel(); previewNow(); syncGeom();
+}
+window.addEventListener('pointermove', e => {
+  if(!drag) return; dragPt = { clientX:e.clientX, clientY:e.clientY, shift:e.shiftKey };
+  if(!dragRaf) dragRaf = requestAnimationFrame(dragApply);
+}, { passive:true });
+window.addEventListener('pointerup', () => { if(drag){ if(dragRaf){ cancelAnimationFrame(dragRaf); dragApply(); } drag = null; dragPt = null; persist(); } });
 window.addEventListener('keydown', e => {
   if(e.key === 'Escape'){ closeCtx(); closeDlg(); $('ov').classList.remove('open'); return; }
   if(document.querySelector('.overlay.open')) return;
@@ -2502,5 +2455,5 @@ applyTheme(); applyGuides(); applyDock();
 applyLook(); applyI18n(); renderAll();
 S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));
 enterScene(cur()); setStatus('ready');
-api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
+api.loadSettings().then(s => { settings = s; try{ if(s && s.micDev){ let ch = false; S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'mic' && !i.deviceId){ i.deviceId = s.micDev; ch = true; } })); if(ch){ liveFail.clear(); syncLive(); persist(); } } }catch(e){} renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();

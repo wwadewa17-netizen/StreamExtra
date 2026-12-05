@@ -5,11 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "7.5",
+  "version": "7.6",
   "releaseDate": "2026-12-05",
   "notes": {
     "ar": [
-      "الإصدار 7.5",
+      "الإصدار 7.6",
+      "إصلاح تأخير سحب عنصر شات Kick في المعاينة: كان مربع التحديد يتحرك مع الماوس فوراً بينما محتوى العنصر يُرسم متأخراً (30 مرة بالثانية، وأثناء البث 15 مرة). الآن الموضع والرسم يتحدّثان معاً في نفس إطار الشاشة، وقياس أسطر الشات يُحفظ لكل رسالة فلا يُعاد حسابه كل إطار. ينطبق نفس التحسين على تحريك وتكبير أي عنصر",
+      "نظام الصورة والفيديو والصوت أُعيد بناؤه بالكامل: زرّان فقط في «العناصر» (صورة / فيديو) و(صوت) — كل زر يفتح بنل فيه «من الملفات» و«من رابط». يُفحص الملف قبل الإضافة وتظهر الأخطاء داخل البنل. تقدر أيضاً تسحب الملفات وتفلتها على المعاينة مباشرة",
+      "المايك صار موجوداً دائماً في خلاط الصوت في كل مشهد (لا يُضاف من العناصر ولا يظهر فيها). إعدادات المايك (الجهاز، إلغاء الصدى والضجيج) من زر الإعدادات بجانبه في الخلاط",
+      "حُذف نظام «ربط الصوت بعنصر»؛ الأصوات القديمة المربوطة تتحول تلقائياً إلى أصوات مستقلة",
+      "الإصدار 7.5 (السابق):",
       "رجوع إلى كود الإصدار 6.8 بالكامل (تثبيت وتحسينات 6.8) بعد إلغاء الإصدار 7.4",
       "الإصدار 6.8 (السابق):",
       "حذف نظام التنبيهات بالكامل: زر «التنبيهات» وبنل التصميم وتنبيه المتابعة داخل البث وملف alerts.js وكل ما يتعلق به من أنماط وأكواد",
@@ -182,7 +187,12 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 7.5",
+      "Version 7.6",
+      "Fixed the lag when dragging a Kick chat item in the preview: the selection frame followed the mouse instantly while the item's content was drawn late (30 times a second, 15 while live). Position and drawing now update together in the same screen frame, and the chat line layout is cached per message instead of being recalculated every frame. The same improvement applies to moving and resizing any item",
+      "The image, video and sound system was rebuilt from scratch: only two buttons in Sources — (Image / Video) and (Sound) — each opens a panel with \"From files\" and \"From link\". Files are checked before being added and errors show inside the panel. You can also drag files and drop them straight onto the preview",
+      "The microphone is now always in the audio mixer of every scene (it is no longer added from Sources and is not listed there). Mic settings (device, echo and noise) are in the settings button next to it in the mixer",
+      "The \"link a sound to a source\" system was removed; old linked sounds become normal standalone sounds automatically",
+      "Version 7.5 (previous):",
       "Rolled back to the full Version 6.8 code (6.8 fixes and improvements) after withdrawing Version 7.4",
       "Version 6.8 (previous):",
       "The alerts system was removed completely: the Alerts button, the design panel, the on-stream follow alert, alerts.js and all of its styles and code",

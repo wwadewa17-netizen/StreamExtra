@@ -587,13 +587,13 @@ function runYtdlp(url, kind) {
 
 ipcMain.handle('media:fetch', async (_e, req) => {
   try {
-    const kind = req && ['audio', 'video', 'image'].includes(req.kind) ? req.kind : null;
+    const kind = req && ['audio', 'video', 'image', 'media'].includes(req.kind) ? req.kind : null;   // v7.6: 'media' = صورة أو فيديو (يُحدَّد النوع من الرابط)
     let u;
     try { u = new URL(String(req && req.url || '').trim()); } catch (e) { return { ok: false, code: 'badUrl' }; }
     if (!kind || !/^https?:$/.test(u.protocol)) return { ok: false, code: 'badUrl' };
     if (isYouTube(u)) {
       if (kind === 'image') return { ok: false, code: 'type' };
-      return await runYtdlp(u.toString(), kind);
+      return await runYtdlp(u.toString(), kind === 'media' ? 'video' : kind);
     }
     const res = await net.fetch(u.toString(), { redirect: 'follow' });
     if (!res.ok) return { ok: false, code: 'http', detail: String(res.status) };
@@ -601,7 +601,8 @@ ipcMain.handle('media:fetch', async (_e, req) => {
     if (len > MAX_BYTES) return { ok: false, code: 'big' };
     const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     const ext = path.extname(u.pathname).toLowerCase();
-    const mime = ct.startsWith(kind + '/') ? ct : (MIME[ext] && MIME[ext].startsWith(kind + '/') ? MIME[ext] : '');
+    const okMime = (x) => kind === 'media' ? (x.startsWith('image/') || x.startsWith('video/')) : x.startsWith(kind + '/');
+    const mime = okMime(ct) ? ct : (MIME[ext] && okMime(MIME[ext]) ? MIME[ext] : '');
     if (!mime) return { ok: false, code: 'type' };
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > MAX_BYTES) return { ok: false, code: 'big' };

@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.6
+----
+- Version 7.6. (1) Dragging/resizing an item (e.g. the Kick chat) no longer lags behind the selection frame: position + canvas redraw happen in the same animation frame; chat line layout cached. (2) Image / video / sound system rebuilt: two buttons in Sources (Image/Video, Sound), each opens a panel (From files / From link); files validated before adding; drop files on the preview to add. (3) Microphone is always in each scene's mixer (not added from Sources). Mic settings are in the mixer's gear button. Linked sounds ("attach sound to source") removed; old ones become standalone.
+
 v7.5
 ----
 - Version 7.5. Rolled back to the full Version 6.8 code after withdrawing Version 7.4 (users on 7.4 get this as an update).

@@ -68,11 +68,11 @@
   function layout(ctx, m, maxW, fs, showName){
     const fam = '"Segoe UI", Tahoma, Arial, sans-serif', nameFont = '700 ' + fs + 'px ' + fam, txtFont = '500 ' + fs + 'px ' + fam;
     const emoSz = Math.round(fs * 1.35);
-    const toks = [];
+    const toks = []; let pending = false;
     if(showName){ ctx.font = nameFont; const s = m.name + ': '; toks.push({ k: 'name', s, w: ctx.measureText(s).width }); }
     ctx.font = txtFont;
     m.parts.forEach(p => {
-      if(p.emo){ const e = emoteImg(p.emo); toks.push(e.ok ? { k: 'emo', e, w: emoSz } : { k: 'txt', s: p.name, w: ctx.measureText(p.name).width }); }
+      if(p.emo){ const e = emoteImg(p.emo); if(!e.ok && !e.failed) pending = true; toks.push(e.ok ? { k: 'emo', e, w: emoSz } : { k: 'txt', s: p.name, w: ctx.measureText(p.name).width }); }
       else toks.push({ k: 'txt', s: p.s, w: ctx.measureText(p.s).width, sp: /^\s+$/.test(p.s) });
     });
     const lines = []; let cur = { items: [], w: 0 };
@@ -82,7 +82,15 @@
       cur.items.push(Object.assign({ x: cur.w }, t)); cur.w += t.w;
     }
     if(cur.items.length) lines.push(cur);
-    return { lines, nameFont, txtFont, emoSz };
+    return { lines, nameFont, txtFont, emoSz, pending };
+  }
+  /* v7.6: التقسيم إلى أسطر (قياس النص) يُحفظ لكل رسالة، فلا يُعاد حسابه كل إطار — يخفّف الرسم أثناء سحب العنصر */
+  function layoutCached(ctx, m, maxW, fs, showName){
+    const key = fs + '|' + maxW + '|' + (showName ? 1 : 0), c = m._lc;
+    if(c && c.key === key) return c.L;
+    const L = layout(ctx, m, maxW, fs, showName);
+    if(!L.pending) m._lc = { key, L };
+    return L;
   }
 
   /* الرسم: preview=true في المعاينة فقط (يعرض أمثلة/تلميحات)، وفي البث الفعلي لا يظهر إلا الرسائل الحقيقية */
@@ -102,7 +110,7 @@
     ctx.textBaseline = 'middle';
     let yb = y + h - pad;                                              // نبني من الأسفل للأعلى
     for(let i = list.length - 1; i >= 0 && yb > y; i--){
-      const m = list[i], L = layout(ctx, m, maxW, fs, it.showName !== false), bh = L.lines.length * lh;
+      const m = list[i], L = layoutCached(ctx, m, maxW, fs, it.showName !== false), bh = L.lines.length * lh;
       let fade = 1; if(life && !sample){ const left = life - (now - m.at); if(left < 1000) fade = Math.max(0, left / 1000); }
       const top = yb - bh;
       ctx.save(); ctx.globalAlpha *= (sample ? 0.55 : 1) * fade;
