@@ -30,6 +30,8 @@ try {
   app.commandLine.appendSwitch('disable-site-isolation-trials');
   app.commandLine.appendSwitch('disable-component-update');
   app.commandLine.appendSwitch('disable-background-networking');
+  app.commandLine.appendSwitch('force-gpu-mem-available-mb', '256');   // v7.4: سقف ذاكرة كرت الشاشة للواجهة
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
   app.commandLine.appendSwitch('disable-sync');
   app.commandLine.appendSwitch('disable-breakpad');
   app.commandLine.appendSwitch('no-pings');

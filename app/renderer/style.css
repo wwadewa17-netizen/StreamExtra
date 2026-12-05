@@ -2642,10 +2642,10 @@ html[data-theme=light] #apAlert{box-shadow:0 18px 44px rgba(24,24,27,.28),0 0 20
 
 
 /* v7.3: بنل إضافة صورة / فيديو / صوت = زرّان كبيران فقط (من ملفات الجهاز / إضافة رابط) */
-.mchoose2{display:flex;flex-direction:column;gap:10px}
-.mc2{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid var(--line2);border-radius:12px;background:var(--inp);color:inherit;text-align:start;cursor:pointer;font:inherit;transition:border-color .12s,background .12s}
-.mc2:hover,.mc2:focus-visible{border-color:var(--ac);background:var(--sel);outline:0}
-.mc2 svg{width:28px;height:28px;flex:none;color:var(--ac-t)}
-.mc2 span{display:flex;flex-direction:column;gap:3px}
-.mc2 b{font-size:14.5px}
-.mc2 small{font-size:12px;color:var(--mut);font-weight:600}
+.mchoose2{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.mc2{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2,#1b1b1f);color:var(--txt,#fff);text-align:start;cursor:pointer;font-family:inherit;transition:border-color .12s,background .12s}
+.mc2:hover,.mc2:focus-visible{border-color:var(--ac-t,var(--ac));background:var(--panel3,#25252b);outline:0}
+.mc2 svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ac-t,var(--ac))}
+.mc2 span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mc2 b{display:block;font-size:14.5px}
+.mc2 small{display:block;font-size:12px;color:var(--mut);font-weight:600}

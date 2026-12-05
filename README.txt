@@ -49,6 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.4
+- Version 7.4. Lower RAM when not live: capture at 1280x720 until streaming starts, capture paused on the Home screen, idle GC every 45 s, GPU memory cap. Fixed the empty Add image/video/audio dialog.
+
 v7.3
 - Version 7.3. Window opens immediately (Kick session restore runs in parallel, update check delayed), lazy image decoding per scene, site isolation/background services off, smaller caches, capture capped at 1080p, no blur on dialogs. Add image/video/audio = panel with two buttons (From device files / Add a link).
 

@@ -5,11 +5,14 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "7.3",
+  "version": "7.4",
   "releaseDate": "2026-12-05",
   "notes": {
     "ar": [
-      "الإصدار 7.3",
+      "الإصدار 7.4",
+      "رام أقل بدون بث: الكاميرا وتقاط الشاشة صارت تلتقط بدقة المعاينة 1280×720 فقط وأنت غير مباشر (وتُرفع لدقة البث لحظة بدء البث وترجع بعد انتهائه)، وعلى الشاشة الرئيسية بدون بث يتوقف الالتقاط تماماً ثم يعود عند فتح الاستوديو، وتنظيف الذاكرة كل 45 ثانية، وسقف لذاكرة كرت الشاشة. أثناء البث لا يتغير شيء",
+      "إصلاح نافذة إضافة صورة / فيديو / صوت التي كانت تظهر فارغة: أعيد تصميم الزرّين «من ملفات الجهاز» و«إضافة رابط» وأضيفت حماية تعرض رسالة بدل نافذة فارغة",
+      "الإصدار 7.3 (السابق):",
       "تسريع فتح البرنامج وتخفيف التعليق على الأجهزة الضعيفة: تظهر النافذة فوراً بدون انتظار استعادة جلسة Kick، وفحص التحديثات يتأخر بعد الفتح، وصور المشاهد غير المفتوحة لا تُفكّ في الرام إلا عند الدخول إليها، وإزالة تأثيرات التمويه الثقيلة من النوافذ المنبثقة",
       "رام أقل بدون بث (الهدف حول 500 MB): إيقاف عزل المواقع وخدمات الخلفية والتحديث التلقائي للمكوّنات في محرك العرض، وكاش أصغر للقرص والوسائط، ومحرك جافاسكربت بوضع أخف للذاكرة، والتقاط الكاميرا والشاشة حتى 1080p فقط (حد Kick) بدل 4K",
       "إضافة صورة / فيديو / صوت: يظهر بنل فيه زرّان فقط، «من ملفات الجهاز» (يفتح اختيار الملف مباشرة) و«إضافة رابط» (خانة الرابط مع Esc للرجوع)، ويمكن سحب ملف أو رابط وإفلاته على البنل",
@@ -197,7 +200,10 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 7.3",
+      "Version 7.4",
+      "Lower RAM when not live: camera and screen capture now run at the 1280×720 preview size while you are not streaming (raised to the stream resolution the moment you go live and dropped back after it ends); on the Home screen with no stream, capture stops completely and resumes when you open the studio; memory cleanup every 45 seconds, and a cap on GPU memory. Nothing changes while live",
+      "Fixed the Add image / video / audio dialog that appeared empty: the two buttons \"From device files\" and \"Add a link\" were rebuilt, with a guard that shows a message instead of an empty dialog",
+      "Version 7.3 (previous):",
       "Faster start and less lag on weak PCs: the window now shows right away without waiting for the Kick session restore, the update check runs later after launch, images of scenes you have not opened are only decoded in RAM when you enter them, and heavy blur effects were removed from pop-up dialogs",
       "Lower RAM when not live (target around 500 MB): site isolation, background services and component auto-update are off in the rendering engine, smaller disk/media caches, a memory-lighter JavaScript engine mode, and camera/screen capture capped at 1080p (Kick's limit) instead of 4K",
       "Add image / video / audio: a panel with just two buttons, \"From device files\" (opens the file picker straight away) and \"Add a link\" (link field, Esc to go back); you can also drag a file or link onto the panel",

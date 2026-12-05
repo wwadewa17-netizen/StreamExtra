@@ -392,7 +392,11 @@ async function loadImg(id){
 
 /* ---- camera / screen / window capture ---- */
 const camErr = e => { const n = e && e.name || ''; return n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy' : n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError' ? 'none' : 'fail'; };
-const capDim = () => { const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 1920)), Math.max(720, Math.min(d[1], 1080))]; };   // v7.3: حد Kick 1080p فلا داعي لالتقاط أعلى منه (كان يستهلك رام ومعالج)   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
+const capDim = () => {
+  let on = false; try{ on = !!(live || busy); }catch(e){}   // v7.4: بدون بث نلتقط بدقة المعاينة 1280×720 فقط (أقل رام وكرت شاشة)، وعند بدء البث تُعاد الكاميرا والشاشة بدقة البث
+  if(!on) return [1280, 720];
+  const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 1920)), Math.max(720, Math.min(d[1], 1080))];
+};   // v7.3: حد Kick 1080p فلا داعي لالتقاط أعلى منه (كان يستهلك رام ومعالج)   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
 async function openCam(deviceId, hi){
   const cd = capDim(), base = hi ? { width:{ ideal:cd[0] }, height:{ ideal:cd[1] }, frameRate:{ ideal:settings.fps === 60 ? 60 : 30 } } : {};
   if(deviceId){ try{ return await navigator.mediaDevices.getUserMedia({ video:Object.assign({ deviceId:{ exact:deviceId } }, base), audio:false }); }catch(e){ if(camErr(e) === 'denied' || camErr(e) === 'busy') throw e; } }   // الجهاز المحدد غير موجود: نجرّب أي كاميرا
@@ -424,8 +428,8 @@ async function ensureStream(it){
 }
 function stopCap(id){ const c = streams[id]; if(!c) return; delete streams[id]; if(c.stream) c.stream.getTracks().forEach(x => x.stop()); }
 function syncCaps(){
-  const want = new Set();
-  cur().items.forEach(i => { if(CAPT.has(i.type) && i.visible){ want.add(i.id); ensureStream(i); } });
+  const want = new Set(), idle = !(live || busy) && document.body.classList.contains('hm-open');   // v7.4: الشاشة الرئيسية بدون بث = لا التقاط
+  if(!idle) cur().items.forEach(i => { if(CAPT.has(i.type) && i.visible){ want.add(i.id); ensureStream(i); } });
   Object.keys(streams).forEach(id => { if(!want.has(id)) stopCap(id); });
   syncLive();
 }
@@ -1660,7 +1664,7 @@ function mediaDialog(kind, opts){
   dlg({ title:t(title), body:`<div id=\"mtChoose\" class=\"mchoose2\"><button type=\"button\" class=\"mc2\" data-mt=\"dev\">${ic('upload')}<span><b>${t('fromDevice')}</b><small>${t('fromDeviceD')}</small></span></button><button type=\"button\" class=\"mc2\" data-mt=\"lnk\">${ic('globe')}<span><b>${t('fromLink')}</b><small>${t('fromLinkD')}</small></span></button></div>
     <div id=\"mtLnk\" style=\"display:none\"><label class=\"lbl\">${t('fromLink')}</label><input type=\"url\" class=\"ltr\" id=\"lnkIn\" placeholder=\"${t('linkPh')}\" spellcheck=\"false\"><div class=\"hint\">${t(hint)}</div></div>`,
     actions:[{ label:t('cancel') }, { label:t('add'), kind:'primary', cb:null }],
-    onOpen:() => {
+    onOpen:() => { try{
       const addBtn = $('dlgA').querySelector('.primary'); addBtn.style.display = 'none';
       let busyLnk = false;
       const showLink = on => { $('mtChoose').style.display = on ? 'none' : ''; $('mtLnk').style.display = on ? '' : 'none'; addBtn.style.display = on ? '' : 'none';
@@ -1684,7 +1688,7 @@ function mediaDialog(kind, opts){
       };
       addBtn.onclick = e => { e.stopPropagation(); go(); };
       $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } else if(e.key === 'Escape' && !busyLnk){ e.preventDefault(); e.stopPropagation(); showLink(false); } };
-    } });
+    }catch(err){ try{ toast('❌ ' + err.message, 6000); }catch(e2){} } } });
 }
 
 
@@ -2247,6 +2251,7 @@ function cleanup(){
   clearInterval(tInt); live = false; busy = false;
   document.body.classList.remove('live'); setDelay(null);
   renderGo(); $('go').disabled = false; setTimer('00:00:00'); renderChip();
+  try{ setTimeout(refreshCaps, 400); }catch(e){}   // v7.4: رجوع الالتقاط لدقة المعاينة الخفيفة بعد انتهاء البث
 }
 
 async function startStream(){
@@ -2525,5 +2530,13 @@ enterScene(cur()); setStatus('ready');
 api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();
 
+/* v7.4: على الشاشة الرئيسية وبدون بث لا نبقي الكاميرا والشاشة تلتقط (كانت تحجز رام وكرت شاشة وأنت لا تراها) — تعود عند فتح الاستوديو */
+window.addEventListener('homemode', () => {
+  try{
+    if(live || busy) return;
+    if(document.body.classList.contains('hm-open')){ Object.keys(streams).forEach(stopCap); capFailed.clear(); setTimeout(() => { try{ if(typeof gc === 'function') gc(); }catch(e){} }, 500); }
+    else syncCaps();
+  }catch(e){}
+});
 /* v7.1: تحرير الذاكرة الخامل — كل دقيقتين وأنت غير مباشر نطلب من المحرك تنظيف المخلّفات (الرام ينزل بدون أي تأثير على الميزات). لا يعمل أثناء البث حتى لا يسبب تقطيعاً */
-setInterval(() => { try{ if(typeof gc === 'function' && !live) gc(); }catch(e){} }, 120000);
+setInterval(() => { try{ if(typeof gc === 'function' && !live && !busy) gc(); }catch(e){} }, 45000);   // v7.4: كل 45 ثانية (كان دقيقتين)
