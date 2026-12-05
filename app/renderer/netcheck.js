@@ -58,7 +58,8 @@
   const resName = r => r === 2160 ? '4K' : r === 1440 ? '2K' : r + 'p';
 
   /* ---------- UI helpers ---------- */
-  function setBar(p){ $('ncBar').hidden = p == null; if(p != null) $('ncBarI').style.width = Math.max(0, Math.min(100, p)) + '%'; }
+  let barHook = null;
+  function setBar(p){ if(barHook) barHook(p); if(barHook) return; $('ncBar').hidden = p == null; if(p != null) $('ncBarI').style.width = Math.max(0, Math.min(100, p)) + '%'; }
   function setStep(txt){ const s = $('ncStep'); s.hidden = !txt; s.textContent = txt || ''; }
   function setRunning(on){
     NC.running = on;
@@ -193,6 +194,7 @@
   }
   function applyRec(){
     const r = NC.rec; if(!r) return;
+    if(window.SQS && SQS.ready()){ SQS.applyBest(); toast('✔ ' + t('ncApplied'), 5000); return; }   // v7.8: التوصية تأتي من نظام الجودة المبني على فحص الجهاز
     if(window.SQ) SQ.set({ res: r.res, fps: r.fps, br: r.br, enc: r.enc });
     toast('✔ ' + t('ncApplied'), 5000);
   }
@@ -213,6 +215,7 @@
       if(sig.aborted || !dev){ toast(t('ncCancelled')); setRunning(false); return; }
       const net = (ping || up) ? { ping, up } : null;
       const rec = recommend(up, dev);
+      try{ if(window.SQS) SQS.feedNet(up, ping); }catch(e){}   // v7.8: نتيجة الإنترنت تغذّي حكم «مدعوم / غير مدعوم»
       NC.res = { net, dev }; NC.rec = rec;
       setRunning(false); showResult(net, dev, rec, !up);
       if(!$('autoQ') || $('autoQ').checked) applyRec();   // v2.9: «تعيين تلقائي» يضبط أفضل جودة وإطارات مباشرة، وإذا أُطفئ يبقى زر «تطبيق التوصية»
@@ -220,6 +223,8 @@
       setRunning(false); toast('❌ ' + (e && e.message || e), 5000);
     }finally{ clearTimeout(NC.timer); NC.ctl = null; if(NC.running) setRunning(false); }
   }
+  /* v7.8: يستخدمها فحص الجودة (streamq.js) لقياس الإنترنت بنفس الطريقة */
+  window.NCP = { async net(sig, onBar){ barHook = onBar || null; try{ const ping = await measurePing(sig); const up = sig.aborted ? null : await measureUpload(sig, 22, 100); return { ping, up }; } finally { barHook = null; } }, rafFps };
   $('ncRun').onclick = run;
   $('ncStop').onclick = () => { if(NC.ctl) NC.ctl.abort(); };
 

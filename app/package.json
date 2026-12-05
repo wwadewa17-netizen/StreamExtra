@@ -5,11 +5,16 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "7.7",
+  "version": "7.8",
   "releaseDate": "2026-12-05",
   "notes": {
     "ar": [
-      "الإصدار 7.7",
+      "الإصدار 7.8",
+      "نظام «جودة البث» أُعيد بناؤه وأُزيلت عنه علامة «صيانة». قبل اختيار الجودة يفحص البرنامج جهازك: الشاشة (الدقة ومعدل التحديث)، المعالج بترميز حقيقي، الذاكرة، وسرعة رفع الإنترنت. يبدأ الفحص تلقائياً عند فتح الصفحة، وتبقى خيارات الجودة مقفلة حتى ينتهي",
+      "كل دقة (480p / 720p / 1080p / 2K / 4K) وكل عدد إطارات (30 / 60) يظهر عليه: «مدعوم» أو «قد تظهر مشاكل» أو «غير مدعوم» حسب جهازك وشاشتك وإنترنتك وحدود Kick الرسمية (أقصى 1080p و60 إطار و8000 kbps). الخيار غير المدعوم يمكن استخدامه، ويظهر سببه بوضوح",
+      "عند اختيار أي جودة يُضبط كل ما يناسبها تلقائياً: جودة الفيديو (Bitrate) حسب رفع إنترنتك، أفضل ضغط للمعالج يتحمله جهازك، إطار مفتاحي كل ثانية، CBR، وتأخير منخفض. زر «اختر الأنسب لجهازي» يختار أعلى جودة مدعومة. التأخير يبقى منخفضاً حتى مع أعلى جودة مدعومة لأن الضغط يُحدَّد من قدرة المعالج الفعلية",
+      "إذا كان الإعداد المحفوظ غير مدعوم لجهازك يتبدّل بعد الفحص إلى الأنسب (إلا لو اخترته أنت عن علم)",
+      "الإصدار 7.7 (السابق):",
       "قائمة «إضافة مصدر» صارت فيها ثلاثة أماكن منفصلة، كل واحد في مربع: إضافة صورة، إضافة فيديو، إضافة صوت (كل واحد يفتح بنل خاص فيه «من الملفات» و«من رابط»). حُذفت أيقونتا الصورة والصوت اللتان كانتا بجانب زر +",
       "رفع أقصى مستوى للصوت في الخلاط من 200% إلى 400% (+12 dB) للمايك وصوت الجهاز والأصوات والفيديو",
       "المشهد الجديد يبدأ بدون أي عنصر (لم يعد ينسخ صوت سطح المكتب أو التطبيقات من المشهد السابق). المايك يبقى في خلاط الصوت كالمعتاد",
@@ -192,7 +197,12 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 7.7",
+      "Version 7.8",
+      "The \"Stream quality\" system was rebuilt and the \"Maintenance\" tag removed. Before you pick a quality the app checks your device: screen (resolution and refresh rate), CPU with a real encode test, memory and upload speed. The check starts automatically when you open the page, and the quality options stay locked until it finishes",
+      "Every resolution (480p / 720p / 1080p / 2K / 4K) and frame rate (30 / 60) is labelled \"Supported\", \"May have issues\" or \"Unsupported\" based on your device, screen, internet and Kick's official limits (max 1080p, 60 fps, 8,000 kbps). An unsupported option can still be used, and its reason is shown clearly",
+      "Picking any quality automatically sets everything suited to it: video bitrate from your upload speed, the best CPU compression your device can handle, 1-second keyframe, CBR and low latency. The \"Pick the best for my device\" button chooses the highest supported quality. Delay stays low even at the highest supported quality because compression is chosen from your CPU's measured power",
+      "If your saved setting is not supported by your device it switches to the best one after the check (unless you chose it knowingly)",
+      "Version 7.7 (previous):",
       "The Add source window now has three separate boxes: Add image, Add video, Add sound (each opens its own panel with \"From files\" and \"From link\"). The image and sound icons next to the + button were removed",
       "Maximum mixer volume raised from 200% to 400% (+12 dB) for the mic, desktop audio, sounds and videos",
       "A new scene now starts with no items (desktop audio and apps are no longer copied from the previous scene). The microphone stays in the audio mixer as usual",

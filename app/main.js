@@ -56,15 +56,20 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2, force: 0 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
 
 /* v4.5: حدود Kick الفعلية (AWS IVS): أقصى 1080p و60 إطار و8000 kbps. أي شي فوق هذا يخلّي Kick يرفض/يخنق البث فيتراكم التأخير ولا تزيد الجودة */
 const KICK_LIMITS = { res: 1080, fps: 60, kbps: 8000 };
+const KNOWN_RES = [480, 720, 1080, 1440, 2160];
 function clampKick(s) {
   const o = { ...s };
-  const r = parseInt(o.res, 10); o.res = r === 720 ? 720 : 1080;
+  /* v7.8: الإعدادات «غير المدعومة» (فوق حدود Kick) مسموحة فقط إذا اختارها المستخدم عن علم (force=1). بدونها نبقى ضمن حدود Kick */
+  const force = parseInt(o.force, 10) === 1; o.force = force ? 1 : 0;
+  let r = parseInt(o.res, 10); if (!KNOWN_RES.includes(r)) r = 1080;
+  if (!force && r > KICK_LIMITS.res) r = KICK_LIMITS.res;
+  o.res = r;
   o.fps = parseInt(o.fps, 10) === 60 ? 60 : 30;
-  o.bitrate = Math.min(KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
+  o.bitrate = Math.min(force ? 12000 : KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
   /* v5.3: التأخير المنخفض إلزامي، والإطار المفتاحي 1–2 ثانية، وحد أعلى لـ preset حسب الدقة/الإطارات (يبقى الترميز أسرع من الزمن الحقيقي) */
   o.ll = 1; o.kf = Math.min(2, Math.max(1, parseInt(o.kf, 10) || 1));
   const cap = ENC_LIST.indexOf(encCap(o.res, o.fps)), cur = ENC_LIST.indexOf(o.enc);
@@ -99,7 +104,7 @@ function loadSettings() {
     r.restored = true;
   }
   const c = clampKick(s);
-  const changed = c.res !== s.res || c.fps !== s.fps || c.bitrate !== s.bitrate || c.enc !== s.enc || c.kf !== s.kf || c.ll !== s.ll;
+  const changed = c.res !== s.res || c.fps !== s.fps || c.force !== s.force || c.bitrate !== s.bitrate || c.enc !== s.enc || c.kf !== s.kf || c.ll !== s.ll;
   s = c;
   if (changed || r.restored) savePersist('settings.json', s);
   return s;
@@ -485,6 +490,44 @@ ipcMain.on('stream:chunk', (_e, buf) => {
 });
 ipcMain.on('stream:lag', (_e, sec) => { const v = +sec; if (isFinite(v) && v >= 0 && v < 600) delay.lag = delay.lag ? delay.lag * 0.5 + v * 0.5 : v; });
 ipcMain.handle('stream:stop', () => { stopFfmpeg(); return { ok: true }; });
+
+/* ---------- v7.8: فحص قدرات الجهاز قبل اختيار الجودة ----------
+   يقيس بترميز حقيقي (نفس إعدادات البث: x264 veryfast + zerolatency) كم مرة أسرع من الزمن الحقيقي يرمّز جهازك 1080p30،
+   ويقرأ الشاشات (الدقة الحقيقية + معدل التحديث) والمعالج والذاكرة. الواجهة تحسب منها ما هو مدعوم لكل دقة/إطارات. */
+let probing = false;
+function benchEncode() {
+  return new Promise((resolve) => {
+    if (!fs.existsSync(ffmpegPath())) return resolve(null);
+    const args = ['-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=30', '-t', '3',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-b:v', '6000k', '-maxrate', '6000k', '-bufsize', '3600k',
+      '-x264-params', 'bframes=0:rc-lookahead=0:sync-lookahead=0:sliced-threads=1:ref=2', '-pix_fmt', 'yuv420p', '-f', 'null', '-'];
+    let p, err = '', done = false;
+    const fin = (v) => { if (done) return; done = true; clearTimeout(tm); try { p.kill(); } catch (e) {} resolve(v); };
+    try { p = spawn(ffmpegPath(), args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { return resolve(null); }
+    const tm = setTimeout(() => fin(null), 15000);
+    p.stderr.on('data', (d) => { err += d.toString(); if (err.length > 20000) err = err.slice(-8000); });
+    p.on('error', () => fin(null));
+    p.on('close', () => {
+      const m = err.replace(/\r/g, '\n').match(/speed=\s*([\d.]+)x/g);
+      const v = m ? parseFloat(m[m.length - 1].replace(/[^\d.]/g, '')) : 0;
+      fin(v > 0 ? v : null);
+    });
+  });
+}
+ipcMain.handle('quality:probe', async () => {
+  const out = { ok: true, cores: 0, model: '', mhz: 0, memGB: 0, displays: [], bench: null, busy: false };
+  try { const c = os.cpus() || []; out.cores = c.length; out.model = (c[0] && c[0].model || '').replace(/\s+/g, ' ').trim(); out.mhz = (c[0] && c[0].speed) || 0; } catch (e) {}
+  try { out.memGB = Math.round(os.totalmem() / 1073741824 * 10) / 10; } catch (e) {}
+  try {
+    const prim = screen.getPrimaryDisplay().id;
+    out.displays = screen.getAllDisplays().map((d) => ({ w: Math.round(d.size.width * (d.scaleFactor || 1)), h: Math.round(d.size.height * (d.scaleFactor || 1)), hz: d.displayFrequency || 0, scale: d.scaleFactor || 1, primary: d.id === prim }));
+  } catch (e) {}
+  if (isLive || ff) { out.busy = true; return out; }     // أثناء البث لا نشغّل اختبار ترميز (حتى لا نؤثر على البث)
+  if (probing) { out.busy = true; return out; }
+  probing = true;
+  try { out.bench = await benchEncode(); } finally { probing = false; }
+  return out;
+});
 
 /* v4.1: وضع «تصوير مقطع» — حفظ التسجيل كملف على الجهاز (بدون بث) */
 ipcMain.handle('clip:save', async (_e, buf) => {

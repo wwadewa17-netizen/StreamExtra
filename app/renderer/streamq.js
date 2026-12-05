@@ -1,21 +1,20 @@
 'use strict';
 /* ============================================================
-   إعدادات جودة البث (v1.3.0)
-   - دقة البث: 720p / 1080p / 2K / 4K
+   إعدادات جودة البث (v7.8: فحص الجهاز والشاشة والإنترنت أولاً، ثم «مدعوم / قد تظهر مشاكل / غير مدعوم» لكل دقة وإطارات)
+   - دقة البث: 480p / 720p / 1080p (مدعومة من Kick) + 2K / 4K (غير مدعومة: تُستخدم على مسؤوليتك)
    - الإطارات: 30 أو 60 fps
    - بطاقات جاهزة (خفيف / متوازن / احترافي / فائق) + ضبط يدوي للجودة (Bitrate) وضغط المعالج.
    - يقرأ app.js القيم من الحقول المخفية resSel / fpsSel ومن bitrate / encSel.
    ============================================================ */
 (() => {
-  const RES = { 720: [1280, 720, '720p', 'HD'], 1080: [1920, 1080, '1080p', 'Full HD'], 1440: [2560, 1440, '1440p', '2K'], 2160: [3840, 2160, '2160p', '4K'] };
+  const RES = { 480: [854, 480, '480p', 'SD'], 720: [1280, 720, '720p', 'HD'], 1080: [1920, 1080, '1080p', 'Full HD'], 1440: [2560, 1440, '1440p', '2K'], 2160: [3840, 2160, '2160p', '4K'] };
   const FPSL = [30, 60];
   /* v4.5: حدود Kick (1080p60 وأقصى 8000 kbps). 2K و4K محذوفة لأن Kick ترفضها/تخنقها فيكبر التأخير ولا تزيد الجودة */
-  const UI_RES = [720, 1080];
-  const LADDER = [1500, 2500, 3500, 4500, 6000, 8000];
-  const REC = { 720: { 30: 6000, 60: 8000 }, 1080: { 30: 8000, 60: 8000 } };   /* v5.0: بتات أعلى = صورة أنظف (أقصى ما تقبله Kick) */
-  const ENC = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium'];   /* v5.1: fast/medium لأجهزة قوية */
-  /* v5.3: أبطأ preset مسموح لكل دقة/إطارات (نفس منطق ffargs.js): فوقه يتراكم التأخير على أغلب الأجهزة */
-  const capIdx = (res, fps) => ENC.indexOf(res >= 1080 ? (fps === 60 ? 'superfast' : 'veryfast') : (fps === 60 ? 'veryfast' : 'faster'));
+  const UI_RES = QC.RESL;   // v7.8: كل الدقات تظهر؛ غير المدعوم منها يُعلَّم «غير مدعوم» ويبقى قابلاً للاستخدام
+  const LADDER = QC.LADDER;
+  const REC = QC.REC;
+  const ENC = QC.ENC_LIST;
+  const capIdx = (res, fps) => ENC.indexOf(QC.encCap(res, fps));   // v7.8: نفس منطق ffargs.js
   const PRESETS = [
     { k: 'light',    res: 720,  fps: 30, enc: 'faster',    ic: 'zap' },
     { k: 'balanced', res: 1080, fps: 30, enc: 'veryfast',  ic: 'check' },
@@ -43,7 +42,7 @@
     spFRes: 'الدقة والإطارات', spFBr: 'جودة الفيديو', spFEnc: 'التشفير', spFAud: 'الصوت', spFKf: 'الإطار المفتاحي', spFLat: 'نمط التأخير',
     sqT: 'جودة البث', sqS: 'اختر الدقة والإطارات، أو ابدأ ببطاقة جاهزة. كل شي يتضبط لك تلقائياً.',
     sqRes: 'دقة البث', sqPreset_light: 'خفيف', sqPreset_balanced: 'متوازن', sqPreset_pro: 'احترافي', sqPreset_smooth: 'سلس',
-    sqNoteLim: 'حدود Kick: أقصى 1080p و60 إطار و8000 kbps. لهذا خيارات 2K و4K محذوفة: Kick ما بتعرضها، وإرسالها بس يكبّر التأخير.',
+    sqNoteLim: 'حدود Kick الرسمية: أقصى 1080p و60 إطار و8000 kbps (H.264 و CBR). أي خيار فوق ذلك يظهر «غير مدعوم»: تقدر تستخدمه لكن Kick قد ترفضه أو تخفّضه وقد يزيد التأخير.',
     sqRecTag: '★ موصى به', sqPerHour: 'تقريباً \u200E{g} GB\u200E لكل ساعة بث',
     sqSumRes: 'الدقة', sqSumFps: 'الإطارات', sqSumBr: 'الجودة',
     sqNoteOk: 'الإعداد مناسب. لو انقطع البث أو سخن الجهاز، خفّف الدقة أو الإطارات.',
@@ -75,7 +74,7 @@
     spFRes: 'Resolution & frame rate', spFBr: 'Video quality', spFEnc: 'Encoder', spFAud: 'Audio', spFKf: 'Keyframe', spFLat: 'Latency mode',
     sqT: 'Stream quality', sqS: 'Pick resolution and frame rate, or start with a ready preset. Everything adjusts automatically.',
     sqRes: 'Stream resolution', sqPreset_light: 'Light', sqPreset_balanced: 'Balanced', sqPreset_pro: 'Pro', sqPreset_smooth: 'Smooth',
-    sqNoteLim: 'Kick limits: max 1080p, 60 fps and 8,000 kbps. That is why 2K and 4K are removed: Kick does not show them and sending them only grows the delay.',
+    sqNoteLim: 'Kick official limits: max 1080p, 60 fps and 8,000 kbps (H.264, CBR). Anything above shows as "Unsupported": you can still use it, but Kick may reject or downscale it and the delay may grow.',
     sqRecTag: '★ Recommended', sqPerHour: 'About {g} GB per hour of streaming',
     sqSumRes: 'Resolution', sqSumFps: 'Frame rate', sqSumBr: 'Bitrate',
     sqNoteOk: 'Settings look good. If the stream drops or your PC gets hot, lower the resolution or frame rate.',
@@ -88,11 +87,94 @@
     sqNoteUp: 'The scene is truly rendered at the stream resolution ({w}×{h}) — text and shapes are sharp, and the camera/screen are captured at that resolution when your device supports it. Low-resolution images/videos keep their own detail. After you go live, see the real measurements in "Review & measure".'
   });
 
+
+  /* ============ v7.8: نصوص فحص الجهاز و«مدعوم / غير مدعوم» ============ */
+  Object.assign(I18N.ar, {
+    scT: 'فحص جهازك قبل اختيار الجودة', scS: 'يفحص الشاشة والمعالج (ترميز حقيقي) والذاكرة وسرعة رفع الإنترنت، ثم يبيّن لك ما هو مدعوم وما قد يسبب مشاكل.',
+    scRun: 'افحص جهازي', scAgain: 'أعد الفحص', scNeeded: 'مطلوب الفحص', scDone: 'تم الفحص', scBusy: 'جارٍ الفحص…',
+    scScreen: 'الشاشة', scCpu: 'المعالج', scMem: 'الذاكرة', scNet: 'رفع الإنترنت', scCores: 'أنوية', scNetNA: 'تعذّر القياس',
+    scTier_exc: 'ترميز ممتاز', scTier_good: 'ترميز جيد', scTier_mid: 'ترميز متوسط', scTier_weak: 'ترميز ضعيف',
+    scStepDev: 'فحص المعالج بترميز حقيقي (3 ثوانٍ)…', scStepHz: 'قياس معدل تحديث الشاشة…', scStepNet: 'قياس سرعة الرفع…',
+    scBest: 'الأنسب لجهازك: <b>{q}</b> · {br} Mbps', scBestWarn: 'جهازك أو إنترنتك لا يدعمان جودة عالية: أفضل متاح هو الأقل. أغلق البرامج الأخرى وجرّب كابل شبكة.',
+    scNoLive: 'البث شغال الآن — أوقف البث ثم أعد الفحص. نستخدم آخر فحص محفوظ.',
+    sqLocked: 'افحص جهازك أولاً: بعد الفحص تظهر لك الجودات المدعومة لجهازك وشاشتك وإنترنتك، ويُضبط كل شيء تلقائياً.',
+    sqBest: 'اختر الأنسب لجهازي', sqSup: 'مدعوم', sqRisk: 'قد تظهر مشاكل', sqUnsup: 'غير مدعوم',
+    sqOkT: '✓ مدعوم', sqOkS: 'كل شيء مناسب لهذه الجودة تم ضبطه تلقائياً على جهازك.',
+    sqRiskT: '⚠ مدعوم لكن قد تظهر مشاكل', sqRiskS: 'يعمل، لكن على الحد الأقصى لجهازك أو إنترنتك.',
+    sqBadT: '✕ غير مدعوم', sqBadS: 'تقدر تستخدمه، لكن ممكن تظهر مشاكل في البث (تقطيع أو تأخير أو رفض من Kick).',
+    sqAuto: 'ضُبط تلقائياً', sqAutoBr: 'جودة الفيديو', sqAutoEnc: 'ضغط المعالج', sqAutoKf: 'إطار مفتاحي كل ثانية', sqAutoCbr: 'CBR ثابت', sqAutoLat: 'تأخير منخفض',
+    sqLat_ok: 'التأخير المتوقع: منخفض', sqLat_risky: 'التأخير: قد يرتفع أحياناً', sqLat_bad: 'التأخير: قد يرتفع كثيراً',
+    sqAutoSwitched: 'الإعداد السابق غير مدعوم لجهازك، فاخترنا الأنسب: {q}',
+    sqBadToast: 'هذا الخيار غير مدعوم لجهازك أو لمنصة Kick — يمكنك استخدامه لكن ممكن تظهر مشاكل',
+    sqR_platform: 'Kick تدعم حتى 1080p و60 إطار و8000 kbps فقط؛ فوق ذلك قد ترفضه أو تخفّضه ويزيد التأخير.',
+    sqR_cpu: 'معالج جهازك لا يلحق ترميز هذه الجودة بالوقت الحقيقي (≈{x}× والحد الأدنى {n}×)، فسيتأخر البث ويتقطع.',
+    sqR_cpuTight: 'المعالج على الحد (≈{x}×): قد يتقطع البث لو شغّلت لعبة ثقيلة بنفس الوقت.',
+    sqR_net: 'رفع إنترنتك ({u} Mbps) أقل من المطلوب لهذه الجودة (يلزم حوالي {n} Mbps).',
+    sqR_netTight: 'رفع الإنترنت يكفي بالكاد، لذلك خُفّضت جودة الفيديو إلى {b} kbps.',
+    sqR_unstable: 'اتصالك غير مستقر (تذبذب بالسرعة) وقد يسبب تقطيعاً بهذه الدقة.',
+    sqR_hz: 'شاشتك {hz} Hz فقط، وهذا لا يكفي لـ {fps} إطار.',
+    sqR_ram: 'ذاكرة جهازك ({g} GB) قليلة لهذه الدقة.',
+    sqR_brPlatform: 'Kick تقبل حتى 8000 kbps فقط؛ ما فوقه قد يُرفض أو يُخنق.',
+    sqR_brNet: 'جودة الفيديو أعلى من رفع إنترنتك المتاح (≈{u} kbps): سيتقطع البث ويزيد التأخير.',
+    sqR_brLow: 'جودة الفيديو منخفضة لهذه الدقة (الحد الأدنى {n} kbps): ستظهر الصورة ضعيفة.',
+    sqI_screenLow: 'شاشتك {w}×{h} أصغر من دقة البث؛ التقاط الشاشة سيُكبَّر (لا وضوح إضافي حقيقي من الشاشة).',
+    sqI_noBench: 'تعذّر اختبار الترميز على جهازك، فالحكم على المعالج تقديري.',
+    sqI_netUnknown: 'تعذّر قياس الإنترنت، فالحكم على سرعة الرفع غير متاح. اختر جودة تناسب سرعة رفعك.',
+    sqNoteOk2: 'ملاحظة: «مدعوم» تعني أن الجهاز والشاشة والإنترنت يتحمّلون الجودة. لو تغيّر وضعك (لعبة ثقيلة، واي فاي) أعد الفحص.'
+  });
+  Object.assign(I18N.en, {
+    scT: 'Check your device before picking quality', scS: 'Checks your screen, CPU (real encode test), memory and upload speed, then shows what is supported and what may cause problems.',
+    scRun: 'Check my device', scAgain: 'Check again', scNeeded: 'Check needed', scDone: 'Checked', scBusy: 'Checking…',
+    scScreen: 'Screen', scCpu: 'CPU', scMem: 'Memory', scNet: 'Upload speed', scCores: 'cores', scNetNA: 'Could not measure',
+    scTier_exc: 'Excellent encoding', scTier_good: 'Good encoding', scTier_mid: 'Fair encoding', scTier_weak: 'Weak encoding',
+    scStepDev: 'Testing the CPU with a real encode (3 s)…', scStepHz: 'Measuring screen refresh rate…', scStepNet: 'Measuring upload speed…',
+    scBest: 'Best for your device: <b>{q}</b> · {br} Mbps', scBestWarn: 'Your device or internet cannot support high quality: the lowest option is the best available. Close other programs and try a network cable.',
+    scNoLive: 'You are live — stop the stream, then check again. Using the last saved check.',
+    sqLocked: 'Check your device first: afterwards you see which qualities your device, screen and internet support, and everything is set automatically.',
+    sqBest: 'Pick the best for my device', sqSup: 'Supported', sqRisk: 'May have issues', sqUnsup: 'Unsupported',
+    sqOkT: '✓ Supported', sqOkS: 'Everything suitable for this quality was set automatically on your device.',
+    sqRiskT: '⚠ Supported, but problems may appear', sqRiskS: 'It works, but at the limit of your device or internet.',
+    sqBadT: '✕ Unsupported', sqBadS: 'You can still use it, but problems may appear on stream (stutter, delay, or rejection by Kick).',
+    sqAuto: 'Set automatically', sqAutoBr: 'Video bitrate', sqAutoEnc: 'CPU compression', sqAutoKf: 'Keyframe every 1 s', sqAutoCbr: 'Constant CBR', sqAutoLat: 'Low latency',
+    sqLat_ok: 'Expected delay: low', sqLat_risky: 'Delay: may rise at times', sqLat_bad: 'Delay: may rise a lot',
+    sqAutoSwitched: 'Your previous setting is not supported by your device, so we picked the best: {q}',
+    sqBadToast: 'This option is not supported by your device or Kick — you can use it but problems may appear',
+    sqR_platform: 'Kick supports up to 1080p, 60 fps and 8,000 kbps only; above that it may reject or downscale it and the delay grows.',
+    sqR_cpu: 'Your CPU cannot encode this quality in real time (≈{x}×, minimum {n}×), so the stream will lag and stutter.',
+    sqR_cpuTight: 'The CPU is at its limit (≈{x}×): the stream may stutter if you run a heavy game at the same time.',
+    sqR_net: 'Your upload ({u} Mbps) is below what this quality needs (about {n} Mbps).',
+    sqR_netTight: 'Upload is just enough, so video bitrate was lowered to {b} kbps.',
+    sqR_unstable: 'Your connection is unstable (speed fluctuates) and may stutter at this resolution.',
+    sqR_hz: 'Your screen is only {hz} Hz, not enough for {fps} fps.',
+    sqR_ram: 'Your memory ({g} GB) is low for this resolution.',
+    sqR_brPlatform: 'Kick accepts up to 8,000 kbps only; more may be rejected or throttled.',
+    sqR_brNet: 'Video bitrate is above your available upload (≈{u} kbps): the stream will stutter and the delay grows.',
+    sqR_brLow: 'Video bitrate is low for this resolution (minimum {n} kbps): the picture will look soft.',
+    sqI_screenLow: 'Your screen {w}×{h} is smaller than the stream resolution; screen capture will be upscaled (no real extra sharpness from the screen).',
+    sqI_noBench: 'The encode test could not run on your device, so the CPU verdict is an estimate.',
+    sqI_netUnknown: 'Internet could not be measured, so the upload verdict is unavailable. Pick a quality that fits your upload speed.',
+    sqNoteOk2: 'Note: "Supported" means your device, screen and internet can carry the quality. If your situation changes (heavy game, Wi-Fi) check again.'
+  });
+
   const DEFS = { bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };
   const ABR = [96, 128, 160, 192, 256], KF = [1, 2];
-  const $r = () => (parseInt($('resSel').value, 10) === 1080 ? 1080 : 720);
+  const $r = () => { const v = parseInt($('resSel').value, 10); return RES[v] ? v : 1080; };
   const $f = () => parseInt($('fpsSel').value, 10) === 60 ? 60 : 30;
   const $b = () => parseInt($('bitrate').value, 10) || REC[$r()][$f()];
+  const encKey = { ultrafast: 'encFast', superfast: 'encSuper', veryfast: 'encBal', faster: 'encQ', fast: 'encHi', medium: 'encMax' };
+  const isLive = () => typeof live !== 'undefined' && !!live;
+  const mb = (k) => (k / 1000).toFixed(k % 1000 ? 1 : 0);
+  const qName = (r, f) => RES[r][2] + ' ' + f + ' fps';
+
+  /* ---------- حالة الفحص ---------- */
+  const SC = { probe: null, net: null, scanned: false, running: false, ctl: null, tried: false, at: 0 };
+  const LS = 'sx_qprobe', LSBAD = 'sx_qbad';
+  try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.probe) { SC.probe = c.probe; SC.net = c.net || null; SC.at = c.at || 0; } } catch (e) {}
+  const saveProbe = () => { try { localStorage.setItem(LS, JSON.stringify({ probe: SC.probe, net: SC.net, at: SC.at })); } catch (e) {} };
+  const ctx = () => ({ probe: SC.probe, net: SC.net });
+  let EV = null;
+  const evalAll = () => (EV = QC.evaluate(ctx()));
+  const ready = () => SC.scanned || isLive();
 
   /* إعدادات للاستخدام من app.js */
   const SQ = window.SQ = {
@@ -103,12 +185,25 @@
     rec: (r, f) => REC[r] && REC[r][f] || 4500,
     buildBitrate, paint, set, DEFS
   };
+  /* واجهة نظام الفحص (تستخدمها netcheck.js) */
+  window.SQS = {
+    ready, run: () => run(), applyBest: () => { evalAll(); pick(EV.best.res, EV.best.fps); },
+    feedNet(up, ping) { if (up) { SC.net = { mbps: up.mbps, stable: up.stable, pingMs: ping && ping.ms || 0, jitter: ping && ping.jitter || 0 }; SC.at = Date.now(); saveProbe(); paint(); } }
+  };
 
-  function buildBitrate() {
+  function fillBitrateOpts() {
     const sel = $('bitrate'); if (!sel) return;
-    const cur = sel.value || String(settings.bitrate || 3500), rec = SQ.rec($r(), $f());
-    sel.innerHTML = LADDER.map(n => `<option value="${n}">${n.toLocaleString('en-US')} kbps · ${(n / 1000).toFixed(n % 1000 ? 1 : 0)} Mbps${n === rec ? '  ' + t('sqRecTag') : ''}</option>`).join('');
+    const cur = sel.value || String(settings.bitrate || 3500), rec = SQ.rec($r(), $f()), combo = EV && EV.matrix[$r() + '@' + $f()];
+    sel.innerHTML = LADDER.map(n => {
+      const bs = QC.bitrateStatus(n, combo, ctx());
+      const tag = (n === rec ? '  ' + t('sqRecTag') : '') + (bs.status === 'bad' ? '  · ' + t('sqUnsup') : bs.status === 'risky' ? '  · ⚠' : '');
+      return `<option value="${n}">${n.toLocaleString('en-US')} kbps · ${mb(n)} Mbps${tag}</option>`;
+    }).join('');
     sel.value = LADDER.includes(+cur) ? cur : String(LADDER.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a));
+  }
+  function buildBitrate() {
+    if (!$('bitrate')) return;
+    evalAll(); fillBitrateOpts();
     const e = $('encSel'); if (e) {
       const ev = e.value || settings.enc || 'faster';
       const cap = capIdx($r(), $f());
@@ -127,7 +222,7 @@
     fillSel('rcSel', [['cbr', t('spRcCbr')], ['vbr', t('spRcVbr')]], settings.rc || DEFS.rc);
     fillSel('kfSel', KF.map(n => [n, t('spKfS', { n })]), settings.kf || DEFS.kf);
     fillSel('llSel', [[1, t('spLlLow')], [0, t('spLlQ')]], settings.ll === 0 ? 0 : DEFS.ll);
-    fillSel('abrSel', ABR.map(n => [n, '\u200E' + n + ' kbps']), settings.abr || DEFS.abr);
+    fillSel('abrSel', ABR.map(n => [n, '‎' + n + ' kbps']), settings.abr || DEFS.abr);
     fillSel('achSel', [[2, t('spAchSt')], [1, t('spAchMo')]], settings.ach || DEFS.ach);
   }
   function finalSum() {
@@ -152,39 +247,154 @@
     if (!fs.options.length) fs.innerHTML = FPSL.map(k => `<option value="${k}">${k}</option>`).join('');
   }
 
-  function paint() {
+  /* ---------- اختيار تركيبة: يضبط كل شيء مناسب لها تلقائياً ---------- */
+  function pick(res, fps) {
     ensureHidden();
+    $('resSel').value = String(res); $('fpsSel').value = String(fps);
+    evalAll(); const c = EV.matrix[res + '@' + fps];
+    buildBitrate();
+    $('bitrate').value = String(c.bitrate);
+    $('encSel').value = c.enc;
+    $('rcSel').value = 'cbr'; $('kfSel').value = '1';
+    try { if (c.status === 'bad') localStorage.setItem(LSBAD, res + '@' + fps); else localStorage.removeItem(LSBAD); } catch (e) {}
+    paint();
+    if (c.status === 'bad') toast('⚠ ' + t('sqBadToast'), 6000);
+  }
+
+  const badge = (st) => t(st === 'ok' ? 'sqSup' : st === 'risky' ? 'sqRisk' : 'sqUnsup');
+  const reasonLine = (r) => '<li>' + esc(t('sqR_' + r.c, r)) + '</li>';
+
+  function statPanel(c, br) {
+    const bs = QC.bitrateStatus(br, c, ctx());
+    const hard = c.hard.slice(), soft = c.soft.slice();
+    if (bs.status === 'bad') hard.push(bs); else if (bs.status === 'risky') soft.push(bs);
+    const st = hard.length ? 'bad' : soft.length ? 'risky' : 'ok';
+    const T = { ok: ['sqOkT', 'sqOkS'], risky: ['sqRiskT', 'sqRiskS'], bad: ['sqBadT', 'sqBadS'] }[st];
+    const isBest = EV.best.res === c.res && EV.best.fps === c.fps;
+    let h = `<div class="sq-st st-${st}"><div class="sq-st-h"><b>${esc(t(T[0]))}</b><span class="sq-lat">${esc(t('sqLat_' + st))}</span></div><p>${esc(t(T[1]))}</p>`;
+    if (hard.length || soft.length) h += '<ul>' + hard.concat(soft).map(reasonLine).join('') + '</ul>';
+    h += `<div class="sq-auto"><span>${esc(t('sqAuto'))}:</span><i>${esc(t('sqAutoBr'))} ${mb(br)} Mbps</i><i>${esc(t('sqAutoEnc'))}: ${esc(t(encKey[$('encSel').value] || 'encBal'))}</i><i>${esc(t('sqAutoKf'))}</i><i>${esc(t('sqAutoCbr'))}</i><i>${esc(t('sqAutoLat'))}</i></div>`;
+    if (st !== 'ok' && !isBest) h += `<button type="button" class="sbtn" data-act="best"><i data-ic="star"></i><span>${esc(t('sqBest'))}</span></button>`;
+    return h + '</div>';
+  }
+
+  function paint() {
+    ensureHidden(); evalAll(); fillBitrateOpts();
     { const ce = $('encSel'), cap = capIdx($r(), $f()); if (ENC.indexOf(ce.value) > cap) ce.value = ENC[cap]; Array.from(ce.options).forEach(o => { o.disabled = ENC.indexOf(o.value) > cap; }); }   // v5.3
-    const res = $r(), fps = $f(), br = $b(), enc = $('encSel').value;
-    $('sqResSeg').innerHTML = UI_RES.map(k => `<button type="button" data-res="${k}" class="${+k === res ? 'on' : ''}"><b>${RES[k][3]}</b><small>${RES[k][2]}</small></button>`).join('');
-    $('sqFpsSeg').innerHTML = FPSL.map(f => `<button type="button" data-fps="${f}" class="${f === fps ? 'on' : ''}"><b>${f}</b><small>fps</small></button>`).join('');
+    const res = $r(), fps = $f(), br = $b(), M = EV.matrix, cur = M[res + '@' + fps];
+    $('qForce').value = (res > QC.KICK.res || br > QC.KICK.kbps) ? '1' : '0';   // v7.8: خيار «غير مدعوم» فوق حدود Kick يُرسل فقط لأن المستخدم اختاره
+    const seg = (cls, attr, k, big, small, c, on) => `<button type="button" ${attr}="${k}" class="st-${c.status}${on ? ' on' : ''}"><b>${big}</b><small>${small}</small><em class="bd">${esc(badge(c.status))}</em></button>`;
+    $('sqResSeg').innerHTML = UI_RES.map(k => seg('', 'data-res', k, RES[k][3], RES[k][2], M[k + '@' + fps], +k === res)).join('');
+    $('sqFpsSeg').innerHTML = FPSL.map(f => seg('', 'data-fps', f, f, 'fps', M[res + '@' + f], f === fps)).join('');
     $('sqPresets').innerHTML = PRESETS.map(p => {
-      const on = p.res === res && p.fps === fps && SQ.rec(p.res, p.fps) === br;
-      return `<button type="button" class="sq-pc${on ? ' on' : ''}" data-p="${p.k}"><span class="sq-pi">${ic(p.ic, 16)}</span><b>${esc(t('sqPreset_' + p.k))}</b><small dir="ltr">${RES[p.res][3]} · ${p.fps}</small></button>`;
+      const c = M[p.res + '@' + p.fps], on = p.res === res && p.fps === fps;
+      return `<button type="button" class="sq-pc st-${c.status}${on ? ' on' : ''}" data-p="${p.k}"><span class="sq-pi">${ic(p.ic, 16)}</span><b>${esc(t('sqPreset_' + p.k))}</b><small dir="ltr">${RES[p.res][3]} · ${p.fps}</small><em class="bd">${esc(badge(c.status))}</em></button>`;
     }).join('');
+    $('sqBestT').textContent = t('sqBest') + ' — ' + qName(EV.best.res, EV.best.fps);
+    setHtml($('sqStat'), statPanel(cur, br));
     const gb = (br * 3600 / 8 / 1e6).toFixed(1);
     $('sqSum').innerHTML = `<div class="sq-chip"><small>${esc(t('sqSumRes'))}</small><b dir="ltr">${RES[res][0]}×${RES[res][1]}</b></div>`
       + `<div class="sq-chip"><small>${esc(t('sqSumFps'))}</small><b dir="ltr">${fps} fps</b></div>`
-      + `<div class="sq-chip"><small>${esc(t('sqSumBr'))}</small><b dir="ltr">${(br / 1000).toFixed(br % 1000 ? 1 : 0)} Mbps</b></div>`
+      + `<div class="sq-chip"><small>${esc(t('sqSumBr'))}</small><b dir="ltr">${mb(br)} Mbps</b></div>`
       + `<div class="sq-gb">${esc(t('sqPerHour', { g: gb }))}</div>`;
-    // ملاحظات ذكية
-    const rec = SQ.rec(res, fps), notes = [];
-    notes.push(t('sqNoteLim'));
-    notes.push(t('sqNoteLat'));
-    if (res >= 1080 && fps === 60) notes.push(t('sqNoteHeavy'));
-    if (res >= 1080 && fps === 30) notes.push(t('sqNoteFps30'));
-    if (br < rec * 0.6) notes.push(t('sqNoteLowBr', { r: rec.toLocaleString('en-US') }));
+    // ملاحظات
+    const notes = [t('sqNoteLim'), t('sqNoteLat')];
+    cur.info.forEach(i => notes.push(t('sqI_' + i.c, i)));
     if (res > 720) notes.push(t('sqNoteUp', { w: RES[res][0], h: RES[res][1] }));
-    const n = $('sqNote'); n.hidden = false; n.classList.toggle('warn', notes.some(x => x.startsWith('⚠')));
-    n.innerHTML = (notes.length ? notes : [t('sqNoteOk')]).map(x => `<div>${esc(x)}</div>`).join('');
+    if (res === 1080 && fps === 30) notes.push(t('sqNoteFps30'));
+    notes.push(t('sqNoteOk2'));
+    const n = $('sqNote'); n.hidden = false; n.classList.remove('warn');
+    n.innerHTML = notes.map(x => `<div>${esc(x)}</div>`).join('');
+    // قفل الاختيار حتى يتم الفحص
+    const rd = ready();
+    $('sqBody').classList.toggle('locked', !rd); $('sqLock').hidden = rd;
+    paintScan();
     finalSum();
     try { paintIcons(); } catch (e) {}
+  }
+
+  /* ---------- بطاقة الفحص ---------- */
+  function paintScan() {
+    if (!$('scChips')) return;
+    const P = SC.probe, N = SC.net, tier = QC.cpuTier(P);
+    const chip = (k, v, sub, cls) => `<div class="sc-c ${cls || ''}"><small>${esc(k)}</small><b dir="ltr">${esc(v)}</b>${sub ? `<em dir="ltr">${esc(sub)}</em>` : ''}</div>`;
+    const tierCls = { exc: 'q-good', good: 'q-good', mid: 'q-mid', weak: 'q-bad' }[tier] || '';
+    const short = P && P.model ? P.model.replace(/\(R\)|\(TM\)|CPU|Processor/g, '').replace(/\s+/g, ' ').trim().slice(0, 30) : '';
+    const netCls = N ? (N.mbps * 700 >= 6000 ? 'q-good' : N.mbps * 700 >= 3000 ? 'q-mid' : 'q-bad') : '';
+    $('scChips').innerHTML =
+      chip(t('scScreen'), P && P.screenW ? P.screenW + '×' + P.screenH + (P.refreshHz ? ' · ' + P.refreshHz + ' Hz' : '') : '—', '', '')
+      + chip(t('scCpu'), P ? (P.cores || '–') + ' ' + t('scCores') : '—', P ? (tier ? t('scTier_' + tier) : '') + (short ? ' · ' + short : '') : '', tierCls)
+      + chip(t('scMem'), P && P.memGB ? P.memGB + ' GB' : '—', '', P && P.memGB ? (P.memGB >= 8 ? 'q-good' : P.memGB >= 6 ? 'q-mid' : 'q-bad') : '')
+      + chip(t('scNet'), N ? N.mbps.toFixed(1) + ' Mbps' : (SC.scanned ? t('scNetNA') : '—'), N && N.pingMs ? 'Ping ' + N.pingMs + ' ms' : '', netCls);
+    const pill = $('scPill'); pill.textContent = SC.running ? t('scBusy') : SC.scanned ? t('scDone') : t('scNeeded'); pill.classList.toggle('ok', SC.scanned && !SC.running);
+    $('scRunT').textContent = t(SC.scanned ? 'scAgain' : 'scRun');
+    $('scRun').hidden = SC.running; $('scStop').hidden = !SC.running;
+    const v = $('scVerdict');
+    if (SC.scanned && EV) {
+      const b = EV.best, weak = b.status !== 'ok' || b.res < 720;
+      v.hidden = false; v.classList.toggle('warn', weak);
+      v.innerHTML = `<div>${t('scBest', { q: esc(qName(b.res, b.fps)), br: mb(b.bitrate) })}</div>` + (weak ? `<div>${esc(t('scBestWarn'))}</div>` : '');
+    } else if (isLive() && !SC.scanned) { v.hidden = false; v.classList.add('warn'); v.innerHTML = `<div>${esc(t('scNoLive'))}</div>`; }
+    else v.hidden = true;
+  }
+  const bar = (p) => { const b = $('scBar'); if (!b) return; b.hidden = p == null; if (p != null) $('scBarI').style.width = Math.max(0, Math.min(100, p)) + '%'; };
+  const step = (txt) => { const el = $('scStep'); el.hidden = !txt; el.textContent = txt || ''; };
+  const snapHz = (f) => [30, 50, 60, 75, 90, 100, 120, 144, 165, 240].reduce((a, b) => Math.abs(b - f) < Math.abs(a - f) ? b : a);
+
+  async function run() {
+    if (SC.running) return;
+    if (isLive()) { toast(t('ncLive'), 6000); return; }
+    if (typeof NC !== 'undefined' && NC && NC.running) return;
+    const ctl = new AbortController(), sig = ctl.signal; SC.ctl = ctl; SC.running = true; SC.tried = true;
+    const hardStop = setTimeout(() => ctl.abort(), 45000);
+    let tick = null, pv = 2;
+    paintScan(); bar(2); step(t('scStepDev'));
+    try {
+      tick = setInterval(() => { pv = Math.min(38, pv + 2.3); bar(pv); }, 200);
+      let dev = null; try { dev = window.api && api.qualityProbe ? await api.qualityProbe() : null; } catch (e) {}
+      clearInterval(tick); tick = null; if (sig.aborted) throw 0;
+      const d = (dev && dev.displays && (dev.displays.find(x => x.primary) || dev.displays[0])) || null;
+      let hz = d && d.hz || 0;
+      if (!hz && window.NCP) { bar(40); step(t('scStepHz')); const f = await NCP.rafFps(sig, 900); if (f > 20 && !sig.aborted) hz = snapHz(f); }
+      if (sig.aborted) throw 0;
+      const dpr = window.devicePixelRatio || 1;
+      const probe = {
+        bench: dev && dev.bench > 0 ? dev.bench : 0,
+        cores: (dev && dev.cores) || navigator.hardwareConcurrency || 0,
+        model: (dev && dev.model) || '',
+        memGB: (dev && dev.memGB) || navigator.deviceMemory || 0,
+        refreshHz: hz,
+        screenW: d ? d.w : Math.round(screen.width * dpr), screenH: d ? d.h : Math.round(screen.height * dpr)
+      };
+      let net = null;
+      if (window.NCP) {
+        step(t('scStepNet')); bar(44);
+        const r = await NCP.net(sig, p => bar(44 + (p || 0) * 0.56));
+        if (r && r.up) net = { mbps: r.up.mbps, stable: r.up.stable, pingMs: r.ping ? r.ping.ms : 0, jitter: r.ping ? r.ping.jitter : 0 };
+      }
+      if (sig.aborted) throw 0;
+      SC.probe = probe; SC.net = net; SC.scanned = true; SC.at = Date.now(); saveProbe();
+      evalAll(); autoFix();
+    } catch (e) { if (e) toast('❌ ' + (e.message || e), 5000); }
+    finally { clearTimeout(hardStop); if (tick) clearInterval(tick); SC.running = false; SC.ctl = null; bar(null); step(''); buildBitrate(); paint(); }
+  }
+  /* بعد الفحص: إن كان الإعداد المحفوظ غير مدعوم نبدّله بالأنسب (إلا لو المستخدم اختاره عن علم سابقاً)، وإلا نصلح فقط ما يضر التأخير */
+  function autoFix() {
+    const key = $r() + '@' + $f(), c = EV.matrix[key], bs = QC.bitrateStatus($b(), c, ctx());
+    let bad = ''; try { bad = localStorage.getItem(LSBAD) || ''; } catch (e) {}
+    if (c.status === 'bad' && bad !== key && (!$('autoQ') || $('autoQ').checked)) {
+      const b = EV.best; pick(b.res, b.fps); toast('✔ ' + t('sqAutoSwitched', { q: qName(b.res, b.fps) }), 7000); return;
+    }
+    if (c.status !== 'bad') {
+      if (bs.status === 'bad') $('bitrate').value = String(c.bitrate);
+      if (ENC.indexOf($('encSel').value) > ENC.indexOf(c.enc)) $('encSel').value = c.enc;   // preset أبطأ مما يتحمله المعالج: يسبب تأخيراً
+    }
   }
 
   /* values: { res, fps, br, enc } — أي حقل ناقص يبقى كما هو */
   function set(v) {
     ensureHidden();
-    if (v.res && RES[v.res]) $('resSel').value = String(v.res > 1080 ? 1080 : v.res);
+    if (v.res && RES[v.res]) $('resSel').value = String(v.res);
     if (v.fps) $('fpsSel').value = String(v.fps === 60 ? 60 : 30);
     buildBitrate();
     if (v.br) { const b = LADDER.reduce((a, c) => Math.abs(c - v.br) < Math.abs(a - v.br) ? c : a); $('bitrate').value = String(b); }
@@ -193,34 +403,33 @@
   }
 
   /* ---------- تفاعل ---------- */
-  $('sqResSeg').onclick = e => {
-    const b = e.target.closest('[data-res]'); if (!b) return;
-    const r = +b.dataset.res; $('resSel').value = String(r);
-    buildBitrate(); $('bitrate').value = String(SQ.rec(r, $f()));
-    if (r >= 2160) $('encSel').value = 'ultrafast'; else if (r >= 1440 && ['veryfast', 'faster'].includes($('encSel').value)) $('encSel').value = 'superfast';
-    paint();
-  };
-  $('sqFpsSeg').onclick = e => {
-    const b = e.target.closest('[data-fps]'); if (!b) return;
-    $('fpsSel').value = b.dataset.fps; buildBitrate(); $('bitrate').value = String(SQ.rec($r(), $f())); paint();
-  };
-  $('sqPresets').onclick = e => {
-    const b = e.target.closest('[data-p]'); if (!b) return;
-    const p = PRESETS.find(x => x.k === b.dataset.p); if (p) set({ res: p.res, fps: p.fps, br: SQ.rec(p.res, p.fps), enc: p.enc });
-  };
+  $('sqResSeg').onclick = e => { const b = e.target.closest('[data-res]'); if (b) pick(+b.dataset.res, $f()); };
+  $('sqFpsSeg').onclick = e => { const b = e.target.closest('[data-fps]'); if (b) pick($r(), +b.dataset.fps); };
+  $('sqPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = PRESETS.find(x => x.k === b.dataset.p); if (p) pick(p.res, p.fps); };
+  $('sqBest').onclick = () => window.SQS.applyBest();
+  $('sqStat').onclick = e => { if (e.target.closest('[data-act="best"]')) window.SQS.applyBest(); };
+  $('scRun').onclick = run;
+  $('scStop').onclick = () => { if (SC.ctl) SC.ctl.abort(); };
   ['bitrate', 'encSel', 'rcSel', 'kfSel', 'llSel', 'abrSel', 'achSel', 'kUrl', 'kKey'].forEach(id => { const el = $(id); el.addEventListener('change', paint); el.addEventListener('input', finalSum); });
   $('spReset').onclick = () => {
     $('rcSel').value = DEFS.rc; $('kfSel').value = String(DEFS.kf); $('llSel').value = String(DEFS.ll); $('abrSel').value = String(DEFS.abr); $('achSel').value = String(DEFS.ach);
     set({ res: DEFS.res, fps: DEFS.fps, br: SQ.rec(DEFS.res, DEFS.fps), enc: DEFS.enc });
     toast('✔ ' + t('spResetDone'), 4000);
   };
+  /* يبدأ الفحص تلقائياً أول ما تُفتح صفحة «جودة الفيديو» في كل جلسة */
+  try {
+    new MutationObserver(() => {
+      const m = $('mVideo');
+      if (m && m.classList.contains('on') && !SC.scanned && !SC.running && !SC.tried && !isLive()) setTimeout(run, 250);
+    }).observe($('mVideo'), { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
 
   /* ---------- hooks ---------- */
   const _fillForm = fillForm;
   fillForm = function () {
     _fillForm();
     ensureHidden();
-    $('resSel').value = settings.res >= 1080 ? '1080' : '720';
+    $('resSel').value = RES[settings.res] ? String(settings.res) : '1080';
     $('fpsSel').value = +settings.fps === 60 ? '60' : '30';
     buildBitrate();
     $('bitrate').value = String(LADDER.reduce((a, c) => Math.abs(c - settings.bitrate) < Math.abs(a - settings.bitrate) ? c : a));

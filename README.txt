@@ -49,6 +49,10 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.8
+----
+- Version 7.8. Stream quality system rebuilt (Maintenance tag removed). (1) Settings -> Stream quality first checks the device: screen (size + refresh rate), CPU (real x264 encode test run by the app), memory and upload speed; options stay locked until the check ends (it starts by itself). (2) Every resolution (480p/720p/1080p/2K/4K) and fps (30/60) is marked Supported / May have issues / Unsupported using Kick's official limits (1080p, 60 fps, 8000 kbps, H.264, CBR) and the check results; unsupported options are still usable (sent only because the user chose them: "force"). (3) Choosing a quality auto-sets bitrate, encoder preset (slowest preset the CPU can run faster than real time), 1 s keyframe, CBR, low latency. (4) New files: renderer/qcaps.js (decision engine); main.js IPC quality:probe; ffargs.js supports 480/1440/2160.
+
 v7.7
 ----
 - Version 7.7. (1) Add source window has three separate boxes: Add image, Add video, Add sound; the two icons next to + removed. (2) Max mixer volume raised from 200% to 400%. (3) A new scene starts with no items (mic stays in the mixer). (4) Stream quality in Settings is marked "Maintenance".

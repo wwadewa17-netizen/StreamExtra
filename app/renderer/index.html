@@ -369,19 +369,36 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 
         <!-- ================= جودة الفيديو ================= -->
         <div class="m-body" id="mVideo">
-          <div class="maint-banner"><i data-ic="settings"></i><b data-i="maint"></b><span data-i="maintNote"></span></div>
-          <section class="sp-card">
+          <!-- v7.8: 1) فحص الجهاز والشاشة والإنترنت أولاً -->
+          <section class="sp-card" id="scCard">
+            <header><span class="sp-ic"><i data-ic="activity"></i></span><span class="sp-t"><b data-i="scT"></b><small data-i="scS"></small></span><span class="sp-pill" id="scPill"></span></header>
+            <div class="sc-chips" id="scChips"></div>
+            <div class="nc-bar" id="scBar" hidden><i id="scBarI"></i></div>
+            <div class="nc-step" id="scStep" hidden></div>
+            <div class="nc-acts">
+              <button class="sbtn" id="scRun" type="button"><i data-ic="zap"></i><span id="scRunT"></span></button>
+              <button class="sbtn" id="scStop" type="button" hidden><i data-ic="x"></i><span data-i="ncCancel"></span></button>
+            </div>
+            <div class="sq-note" id="scVerdict" hidden></div>
+          </section>
+          <!-- 2) اختيار الجودة (يُفتح بعد الفحص) -->
+          <section class="sp-card" id="sqCard">
             <header><span class="sp-ic"><i data-ic="zap"></i></span><span class="sp-t"><b data-i="sqT"></b><small data-i="sqS"></small></span></header>
             <div class="sq" id="sq">
-              <div class="sq-presets" id="sqPresets"></div>
-              <div class="sq-row">
-                <div class="sq-f"><label data-i="sqRes"></label><div class="sq-seg" id="sqResSeg"></div><small class="sp-h" data-i="spResH"></small></div>
-                <div class="sq-f"><label data-i="fpsLbl"></label><div class="sq-seg sq-seg-fps" id="sqFpsSeg"></div><small class="sp-h" data-i="spFpsH"></small></div>
+              <div class="sq-lock" id="sqLock" hidden><i data-ic="lock"></i><span data-i="sqLocked"></span></div>
+              <div class="sq-body" id="sqBody">
+                <button class="sbtn sq-best" id="sqBest" type="button"><i data-ic="star"></i><span id="sqBestT"></span></button>
+                <div class="sq-presets" id="sqPresets"></div>
+                <div class="sq-row">
+                  <div class="sq-f"><label data-i="sqRes"></label><div class="sq-seg" id="sqResSeg"></div><small class="sp-h" data-i="spResH"></small></div>
+                  <div class="sq-f"><label data-i="fpsLbl"></label><div class="sq-seg sq-seg-fps" id="sqFpsSeg"></div><small class="sp-h" data-i="spFpsH"></small></div>
+                </div>
+                <div class="sq-stat" id="sqStat"></div>
+                <div class="sq-sum" id="sqSum"></div>
+                <div class="sq-f"><label data-i="bitrate"></label><select id="bitrate"></select><small class="sp-h" data-i="spBrH"></small></div>
+                <select id="resSel" hidden></select><select id="fpsSel" hidden></select><input type="hidden" id="qForce" value="0">
+                <div class="sq-note" id="sqNote" hidden></div>
               </div>
-              <div class="sq-sum" id="sqSum"></div>
-              <div class="sq-f"><label data-i="bitrate"></label><select id="bitrate"></select><small class="sp-h" data-i="spBrH"></small></div>
-              <select id="resSel" hidden></select><select id="fpsSel" hidden></select>
-              <div class="sq-note" id="sqNote" hidden></div>
             </div>
           </section>
         </div>
@@ -553,7 +570,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
         <div class="st-grp" data-i="grpPlatform"></div>
         <button data-mtab="platform" type="button"><i data-ic="radio"></i><span data-i="platTab"></span><em class="upd-dot" id="platDot" hidden></em></button>
         <div class="st-grp" data-i="grpStream"></div>
-        <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span><em class="maint-tag" data-i="maint"></em></button>
+        <button data-mtab="video" type="button"><i data-ic="monitor"></i><span data-i="stVideo"></span></button>
         <button data-mtab="audio" type="button"><i data-ic="music"></i><span data-i="audioTab"></span></button>
         <button data-mtab="network" type="button"><i data-ic="activity"></i><span data-i="stNetwork"></span></button>
         <div class="st-grp" data-i="grpKick"></div>
@@ -582,6 +599,7 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
 <script src="kcmd.js"></script>
 <script src="kdash.js"></script>
 <script src="netcheck.js"></script>
+<script src="qcaps.js"></script>
 <script src="streamq.js"></script>
 <script src="settings.js"></script>
 <script src="devices.js"></script>
