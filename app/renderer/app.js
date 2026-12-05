@@ -603,6 +603,8 @@ Object.assign(I18N.en, {
   hCpu:'⚠️ Your PC cannot keep up with {res} (CPU {cpu}%). Lower the resolution or frame rate (e.g. 1080p30 or 720p60) or use a faster preset. The app is dropping frames automatically so the delay does not keep growing.',
   hNet:'⚠️ Your internet cannot keep up with {want} kbps (actually sent about {kbps} kbps). Lower the bitrate to about {sug} kbps or use 30 fps, and make sure your upload speed is at least 30% above the bitrate.'
 });
+Object.assign(I18N.ar, { rtTry:'🔄 انقطع الاتصال. إعادة المحاولة {n}/3 بعد {s} ث… (اضغط «إيقاف» للإلغاء)', rtGiveUp:'❌ فشلت إعادة الاتصال 3 مرات. تأكد من الإنترنت ومن مفتاح البث ثم اضغط «ابدأ البث».' });
+Object.assign(I18N.en, { rtTry:'🔄 Connection lost. Retry {n}/3 in {s}s… (press Stop to cancel)', rtGiveUp:'❌ Reconnecting failed 3 times. Check your internet and stream key, then press Go live.' });
 api.onPressure(p => { pressLvl = (p && p.level) || 0; });
 
 api.onHealth(p => {
@@ -2296,7 +2298,17 @@ function cleanup(){
   renderGo(); $('go').disabled = false; setTimer('00:00:00'); renderChip();
 }
 
+/* v8.2: إعادة اتصال تلقائية عند انقطاع غير مقصود (3 محاولات كحد أقصى، بفاصل 3 ث ثم 6 ث ثم 9 ث). ضغط «إيقاف/ابدأ» يلغيها. */
+let rtN = 0, rtTimer = null, rtOkTimer = null;
+function scheduleRetry(){
+  clearTimeout(rtTimer);
+  if(rtN >= 3){ rtN = 0; toast(t('rtGiveUp'), 9000); return; }
+  rtN++; const wait = 3000 * rtN;
+  toast(t('rtTry', { n:rtN, s:wait / 1000 }), wait + 1500);
+  rtTimer = setTimeout(() => { if(!live && !busy) startStream(); }, wait);
+}
 async function startStream(){
+  clearTimeout(rtTimer);
   /* v3.4: لازم يكون حساب Kick مربوط + مفتاح البث موجود قبل أي بث — وإلا ينفتح معالج الربط */
   clipMode = isClip();
   if(!clipMode){
@@ -2367,13 +2379,14 @@ async function stopClip(){
   else if(res && res.canceled){ setStatus('ready'); toast(t('clipCanceled'), 4000); }
   else { setStatus('ready'); toast('❌ ' + ((res && res.error) || '')); }
 }
-async function stopStream(){ if(clipMode){ await stopClip(); return; } await api.stopStream(); cleanup(); setStatus('stoppedMsg'); try{ if(window.KChatEnd) KChatEnd(); }catch(e){} }
+async function stopStream(){ clearTimeout(rtTimer); rtN = 0; if(clipMode){ await stopClip(); return; } await api.stopStream(); cleanup(); setStatus('stoppedMsg'); try{ if(window.KChatEnd) KChatEnd(); }catch(e){} }
 
 $('go').onclick = () => { if(busy && !live) return; live ? stopStream() : startStream(); };
 
 api.onStatus(p => {
   if(p.state === 'live'){
     document.body.classList.add('live'); setStatus('liveOn'); t0 = Date.now(); renderChip();
+    clearTimeout(rtOkTimer); rtOkTimer = setTimeout(() => { rtN = 0; }, 60000);   // v8.2: بث مستقر دقيقة = تصفير عدّاد المحاولات
     try{ if(window.KChatReset) KChatReset('app'); }catch(e){}
     clearInterval(tInt); tInt = setInterval(() => setTimer(fmt((Date.now() - t0) / 1000 | 0)), 500);
   } else if(p.state === 'stopped' || p.state === 'error'){
@@ -2383,6 +2396,7 @@ api.onStatus(p => {
     const m = tm(p.message);
     if(m) setStatusRaw('⚠ ' + m); else setStatus('stoppedMsg');
     if(m) toast(m, 6000);
+    if(p.retry && wasLive) scheduleRetry();   // v8.2
   }
 });
 

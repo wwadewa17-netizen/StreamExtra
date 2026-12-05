@@ -1,5 +1,6 @@
 'use strict';
 /* ============================================================
+   v8.2: حجب مفتاح البث من أي نص يأتي من ffmpeg (ffmpeg يطبع الرابط كاملاً مع المفتاح في أسطر الخطأ مثل «Error opening output rtmps://…/app/<المفتاح>»).
    v8.1: إعلان معدل الإطارات الصحيح (30/60) في ترميز الكرت حتى يظهر رقم الجودة (مثل 1080p60) في Kick.
    v8.0: ترميز بكرت الشاشة (NVENC / AMF / QuickSync) بدل المعالج عند توفره — يخفف المعالج الذي كان يصل 100% فتهبط الإطارات إلى 28 ولا تظهر 1080p60 في Kick.
    نفس الإعدادات (CBR، إطار مفتاحي كل ثانية، بدون B-frames) فلا يتأثر التأخير. إن لم يتوفر كرت يدعم الترميز يبقى x264 كما هو.
@@ -50,7 +51,10 @@ function buildFfmpegArgs(s, target, hw) {
   s = s || {};
   const rr = parseInt(s.res, 10), res = SQ_DIM[rr] ? rr : (rr > 1080 ? 1080 : 720);   // v7.9: أي دقة أعلى من 1080 (إعداد قديم) تصير 1080
   const [vw, vh] = SQ_DIM[res];
-  const br = Math.min(8000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
+  const brReq = Math.min(8000, Math.max(800, parseInt(s.bitrate, 10) || 3500));
+  /* v8.2: قياس حقيقي (tools/verify-encode.js): x264 بوضع CBR منخفض التأخير يتجاوز المطلوب قليلاً، وعند 8000k بلغ المتوسط 8105k وذروة الثانية 9111k فوق حد Kick (8000).
+     نترك للفيديو هامش أمان: سقف فعلي 7400k لمسار المعالج (x264) فيبقى المستمر ≤ 8000k. ترميز الكرت لا يُقيَّد (لم يُقَس هنا). القيمة الفعلية تُعاد في br ويعرضها القياس. */
+  const br = hw ? brReq : Math.min(brReq, 7400);
   const fps = parseInt(s.fps, 10) === 60 ? 60 : 30;
   const encWant = ENC_LIST.includes(s.enc) ? s.enc : 'faster';
   const enc = ENC_LIST.indexOf(encWant) > ENC_LIST.indexOf(encCap(res, fps)) ? encCap(res, fps) : encWant;   // v5.3
@@ -99,7 +103,14 @@ function buildFfmpegArgs(s, target, hw) {
     '-flvflags', 'no_duration_filesize',
     '-rtmp_live', 'live', '-tcp_nodelay', '1', '-f', 'flv', target
   ];
-  return { args, res, vw, vh, br, fps, kf, enc, encWant, hw };
+  return { args, res, vw, vh, br, brReq, fps, kf, enc, encWant, hw };
 }
 
-module.exports = { buildFfmpegArgs, hwVideoArgs, HW_NAMES, SQ_DIM, ENC_LIST, encCap };
+/* v8.2: يخفي مفتاح البث من النص قبل عرضه أو تسجيله. (1) أي ظهور للمفتاح نفسه، (2) أي رابط rtmp/rtmps: ما بعد «/app/» يُحجب حتى لو كان المفتاح مختلفاً. */
+function redactSecrets(txt, key) {
+  let s = String(txt == null ? '' : txt);
+  if (key && String(key).length >= 4) s = s.split(String(key)).join('****');
+  return s.replace(/(rtmps?:\/\/[^\s'"\/]+\/[^\s'"\/]*\/)[^\s'":]+/gi, '$1****');
+}
+
+module.exports = { redactSecrets, buildFfmpegArgs, hwVideoArgs, HW_NAMES, SQ_DIM, ENC_LIST, encCap };

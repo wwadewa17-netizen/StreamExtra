@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawn } = require('child_process');
 const tcp = require('net');
-const { buildFfmpegArgs, hwVideoArgs, HW_NAMES, ENC_LIST, encCap } = require('./ffargs');
+const { buildFfmpegArgs, hwVideoArgs, HW_NAMES, ENC_LIST, encCap, redactSecrets } = require('./ffargs');
 
 // البيانات تتحفظ في AppData ثابت - ما بتتأثر بتغيير نسخة البرنامج
 app.setName('StreamExtra');
@@ -461,6 +461,11 @@ function startFfmpeg(s) {
   let hdr = '', lastStat = 0, rateAt = 0; const rs = [];
   const sendStats = (force) => {
     const now = Date.now(); if (!force && now - lastStat < 900) return; lastStat = now;
+    /* v8.2: قياسات حقيقية إضافية للمراقبة: المعالج والذاكرة والمرمّز الفعلي وحالة الاتصال (كلها مقاسة، لا محاكاة) */
+    meas.cpu = Math.round((delay.cpu || 0) * 100);
+    try { meas.ram = Math.round((1 - os.freemem() / os.totalmem()) * 100); } catch (e) {}
+    meas.enc = curHw ? ({ nvenc: 'NVIDIA NVENC', amf: 'AMD AMF', qsv: 'Intel QuickSync' }[curHw] || curHw) : 'x264 (CPU)';
+    meas.conn = !started ? 'wait' : ((delay.speed > 0 && delay.speed < 0.93) || delay.over > 0 || (delay.outRate > 0 && delay.outRate < fps * 0.85)) ? 'weak' : 'ok';
     send('stream:stats', { ...meas });
   };
   ff.stderr.on('data', (d) => {
@@ -484,7 +489,7 @@ function startFfmpeg(s) {
     if (last) delay.outSec = (+last[1]) * 3600 + (+last[2]) * 60 + parseFloat(last[3]);
     /* v5.6: الإطارات المرسلة فعلاً لكل ثانية من وقت الفيديو = الرقم الذي تقيسه Kick وتعرضه بجانب الدقة (مثل 720p48). نقيسه من frame= وtime= */
     { const nm = Date.now(); if (nm - rateAt >= 1000 && delay.outSec > 0 && meas.frames > 0) { rateAt = nm; rs.push([delay.outSec, meas.frames]); if (rs.length > 8) rs.shift(); if (rs.length >= 4) { const a = rs[0], b = rs[rs.length - 1], dt = b[0] - a[0]; if (dt > 2) { delay.outRate = (b[1] - a[1]) / dt; meas.outRate = delay.outRate; } } } }
-    txt.split(/\r|\n/).filter(l => l && !/^\s*frame=/.test(l) && !/Last message repeated/i.test(l)).forEach(l => { lastLines.push(l.trim()); if (lastLines.length > 12) lastLines.shift(); });
+    txt.split(/\r|\n/).filter(l => l && !/^\s*frame=/.test(l) && !/Last message repeated/i.test(l)).forEach(l => { lastLines.push(redactSecrets(l.trim(), key)); if (lastLines.length > 12) lastLines.shift(); });   // v8.2: المفتاح لا يظهر في الرسائل
     if (!started && /frame=\s*\d+/.test(txt)) {
       started = true; delay.liveAt = Date.now();
       send('stream:status', { state: 'live' });
@@ -497,6 +502,7 @@ function startFfmpeg(s) {
   });
   ff.on('close', (code) => {
     const wasLive = isLive;
+    const upSec = delay.liveAt ? (Date.now() - delay.liveAt) / 1000 : 0;   // v8.2: مدة البث قبل الانقطاع (لقرار إعادة المحاولة)
     const hwWas = curHw; curHw = null;
     ff = null; isLive = false; stopDelay(); psbStop();
     if (wasLive && hwWas && !started) {   // v8.0: مرمّز الكرت فشل قبل أول إطار: نرجع للمعالج تلقائياً في المحاولة التالية
@@ -507,6 +513,8 @@ function startFfmpeg(s) {
     if (wasLive) {
       send('stream:status', {
         state: 'stopped',
+        /* v8.2: إعادة محاولة تلقائية فقط عند انقطاع غير مقصود بعد أن كان البث يعمل ≥10 ث، وليس لأخطاء المفتاح/الصلاحية (إعادتها لا تنفع). التطبيق يحدد الحد الأقصى (3 محاولات). */
+        retry: !!(code !== 0 && code !== null && started && upSec >= 10 && !/forbidden|unauthori|denied|invalid/i.test(lastLines.join(' '))),
         message: code === 0 || code === null ? '' : (() => {
           const errs = lastLines.filter(l => /error|fail|refused|reset|timed? ?out|denied|invalid|unable|could not|end of file|forbidden|unauthori/i.test(l) && !/^Conversion failed/i.test(l));
           const shown = (errs.length ? errs : lastLines.filter(l => !/^Conversion failed/i.test(l))).slice(-2).join('\n');

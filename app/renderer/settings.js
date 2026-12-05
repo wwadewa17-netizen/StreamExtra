@@ -31,7 +31,7 @@
     lvT: 'القياس الفعلي', lvS: 'أرقام حقيقية يقرأها البرنامج من المشفّر (ffmpeg) أثناء البث، وليست من الإعدادات.',
     lvIdle: 'ابدأ البث لترى القياس الحقيقي', lvIdleRow: 'لا يوجد بث شغّال الآن.',
     lvIn: 'دقة الصورة الواصلة للمشفّر', lvOut: 'دقة الإرسال الفعلية إلى Kick', lvFps: 'الإطارات المشفّرة فعلياً', lvBr: 'سرعة الإرسال الفعلية (متوسط)',
-    lvDrop: 'إطارات متساقطة', lvSpeed: 'سرعة المشفّر',
+    lvDrop: 'إطارات متساقطة', lvSpeed: 'سرعة المشفّر', lvEnc: 'المرمّز المستخدم', lvConn: 'حالة الاتصال', lvConnOk: 'مستقر', lvConnWeak: 'ضعيف', lvConnWait: 'جارٍ الاتصال…', lvSys: 'المعالج / الذاكرة',
     lvWant: 'المطلوب', lvOk: 'مطابق لإعداداتك ✓', lvSlow: 'المشفّر لا يلحق — خفّف الدقة أو الإطارات', lvMis: 'الدقة لا تطابق الإعداد', lvUp: 'الدخل أقل من المطلوب — ليس دقة حقيقية', lvUpToast: 'الصورة الواصلة للمشفّر {a} فقط وليست {b}. الخرج مكبّر وليس دقة حقيقية. خفّف الدقة أو الإطارات أو جرّب فحص الجهاز.', lvMeasuring: 'جاري القياس…',
     lvRt: 'أقل من 1× = جهازك لا يلحق بالجودة المختارة',
     sbMeas: 'القياس الفعلي للبث',
@@ -51,7 +51,7 @@
     lvT: 'Real measurements', lvS: 'Real numbers read from the encoder (ffmpeg) while you stream — not from the settings.',
     lvIdle: 'Go live to see real measurements', lvIdleRow: 'No stream is running right now.',
     lvIn: 'Picture size reaching the encoder', lvOut: 'Actual output size sent to Kick', lvFps: 'Frames actually encoded', lvBr: 'Actual send rate (average)',
-    lvDrop: 'Dropped frames', lvSpeed: 'Encoder speed',
+    lvDrop: 'Dropped frames', lvSpeed: 'Encoder speed', lvEnc: 'Encoder in use', lvConn: 'Connection', lvConnOk: 'Stable', lvConnWeak: 'Weak', lvConnWait: 'Connecting…', lvSys: 'CPU / RAM',
     lvWant: 'requested', lvOk: 'Matches your settings ✓', lvSlow: 'Encoder is falling behind — lower the resolution or frame rate', lvMis: 'Resolution does not match the setting', lvUp: 'Input is lower than requested — not true resolution', lvUpToast: 'The picture reaching the encoder is only {a}, not {b}. The output is upscaled, not true resolution. Lower the resolution or frame rate, or run the device check.', lvMeasuring: 'Measuring…',
     lvRt: 'Below 1× = your PC cannot keep up with the chosen quality',
     sbMeas: 'Real stream measurements',
@@ -109,7 +109,8 @@
     const w = m.want || {};
     if (m.outW !== w.w || m.outH !== w.h) return { k: 'lvMis', cls: 'bad' };
     if (m.inW && (m.inW !== w.w || m.inH !== w.h)) return { k: 'lvUp', cls: 'bad' };   // خرج بالدقة المطلوبة لكن الدخل أقل: تكبير وليس دقة حقيقية
-    if (m.frames > 90 && (m.speed && m.speed < 0.97 || m.fps && m.fps < w.fps * 0.88)) return { k: 'lvSlow', cls: 'bad' };
+    const af = m.outRate > 0 ? m.outRate : m.fps;   // v8.2: الإطارات الفعلية الخارجة (إطارات ÷ زمن الفيديو) أدق من عدّاد ffmpeg اللحظي
+    if (m.frames > 90 && (m.speed && m.speed < 0.97 || af && af < w.fps * 0.88)) return { k: 'lvSlow', cls: 'bad' };
     return { k: 'lvOk', cls: 'ok' };
   }
   function renderLive() {
@@ -121,10 +122,13 @@
     const R = [
       [t('lvIn'), dim(M.inW, M.inH), M.inW ? (M.inW === w.w && M.inH === w.h ? 'ok' : 'bad') : ''],
       [t('lvOut'), dim(M.outW, M.outH) + (M.codec ? ' · ' + M.codec.toUpperCase() : ''), M.outW === w.w && M.outH === w.h ? 'ok' : 'bad'],
-      [t('lvFps'), (M.fps ? M.fps.toFixed(1) : '…') + ' fps  (' + t('lvWant') + ' ' + w.fps + ')', M.fps && M.fps >= w.fps * 0.9 ? 'ok' : (M.frames > 90 ? 'bad' : '')],
+      [t('lvFps'), ((M.outRate > 0 ? M.outRate : M.fps) ? (M.outRate > 0 ? M.outRate : M.fps).toFixed(1) : '…') + ' fps  (' + t('lvWant') + ' ' + w.fps + ')', (M.outRate > 0 ? M.outRate : M.fps) >= w.fps * 0.9 ? 'ok' : (M.frames > 90 ? 'bad' : '')],
       [t('lvBr'), M.kbps ? mbps(M.kbps) + '  (' + t('lvWant') + ' ' + mbps(w.br) + ')' : '…', ''],
       [t('lvDrop'), String(M.drop || 0), M.drop > 0 ? 'warn' : 'ok'],
-      [t('lvSpeed'), M.speed ? M.speed.toFixed(2) + '×' : '…', M.speed && M.speed < 0.97 ? 'bad' : (M.speed ? 'ok' : '')]
+      [t('lvSpeed'), M.speed ? M.speed.toFixed(2) + '×' : '…', M.speed && M.speed < 0.97 ? 'bad' : (M.speed ? 'ok' : '')],
+      [t('lvEnc'), M.enc || '…', ''],
+      [t('lvSys'), (M.cpu != null ? M.cpu + '%' : '…') + ' / ' + (M.ram != null ? M.ram + '%' : '…'), M.cpu > 90 ? 'bad' : (M.cpu > 75 ? 'warn' : 'ok')],
+      [t('lvConn'), t(M.conn === 'ok' ? 'lvConnOk' : M.conn === 'weak' ? 'lvConnWeak' : 'lvConnWait'), M.conn === 'ok' ? 'ok' : (M.conn === 'weak' ? 'bad' : '')]
     ];
     rows.innerHTML = R.map(([k, val, c]) => `<div class="sp-r ${c}"><span>${esc(k)}</span><b dir="ltr">${esc(val)}</b></div>`).join('') + `<div class="sp-h lv-h">${esc(t('lvRt'))}</div>`;
   }
@@ -136,7 +140,8 @@
     if (!M || !M.outW || !document.body.classList.contains('live')) { el.hidden = true; return; }
     const v = verdict(M);
     el.hidden = false; el.className = 'sb-item ltr-i sb-meas ' + v.cls; el.title = t('sbMeas') + ' — ' + t(v.k);
-    el.textContent = M.outW + '×' + M.outH + ' · ' + (M.fps ? Math.round(M.fps) : '…') + ' fps · ' + (M.kbps ? mbps(M.kbps) : '…');
+    const af = M.outRate > 0 ? M.outRate : M.fps;
+    el.textContent = M.outW + '×' + M.outH + ' · ' + (af ? Math.round(af) : '…') + ' fps · ' + (M.kbps ? mbps(M.kbps) : '…') + ' · ' + t('lvDrop') + ' ' + (M.drop || 0) + (M.cpu != null ? ' · CPU ' + M.cpu + '%' : '') + (M.conn === 'weak' ? ' · ⚠' : '');
   }
   let warnedUp = false;
   if (window.api && api.onStats) api.onStats(m => { M = m; if (!warnedUp && verdict(m).k === 'lvUp') { warnedUp = true; try { toast('⚠ ' + t('lvUpToast', { a: m.inW + '×' + m.inH, b: (m.want || {}).w + '×' + (m.want || {}).h }), 10000); } catch (e) {} } renderSb(); if (curTab === 'review' && $('ov').classList.contains('open')) renderLive(); });
