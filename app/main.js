@@ -22,9 +22,20 @@ try {
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.commandLine.appendSwitch('disable-background-timer-throttling');
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
-  app.commandLine.appendSwitch('js-flags', '--expose-gc --max-old-space-size=256 --max-semi-space-size=8');   // v7.1: لتحرير الذاكرة الخامل من الواجهة وصفحة الشات
-  app.commandLine.appendSwitch('num-raster-threads', '2');   // v7.1: خيوط رسم أقل = ذاكرة أقل (يؤثر فقط على رسم الواجهة)
+  /* v7.3: كل المفاتيح هنا لتخفيف الرام والمعالج على الأجهزة الضعيفة (بدون حذف أي ميزة).
+     disable-features يُكتب مرة وحدة (تكراره يلغي ما قبله): إيقاف عزل المواقع (عملية لكل موقع = رام أكثر)، والترجمة، وتحديثات/خدمات خلفية لا يحتاجها البرنامج */
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,IsolateOrigins,site-per-process,Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,InterestFeedContentSuggestions');
+  app.commandLine.appendSwitch('js-flags', '--expose-gc --max-old-space-size=256 --max-semi-space-size=8 --optimize-for-size');   // v7.3: --optimize-for-size = كود أخف في الذاكرة
+  app.commandLine.appendSwitch('num-raster-threads', '2');
+  app.commandLine.appendSwitch('disable-site-isolation-trials');
+  app.commandLine.appendSwitch('disable-component-update');
+  app.commandLine.appendSwitch('disable-background-networking');
+  app.commandLine.appendSwitch('disable-sync');
+  app.commandLine.appendSwitch('disable-breakpad');
+  app.commandLine.appendSwitch('no-pings');
+  app.commandLine.appendSwitch('disable-renderer-accessibility');
+  app.commandLine.appendSwitch('disk-cache-size', String(20 * 1024 * 1024));
+  app.commandLine.appendSwitch('media-cache-size', String(1 * 1024 * 1024));
 } catch (e) {}
 let psbId = null;   // v5.1: يمنع تعليق النظام/النوم أثناء البث (النوم أو التعليق يقطع البث)
 function psbStart() { try { if (psbId === null) psbId = powerSaveBlocker.start('prevent-app-suspension'); } catch (e) {} }
@@ -3034,9 +3045,9 @@ function createWindow() {
   let shown = false;
   const showWin = () => { if (shown || !win || win.isDestroyed()) return; shown = true; try { win.maximize(); } catch (e) {} win.show(); };
   win.webContents.once('did-finish-load', () => {
-    win.webContents.executeJavaScript('(async()=>{try{if(window.UIScale&&UIScale.settle)await UIScale.settle()}catch(e){}return 1})()', true).catch(() => {}).then(() => setTimeout(showWin, 60));
+    win.webContents.executeJavaScript('(async()=>{try{if(window.UIScale&&UIScale.settle)await UIScale.settle()}catch(e){}return 1})()', true).catch(() => {}).then(showWin);
   });
-  setTimeout(showWin, 5000);                                   // سقف أمان
+  setTimeout(showWin, 2500);                                   // سقف أمان
   win.on('closed', () => app.quit());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: firstRunQuery() });
 }
@@ -3057,8 +3068,8 @@ app.whenReady().then(async () => {
     }).catch(() => cb({}));
   });
   setupKickSession();
-  try { await restoreKickSession(); } catch (e) {}   // v6.5: استعادة جلسة موقع Kick تلقائياً قبل فتح النافذة
-  createWindow();
+  createWindow();                                       // v7.3: النافذة تُفتح فوراً (كانت تنتظر استعادة جلسة Kick وفحص الكوكيز قبل ما تظهر)
+  restoreKickSession().catch(() => {});                 // v6.5: استعادة جلسة موقع Kick تلقائياً — صارت بالتوازي بدل ما تؤخّر الفتح
 });
 app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
 app.on('before-quit', () => { quitting = true; isLive = false; try { bridgeStop(); } catch (e) {} try { dashCloseAll(); } catch (e) {} try { kwClose(); } catch (e) {} for (const w of sites.values()) { try { w.destroy(); } catch (e) {} } if (ff) { try { ff.kill(); } catch (e) {} } });

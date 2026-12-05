@@ -49,6 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
+v7.3
+- Version 7.3. Window opens immediately (Kick session restore runs in parallel, update check delayed), lazy image decoding per scene, site isolation/background services off, smaller caches, capture capped at 1080p, no blur on dialogs. Add image/video/audio = panel with two buttons (From device files / Add a link).
+
 v7.2
 - Version 7.2. Performance card = two checks (1: app open, goal 200-400 MB; 2: while live, goal 500-1000 MB). More RAM cuts: V8 heap cap (256 MB), hidden Kick chat page blocks trackers/ads too, smaller window.
 

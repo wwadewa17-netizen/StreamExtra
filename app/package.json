@@ -5,11 +5,15 @@
   "main": "main.js",
   "author": "Stream Extra",
   "license": "MIT",
-  "version": "7.2",
+  "version": "7.3",
   "releaseDate": "2026-12-05",
   "notes": {
     "ar": [
-      "الإصدار 7.2",
+      "الإصدار 7.3",
+      "تسريع فتح البرنامج وتخفيف التعليق على الأجهزة الضعيفة: تظهر النافذة فوراً بدون انتظار استعادة جلسة Kick، وفحص التحديثات يتأخر بعد الفتح، وصور المشاهد غير المفتوحة لا تُفكّ في الرام إلا عند الدخول إليها، وإزالة تأثيرات التمويه الثقيلة من النوافذ المنبثقة",
+      "رام أقل بدون بث (الهدف حول 500 MB): إيقاف عزل المواقع وخدمات الخلفية والتحديث التلقائي للمكوّنات في محرك العرض، وكاش أصغر للقرص والوسائط، ومحرك جافاسكربت بوضع أخف للذاكرة، والتقاط الكاميرا والشاشة حتى 1080p فقط (حد Kick) بدل 4K",
+      "إضافة صورة / فيديو / صوت: يظهر بنل فيه زرّان فقط، «من ملفات الجهاز» (يفتح اختيار الملف مباشرة) و«إضافة رابط» (خانة الرابط مع Esc للرجوع)، ويمكن سحب ملف أو رابط وإفلاته على البنل",
+      "الإصدار 7.2 (السابق):",
       "بطاقة الأداء صارت فحصين على طريقة OBS: «الفحص 1» والموقع مفتوح بدون بث (الهدف 200 إلى 400 MB رام) و«الفحص 2» أثناء البث (الهدف 500 إلى 1000 MB رام)، ولكل فحص حكمه: خفيف أو متوسط أو ثقيل",
       "تقليل إضافي للرام: سقف لذاكرة محرك الجافاسكربت يجبر التنظيف المبكر، وصفحة شات Kick المخفية تمنع الآن التتبع والإعلانات (إلى جانب الصور والفيديو والخطوط) بنافذة أصغر وبلا قواعد بيانات قديمة",
       "الإصدار 7.1 (السابق):",
@@ -193,7 +197,11 @@
       "الإصدار 3.6"
     ],
     "en": [
-      "Version 7.2",
+      "Version 7.3",
+      "Faster start and less lag on weak PCs: the window now shows right away without waiting for the Kick session restore, the update check runs later after launch, images of scenes you have not opened are only decoded in RAM when you enter them, and heavy blur effects were removed from pop-up dialogs",
+      "Lower RAM when not live (target around 500 MB): site isolation, background services and component auto-update are off in the rendering engine, smaller disk/media caches, a memory-lighter JavaScript engine mode, and camera/screen capture capped at 1080p (Kick's limit) instead of 4K",
+      "Add image / video / audio: a panel with just two buttons, \"From device files\" (opens the file picker straight away) and \"Add a link\" (link field, Esc to go back); you can also drag a file or link onto the panel",
+      "Version 7.2 (previous):",
       "The performance card is now two OBS-style checks: \"Check 1\" with the app open and not live (goal 200 to 400 MB RAM) and \"Check 2\" while streaming (goal 500 to 1000 MB RAM), each with its own verdict: light, medium or heavy",
       "More RAM reduction: a JavaScript heap cap forces early cleanup, and the hidden Kick chat page now also blocks trackers and ads (besides images, video and fonts), with a smaller window and no legacy databases",
       "Version 7.1 (previous):",

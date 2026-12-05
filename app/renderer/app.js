@@ -302,7 +302,6 @@ function histApply(snap){
     S.scenes = scenes;
     if(!S.scenes.some(s => s.id === keepId)) S.current = S.scenes[0].id; else S.current = keepId;
     if(sel && !cur().items.some(i => i.id === sel)) sel = null;
-    S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));
     HIST.cur = histSnap();   // اللقطة بعد التطبيع (نفس ترتيب الحقول) حتى لا تُحسب خطوة جديدة بالغلط
     enterScene(cur()); syncLive(); pruneSites(); renderAll();
     LS.set('se_scenes', JSON.stringify(S));
@@ -393,7 +392,7 @@ async function loadImg(id){
 
 /* ---- camera / screen / window capture ---- */
 const camErr = e => { const n = e && e.name || ''; return n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy' : n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError' ? 'none' : 'fail'; };
-const capDim = () => { const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 3840)), Math.max(720, Math.min(d[1], 2160))]; };   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
+const capDim = () => { const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 1920)), Math.max(720, Math.min(d[1], 1080))]; };   // v7.3: حد Kick 1080p فلا داعي لالتقاط أعلى منه (كان يستهلك رام ومعالج)   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
 async function openCam(deviceId, hi){
   const cd = capDim(), base = hi ? { width:{ ideal:cd[0] }, height:{ ideal:cd[1] }, frameRate:{ ideal:settings.fps === 60 ? 60 : 30 } } : {};
   if(deviceId){ try{ return await navigator.mediaDevices.getUserMedia({ video:Object.assign({ deviceId:{ exact:deviceId } }, base), audio:false }); }catch(e){ if(camErr(e) === 'denied' || camErr(e) === 'busy') throw e; } }   // الجهاز المحدد غير موجود: نجرّب أي كاميرا
@@ -973,6 +972,7 @@ if(window.api && api.onSiteClosed) api.onSiteClosed(url => {
 /* ================= Scene actions ================= */
 function clearHide(id){ if(hideTimers[id]){ clearTimeout(hideTimers[id]); delete hideTimers[id]; } }
 function enterScene(sc){
+  sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); });   // v7.3: صور المشهد الحالي فقط تُفكّ في الرام (باقي المشاهد عند الدخول إليها)
   sc.items.forEach(i => { if(i.type === 'audio' && !parentOf(i, sc)) playing[i.id] = !!i.auto; });
   syncCaps(); reconcile();
 }
@@ -1654,31 +1654,36 @@ function fetchError(r){
   return m[r.code] || (t('eFail') + (r.detail || ''));
 }
 function mediaDialog(kind, opts){
-  opts = opts || {}; const after = opts.after || null;   // v6.9: after(item) بعد الإضافة (مثلاً ربط الصوت بعنصر)
+  opts = opts || {}; const after = opts.after || null;   // after(item) بعد الإضافة (مثلاً ربط الصوت بعنصر)
   const title = { image:'addImage', video:'addVideo', audio:'addAudio' }[kind], hint = { image:'hintImage', video:'hintVideo', audio:'hintAudio' }[kind];
-  dlg({ title:t(title), body:`<div class="mtabs mchoose"><button class="on" data-mt="dev">${ic('upload')}<span><b>${t('fromDevice')}</b><small>${t('fromDeviceD')}</small></span></button><button data-mt="lnk">${ic('globe')}<span><b>${t('fromLink')}</b><small>${t('fromLinkD')}</small></span></button></div>
-    <div id="mtDev"><div class="dropz" id="dropZ">${ic('upload')}<b>${t('chooseFile')}</b><small>${t('dropHere')}</small></div></div>
-    <div id="mtLnk" style="display:none"><label class="lbl">${t('fromLink')}</label><input type="url" class="ltr" id="lnkIn" placeholder="${t('linkPh')}" spellcheck="false"><div class="hint">${t(hint)}</div></div>`,
+  /* v7.3: بنل بزرّين فقط — «من ملفات الجهاز» يفتح اختيار الملف فوراً، و«إضافة رابط» يفتح خانة الرابط (مع زر رجوع) */
+  dlg({ title:t(title), body:`<div id=\"mtChoose\" class=\"mchoose2\"><button type=\"button\" class=\"mc2\" data-mt=\"dev\">${ic('upload')}<span><b>${t('fromDevice')}</b><small>${t('fromDeviceD')}</small></span></button><button type=\"button\" class=\"mc2\" data-mt=\"lnk\">${ic('globe')}<span><b>${t('fromLink')}</b><small>${t('fromLinkD')}</small></span></button></div>
+    <div id=\"mtLnk\" style=\"display:none\"><label class=\"lbl\">${t('fromLink')}</label><input type=\"url\" class=\"ltr\" id=\"lnkIn\" placeholder=\"${t('linkPh')}\" spellcheck=\"false\"><div class=\"hint\">${t(hint)}</div></div>`,
     actions:[{ label:t('cancel') }, { label:t('add'), kind:'primary', cb:null }],
     onOpen:() => {
       const addBtn = $('dlgA').querySelector('.primary'); addBtn.style.display = 'none';
-      const setTab = n => { document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mt === n)); $('mtDev').style.display = n === 'dev' ? '' : 'none'; $('mtLnk').style.display = n === 'lnk' ? '' : 'none'; addBtn.style.display = n === 'lnk' ? '' : 'none'; if(n === 'lnk'){ const li = $('lnkIn'); li.focus(); if(!li.value){ try{ navigator.clipboard.readText().then(x => { x = (x || '').trim(); if(/^https?:\/\/\S+$/i.test(x) && !li.value) li.value = x; }).catch(() => {}); }catch(e){} } } };
-      document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => { setTab(b.dataset.mt); if(b.dataset.mt === 'dev') pick(); });   // v7.0: زر «من ملفات الجهاز» يفتح اختيار الملف فوراً
+      let busyLnk = false;
+      const showLink = on => { $('mtChoose').style.display = on ? 'none' : ''; $('mtLnk').style.display = on ? '' : 'none'; addBtn.style.display = on ? '' : 'none';
+        if(on){ const li = $('lnkIn'); li.focus(); if(!li.value){ try{ navigator.clipboard.readText().then(x => { x = (x || '').trim(); if(/^https?:\/\/\S+$/i.test(x) && !li.value) li.value = x; }).catch(() => {}); }catch(e){} } } };
       const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = kind === 'audio' ? 'audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4' : ACCEPT[kind] + '*'; fi.multiple = !after; fi.onchange = async () => { if(await addFiles(kind, after ? Array.from(fi.files).slice(0, 1) : fi.files, after)) closeDlg(); }; fi.click(); };
-      const dz = $('dropZ'); dz.onclick = pick;
-      dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
-      dz.ondrop = async e => { e.preventDefault(); dz.classList.remove('over'); const fl = e.dataTransfer.files; if(fl && fl.length){ if(await addFiles(kind, after ? Array.from(fl).slice(0, 1) : fl, after)) closeDlg(); } else { const tx = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim().split(/\r?\n/)[0]; if(/^https?:\/\//i.test(tx)){ setTab('lnk'); $('lnkIn').value = tx; go(); } } };   // v6.9: تقدر تسحب رابط أيضاً
+      $('mtChoose').onclick = e => { const b = e.target.closest('.mc2'); if(!b) return; if(b.dataset.mt === 'dev') pick(); else showLink(true); };
+      /* سحب ملف أو رابط وإفلاته على البنل */
+      const box = $('dlgB');
+      box.ondragover = e => { e.preventDefault(); };
+      box.ondrop = async e => { e.preventDefault(); const fl = e.dataTransfer.files; if(fl && fl.length){ if(await addFiles(kind, after ? Array.from(fl).slice(0, 1) : fl, after)) closeDlg(); } else { const tx = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim().split(/\r?\n/)[0]; if(/^https?:\/\//i.test(tx)){ showLink(true); $('lnkIn').value = tx; go(); } } };
       const go = async () => {
+        if(busyLnk) return;
         const url = $('lnkIn').value.trim(); if(!url){ toast(t('eEmptyUrl')); return; }
-        addBtn.disabled = true; addBtn.textContent = t('downloading');
+        busyLnk = true; addBtn.disabled = true; addBtn.textContent = t('downloading');
+        const fail = m => { busyLnk = false; addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + m, 6000); };
         let r; try{ r = await api.fetchMedia({ url, kind }); }catch(e){ r = { ok:false, code:'fail', detail:e.message }; }
-        if(!r.ok){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + fetchError(r), 6000); return; }
+        if(!r.ok){ fail(fetchError(r)); return; }
         const blob = await playableBlob(r.data, r.mime, kind);
-        if(!blob){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + t('eBadMedia'), 8000); return; }
+        if(!blob){ fail(t('eBadMedia')); return; }
         const itm = await addFromBlob(kind, blob, r.name); if(itm && after) after(itm); closeDlg();
       };
       addBtn.onclick = e => { e.stopPropagation(); go(); };
-      $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };
+      $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } else if(e.key === 'Escape' && !busyLnk){ e.preventDefault(); e.stopPropagation(); showLink(false); } };
     } });
 }
 
@@ -2516,7 +2521,6 @@ S = loadScenes(); HIST.cur = histSnap();
 try{ api.siteClean([]); }catch(e){}   // v2.7: إغلاق أي نوافذ تطبيقات قديمة
 applyTheme(); applyGuides(); applyDock();
 applyLook(); applyI18n(); renderAll();
-S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));
 enterScene(cur()); setStatus('ready');
 api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();
