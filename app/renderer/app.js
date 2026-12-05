@@ -106,10 +106,10 @@ const I18N = {
     deskNote:'يلتقط كل صوت الجهاز ويوصله للمشاهدين. شريط «البث» يتحكم بمستواه عند المشاهدين، وشريط «أنا» يتحكم بمستوى ويندوز عندك (الالتقاط يكون قبل مستوى ويندوز، فتخفض ما تسمعه فقط ويبقى البث عالياً). ملاحظة: الصوت المدمج أو الفيديو الذي تسمعه من التطبيق قد يلتقطه صوت سطح المكتب أيضاً؛ لو سمعه المشاهدون مرتين اكتم شريط «أنا» لذلك الصوت أو أوقف صوت سطح المكتب.', deskTestLive:'التجربة غير متاحة أثناء البث، أوقف البث أولاً حتى لا يسمعها المشاهدون.', attachSound:'إضافة صوت لهذا العنصر', attachSoundNote:'اختر ملف صوت: يُربط بالعنصر ويظهر في الخلاط. اضغط ▶ بجانبه ليظهر العنصر ويشتغل الصوت، وتتحكم بمستواه عندك («أنا») وعند المشاهدين («البث»).',
     siteNote:'يفتح الموقع في نافذة خاصة وصوتها يصل للبث. سجّل الدخول وشغّل المحتوى من تلك النافذة.',
     siteUrl:'رابط الموقع', siteHint:'مثال: https://www.youtube.com أو أي موقع فيه صوت', openSite:'فتح النافذة / إعادة الاتصال', siteClosed:'تم إغلاق نافذة الموقع',
-    addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من ملفات الجهاز', fromDeviceD:'اختر ملفاً من جهازك أو اسحبه هنا', fromLink:'إضافة رابط', fromLinkD:'يوتيوب، ديسكورد، تيليجرام، رابط مباشر...', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
-    linkPh:'https://...', hintAudio:'الصق رابط يوتيوب (يؤخذ صوته) أو رابط مباشر لملف صوت (mp3, m4a, wav ...) أو رابط فيديو', hintVideo:'الصق رابط يوتيوب أو رابط مباشر لفيديو (mp4, webm ...) أو رابط صفحة (تويتر، تيك توك...)', hintImage:'الصق رابط الصورة (ديسكورد، تيليجرام، Tenor، Imgur، png, jpg, gif, webp ...) أو رابط صفحتها',
+    addImage:'إضافة صورة', addVideo:'إضافة فيديو', addAudio:'إضافة صوت', fromDevice:'من الجهاز', fromLink:'من رابط', chooseFile:'اختر ملف', dropHere:'أو اسحب الملف وأفلته هنا', add:'إضافة',
+    linkPh:'https://...', hintAudio:'الصق رابط يوتيوب أو رابط مباشر لملف صوت (mp3, m4a, wav ...)', hintVideo:'الصق رابط يوتيوب أو رابط مباشر لملف فيديو (mp4, webm ...)', hintImage:'الصق رابط مباشر للصورة (png, jpg, gif, webp ...)',
     downloading:'جاري التحميل...', loading:'جاري التحميل...',
-    eBadUrl:'الرابط غير صالح', eNoYt:'تعذر تجهيز yt-dlp لروابط يوتيوب. تأكد من الإنترنت (يُحمَّل تلقائياً من GitHub) وجرّب مرة ثانية', ePage:'ما لقيت صورة أو فيديو أو صوت في هذا الرابط. افتح الملف نفسه واختر «نسخ عنوان الصورة/الفيديو» ثم الصقه', eHttp:'تعذر فتح الرابط (خطأ ', eType:'الرابط مش من النوع المطلوب', eBig:'الملف كبير جداً (الحد 200MB)', eFail:'فشل التحميل: ', eEmptyUrl:'اكتب الرابط أولاً',
+    eBadUrl:'الرابط غير صالح', eNoYt:'ملف yt-dlp.exe غير موجود، لازم لتشغيل روابط يوتيوب. أعد تشغيل Build_StreamExtra.cmd', eHttp:'تعذر فتح الرابط (خطأ ', eType:'الرابط مش من النوع المطلوب', eBig:'الملف كبير جداً (الحد 400MB)', eFail:'فشل التحميل: ', eEmptyUrl:'اكتب الرابط أولاً',
     pickScreen:'اختر الشاشة', pickWindow:'اختر النافذة', noSources:'ما في مصادر متاحة', changeSource:'تغيير المصدر', camTitle:'إضافة كاميرا', camChecking:'جاري التحقق من الكاميرا...', camFound:'تم العثور على {n} كاميرا', camPick:'اختر الكاميرا:', camOk:'موافق',
     camNone:'ما فيه كاميرا متصلة بالكمبيوتر', camNoneHelp:'وصّل الكاميرا (USB) أو فعّلها، وتأكد أنها تظهر في إعدادات ويندوز، ثم اضغط "إعادة التحقق".',
     camDenied:'ويندوز يمنع البرنامج من استخدام الكاميرا. افتح: الإعدادات ← الخصوصية والأمان ← الكاميرا، وفعّل الوصول لتطبيقات سطح المكتب.',
@@ -190,10 +190,10 @@ const I18N = {
     deskNote:'Captures all PC audio and sends it to viewers. The “Stream” bar sets its level for viewers; the “Me” bar sets your Windows volume (capture happens before Windows volume, so you lower only what you hear and the stream stays loud). Note: embedded sounds or videos you hear from the app can also be picked up by desktop audio; if viewers hear them twice, mute the “Me” bar of that sound or turn desktop audio off.', deskTestLive:'Test is unavailable while live, stop the stream first so viewers do not hear it.', attachSound:'Add sound to this item', attachSoundNote:'Pick an audio file: it is linked to this item and appears in the mixer. Press ▶ next to it to show the item with the sound, and set its level for you (“Me”) and for viewers (“Stream”).',
     siteNote:'Opens the site in its own window and sends that window\'s sound to the stream. Sign in and play from that window.',
     siteUrl:'Site link', siteHint:'Example: https://www.youtube.com or any site with sound', openSite:'Open window / reconnect', siteClosed:'The site window was closed',
-    addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device files', fromDeviceD:'Pick a file from your PC or drop it here', fromLink:'Add a link', fromLinkD:'YouTube, Discord, Telegram, direct link...', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
-    linkPh:'https://...', hintAudio:'Paste a YouTube link (its audio is used), a direct audio file link (mp3, m4a, wav ...) or a video link', hintVideo:'Paste a YouTube link, a direct video file link (mp4, webm ...) or a page link (Twitter, TikTok...)', hintImage:'Paste an image link (Discord, Telegram, Tenor, Imgur, png, jpg, gif, webp ...) or its page link',
+    addImage:'Add image', addVideo:'Add video', addAudio:'Add audio', fromDevice:'From device', fromLink:'From link', chooseFile:'Choose a file', dropHere:'or drag & drop it here', add:'Add',
+    linkPh:'https://...', hintAudio:'Paste a YouTube link or a direct audio file link (mp3, m4a, wav ...)', hintVideo:'Paste a YouTube link or a direct video file link (mp4, webm ...)', hintImage:'Paste a direct image link (png, jpg, gif, webp ...)',
     downloading:'Downloading...', loading:'Loading...',
-    eBadUrl:'Invalid link', eNoYt:'Could not prepare yt-dlp for YouTube links. Check your internet (it downloads automatically from GitHub) and try again', ePage:'No image, video or audio was found at this link. Open the file itself, use “Copy image/video address” and paste that', eHttp:'Could not open the link (error ', eType:'The link is not the expected type', eBig:'File is too large (200MB max)', eFail:'Download failed: ', eEmptyUrl:'Enter a link first',
+    eBadUrl:'Invalid link', eNoYt:'yt-dlp.exe is missing (needed for YouTube links). Run Build_StreamExtra.cmd again', eHttp:'Could not open the link (error ', eType:'The link is not the expected type', eBig:'File is too large (400MB max)', eFail:'Download failed: ', eEmptyUrl:'Enter a link first',
     pickScreen:'Choose a screen', pickWindow:'Choose a window', noSources:'No sources available', changeSource:'Change source', camTitle:'Add camera', camChecking:'Checking for a camera...', camFound:'{n} camera(s) found', camPick:'Choose a camera:', camOk:'OK',
     camNone:'No camera is connected to this computer', camNoneHelp:'Plug in the camera (USB) or enable it, make sure it shows in Windows settings, then press "Check again".',
     camDenied:'Windows blocks the app from using the camera. Open: Settings > Privacy & security > Camera and allow desktop apps.',
@@ -302,6 +302,7 @@ function histApply(snap){
     S.scenes = scenes;
     if(!S.scenes.some(s => s.id === keepId)) S.current = S.scenes[0].id; else S.current = keepId;
     if(sel && !cur().items.some(i => i.id === sel)) sel = null;
+    S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));
     HIST.cur = histSnap();   // اللقطة بعد التطبيع (نفس ترتيب الحقول) حتى لا تُحسب خطوة جديدة بالغلط
     enterScene(cur()); syncLive(); pruneSites(); renderAll();
     LS.set('se_scenes', JSON.stringify(S));
@@ -370,33 +371,12 @@ const liveCaps = {}, liveR = {}, testing = {}, testHit = {}, liveFail = new Set(
 let micDevices = [], camDevices = [];
 async function loadImg(id){
   if(!id || id in imgs) return; imgs[id] = null;
-  try{
-    let b = await idbGet(id); if(!b){ delete imgs[id]; return; }
-    /* v7.0: توفير رام — الصورة الكبيرة (مثلاً 4K أو صورة كاميرا 12 ميجابكسل) تحتل عشرات الميجابايت مفكوكة داخل الذاكرة.
-       نصغّرها مرة وحدة إلى 1920 كحد أقصى (يكفي لبث 1080p) ونحفظ النسخة المصغّرة. الـ GIF والـ SVG تبقى كما هي حتى لا تفقد الحركة */
-    if(!/gif|svg/i.test(b.type || '')){
-      try{
-        const bm = await createImageBitmap(b), mx = Math.max(bm.width, bm.height);
-        if(mx > 1920){
-          const k = 1920 / mx, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
-          const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bm, 0, 0, c.width, c.height);
-          const nb = await new Promise(r => c.toBlob(r, 'image/webp', 0.92)); c.width = c.height = 0;
-          if(nb && nb.size > 0){ b = nb; try{ await idbPut(id, nb); }catch(e){} }
-        }
-        bm.close();
-      }catch(e){}
-    }
-    const im = new Image(); im.src = URL.createObjectURL(b); imgs[id] = im;
-  }catch(e){ delete imgs[id]; }
+  try{ const b = await idbGet(id); if(!b){ delete imgs[id]; return; } const im = new Image(); im.src = URL.createObjectURL(b); imgs[id] = im; }catch(e){ delete imgs[id]; }
 }
 
 /* ---- camera / screen / window capture ---- */
 const camErr = e => { const n = e && e.name || ''; return n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError' ? 'busy' : n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError' ? 'none' : 'fail'; };
-const capDim = () => {
-  let on = false; try{ on = !!(live || busy); }catch(e){}   // v7.4: بدون بث نلتقط بدقة المعاينة 1280×720 فقط (أقل رام وكرت شاشة)، وعند بدء البث تُعاد الكاميرا والشاشة بدقة البث
-  if(!on) return [1280, 720];
-  const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 1920)), Math.max(720, Math.min(d[1], 1080))];
-};   // v7.3: حد Kick 1080p فلا داعي لالتقاط أعلى منه (كان يستهلك رام ومعالج)   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
+const capDim = () => { const d = window.SQ ? SQ.dims(settings.res) : [CW, CH]; return [Math.max(1280, Math.min(d[0], 3840)), Math.max(720, Math.min(d[1], 2160))]; };   // الكاميرا والشاشة تُلتقط بدقة البث (حتى 4K) ما دام الجهاز يدعمها
 async function openCam(deviceId, hi){
   const cd = capDim(), base = hi ? { width:{ ideal:cd[0] }, height:{ ideal:cd[1] }, frameRate:{ ideal:settings.fps === 60 ? 60 : 30 } } : {};
   if(deviceId){ try{ return await navigator.mediaDevices.getUserMedia({ video:Object.assign({ deviceId:{ exact:deviceId } }, base), audio:false }); }catch(e){ if(camErr(e) === 'denied' || camErr(e) === 'busy') throw e; } }   // الجهاز المحدد غير موجود: نجرّب أي كاميرا
@@ -428,8 +408,8 @@ async function ensureStream(it){
 }
 function stopCap(id){ const c = streams[id]; if(!c) return; delete streams[id]; if(c.stream) c.stream.getTracks().forEach(x => x.stop()); }
 function syncCaps(){
-  const want = new Set(), idle = !(live || busy) && document.body.classList.contains('hm-open');   // v7.4: الشاشة الرئيسية بدون بث = لا التقاط
-  if(!idle) cur().items.forEach(i => { if(CAPT.has(i.type) && i.visible){ want.add(i.id); ensureStream(i); } });
+  const want = new Set();
+  cur().items.forEach(i => { if(CAPT.has(i.type) && i.visible){ want.add(i.id); ensureStream(i); } });
   Object.keys(streams).forEach(id => { if(!want.has(id)) stopCap(id); });
   syncLive();
 }
@@ -490,14 +470,12 @@ const TRS = ['none', 'fade', 'slide', 'push', 'zoom', 'wipe', 'dip'];
 let trCfg = { type:LS.get('se_tr', 'fade'), dur:parseInt(LS.get('se_trdur', '500'), 10) };
 if(!TRS.includes(trCfg.type)) trCfg.type = 'fade'; if(!(trCfg.dur >= 100 && trCfg.dur <= 3000)) trCfg.dur = 500;
 const snapCv = document.createElement('canvas'), nxtCv = document.createElement('canvas');
-snapCv.width = nxtCv.width = 1; snapCv.height = nxtCv.height = 1;   // v7.1: كانفسا الانتقال لا يحجزان ذاكرة إلا أثناء الانتقال نفسه
+snapCv.width = nxtCv.width = CW; snapCv.height = nxtCv.height = CH;
 const snapCtx = snapCv.getContext('2d'), nxtCtx = nxtCv.getContext('2d');
 let trans = null;
-function endTrCv(){ snapCv.width = nxtCv.width = 1; snapCv.height = nxtCv.height = 1; }
 function startTransition(dir){
   if(trCfg.type === 'none' || !trCfg.dur) return;
-  snapCv.width = nxtCv.width = cv.width; snapCv.height = nxtCv.height = cv.height;
-  try{ snapCtx.drawImage(cv, 0, 0); }catch(e){ endTrCv(); return; } // آخر إطار من المشهد القديم
+  try{ snapCtx.drawImage(cv, 0, 0); }catch(e){ return; } // آخر إطار من المشهد القديم
   trans = { t0:performance.now(), dur:trCfg.dur, type:trCfg.type, dir:dir || 1 };
 }
 function renderFrame(){
@@ -505,7 +483,7 @@ function renderFrame(){
   if(!trans) return;
   const W = cv.width, H = cv.height, p = clamp((performance.now() - trans.t0) / trans.dur, 0, 1);
   const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, d = trans.dir;
-  try{ nxtCtx.drawImage(cv, 0, 0); }catch(err){ trans = null; endTrCv(); return; } // إطار المشهد الجديد
+  try{ nxtCtx.drawImage(cv, 0, 0); }catch(err){ trans = null; return; } // إطار المشهد الجديد
   ctx.save(); ctx.globalAlpha = 1;
   switch(trans.type){
     case 'fade': ctx.drawImage(snapCv, 0, 0); ctx.globalAlpha = e; ctx.drawImage(nxtCv, 0, 0); break;
@@ -517,7 +495,7 @@ function renderFrame(){
     default: break;
   }
   ctx.restore();
-  if(p >= 1){ trans = null; endTrCv(); }
+  if(p >= 1) trans = null;
 }
 /* حلقة الرسم: 33ms عادي (30fps) وتتسارع لـ ~16ms عند بث 60fps. outHook = رسم القماش الناتج بدقة البث (720p→4K) بعد كل إطار */
 let frameMs = 1000 / 30, outHook = null, recT0 = 0, loopNext = 0;   // v5.1: frameMs عشري (1000/fps بالضبط)
@@ -976,7 +954,6 @@ if(window.api && api.onSiteClosed) api.onSiteClosed(url => {
 /* ================= Scene actions ================= */
 function clearHide(id){ if(hideTimers[id]){ clearTimeout(hideTimers[id]); delete hideTimers[id]; } }
 function enterScene(sc){
-  sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); });   // v7.3: صور المشهد الحالي فقط تُفكّ في الرام (باقي المشاهد عند الدخول إليها)
   sc.items.forEach(i => { if(i.type === 'audio' && !parentOf(i, sc)) playing[i.id] = !!i.auto; });
   syncCaps(); reconcile();
 }
@@ -1625,17 +1602,21 @@ async function addFromBlob(kind, blob, name){
   }
   return addItem('audio', { assetId:id, name });
 }
-async function addFiles(kind, files, hook){
-  const okType = f => { const ty = f.type || ''; return !ty || ty.startsWith(ACCEPT[kind]) || (kind === 'audio' && ty.startsWith('video/')); };   // v6.9: الصوت يقبل أيضاً ملف فيديو (يُؤخذ صوته)
-  const list = Array.from(files || []).filter(okType);
+async function addFiles(kind, files){
+  const list = Array.from(files || []).filter(f => (f.type || '').startsWith(ACCEPT[kind]) || !f.type);
   if(!list.length) return false;
-  let last = null;
-  for(const f of list){ const it = await addFromBlob(kind, f, f.name); if(it) last = it; if(it && hook) hook(it); }
-  return !!last || list.length > 0;
+  for(const f of list) await addFromBlob(kind, f, f.name);
+  return true;
 }
 /* إضافة صوت مدمج على عنصر (صورة/فيديو/نص...): يُربط به، وزر ▶ في الخلاط يُظهر العنصر ويشغّل الصوت (تسمعه وتتحكم بمستواه) */
 function attachSound(parent){
-  mediaDialog('audio', { after: a => linkTo(a, parent.id) });   // v6.9: من ملف أو من رابط (يوتيوب / mp3 مباشر)
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*';
+  fi.onchange = async () => {
+    const f = fi.files && fi.files[0]; if(!f) return;
+    const a = await addFromBlob('audio', f, f.name); if(!a) return;
+    linkTo(a, parent.id);
+  };
+  fi.click();
 }
 /* يتأكد أن المتصفح يقدر يقرأ الملف المحمَّل فعلاً (صوت/فيديو يوتيوب) ويجرّب صيغ MIME بديلة، بدل ما يُضاف عنصر صامت */
 function probeMedia(blob, kind){
@@ -1653,42 +1634,36 @@ async function playableBlob(data, mime, kind){
   return null;
 }
 function fetchError(r){
-  const m = { badUrl:t('eBadUrl'), noYtdlp:t('eNoYt'), type:t('eType'), big:t('eBig'), page:t('ePage') };
+  const m = { badUrl:t('eBadUrl'), noYtdlp:t('eNoYt'), type:t('eType'), big:t('eBig') };
   if(r.code === 'http') return t('eHttp') + r.detail + ')';
   return m[r.code] || (t('eFail') + (r.detail || ''));
 }
-function mediaDialog(kind, opts){
-  opts = opts || {}; const after = opts.after || null;   // after(item) بعد الإضافة (مثلاً ربط الصوت بعنصر)
+function mediaDialog(kind){
   const title = { image:'addImage', video:'addVideo', audio:'addAudio' }[kind], hint = { image:'hintImage', video:'hintVideo', audio:'hintAudio' }[kind];
-  /* v7.3: بنل بزرّين فقط — «من ملفات الجهاز» يفتح اختيار الملف فوراً، و«إضافة رابط» يفتح خانة الرابط (مع زر رجوع) */
-  dlg({ title:t(title), body:`<div id=\"mtChoose\" class=\"mchoose2\"><button type=\"button\" class=\"mc2\" data-mt=\"dev\">${ic('upload')}<span><b>${t('fromDevice')}</b><small>${t('fromDeviceD')}</small></span></button><button type=\"button\" class=\"mc2\" data-mt=\"lnk\">${ic('globe')}<span><b>${t('fromLink')}</b><small>${t('fromLinkD')}</small></span></button></div>
-    <div id=\"mtLnk\" style=\"display:none\"><label class=\"lbl\">${t('fromLink')}</label><input type=\"url\" class=\"ltr\" id=\"lnkIn\" placeholder=\"${t('linkPh')}\" spellcheck=\"false\"><div class=\"hint\">${t(hint)}</div></div>`,
+  dlg({ title:t(title), body:`<div class="mtabs"><button class="on" data-mt="dev">${ic('upload')}${t('fromDevice')}</button><button data-mt="lnk">${ic('globe')}${t('fromLink')}</button></div>
+    <div id="mtDev"><div class="dropz" id="dropZ">${ic('upload')}<b>${t('chooseFile')}</b><small>${t('dropHere')}</small></div></div>
+    <div id="mtLnk" style="display:none"><label class="lbl">${t('fromLink')}</label><input type="url" class="ltr" id="lnkIn" placeholder="${t('linkPh')}" spellcheck="false"><div class="hint">${t(hint)}</div></div>`,
     actions:[{ label:t('cancel') }, { label:t('add'), kind:'primary', cb:null }],
-    onOpen:() => { try{
+    onOpen:() => {
       const addBtn = $('dlgA').querySelector('.primary'); addBtn.style.display = 'none';
-      let busyLnk = false;
-      const showLink = on => { $('mtChoose').style.display = on ? 'none' : ''; $('mtLnk').style.display = on ? '' : 'none'; addBtn.style.display = on ? '' : 'none';
-        if(on){ const li = $('lnkIn'); li.focus(); if(!li.value){ try{ navigator.clipboard.readText().then(x => { x = (x || '').trim(); if(/^https?:\/\/\S+$/i.test(x) && !li.value) li.value = x; }).catch(() => {}); }catch(e){} } } };
-      const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = kind === 'audio' ? 'audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.mp4' : ACCEPT[kind] + '*'; fi.multiple = !after; fi.onchange = async () => { if(await addFiles(kind, after ? Array.from(fi.files).slice(0, 1) : fi.files, after)) closeDlg(); }; fi.click(); };
-      $('mtChoose').onclick = e => { const b = e.target.closest('.mc2'); if(!b) return; if(b.dataset.mt === 'dev') pick(); else showLink(true); };
-      /* سحب ملف أو رابط وإفلاته على البنل */
-      const box = $('dlgB');
-      box.ondragover = e => { e.preventDefault(); };
-      box.ondrop = async e => { e.preventDefault(); const fl = e.dataTransfer.files; if(fl && fl.length){ if(await addFiles(kind, after ? Array.from(fl).slice(0, 1) : fl, after)) closeDlg(); } else { const tx = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').trim().split(/\r?\n/)[0]; if(/^https?:\/\//i.test(tx)){ showLink(true); $('lnkIn').value = tx; go(); } } };
+      const setTab = n => { document.querySelectorAll('.mtabs button').forEach(b => b.classList.toggle('on', b.dataset.mt === n)); $('mtDev').style.display = n === 'dev' ? '' : 'none'; $('mtLnk').style.display = n === 'lnk' ? '' : 'none'; addBtn.style.display = n === 'lnk' ? '' : 'none'; if(n === 'lnk') $('lnkIn').focus(); };
+      document.querySelectorAll('.mtabs button').forEach(b => b.onclick = () => setTab(b.dataset.mt));
+      const pick = () => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = ACCEPT[kind] + '*'; fi.multiple = true; fi.onchange = async () => { if(await addFiles(kind, fi.files)) closeDlg(); }; fi.click(); };
+      const dz = $('dropZ'); dz.onclick = pick;
+      dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
+      dz.ondrop = async e => { e.preventDefault(); dz.classList.remove('over'); if(await addFiles(kind, e.dataTransfer.files)) closeDlg(); };
       const go = async () => {
-        if(busyLnk) return;
         const url = $('lnkIn').value.trim(); if(!url){ toast(t('eEmptyUrl')); return; }
-        busyLnk = true; addBtn.disabled = true; addBtn.textContent = t('downloading');
-        const fail = m => { busyLnk = false; addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + m, 6000); };
+        addBtn.disabled = true; addBtn.textContent = t('downloading');
         let r; try{ r = await api.fetchMedia({ url, kind }); }catch(e){ r = { ok:false, code:'fail', detail:e.message }; }
-        if(!r.ok){ fail(fetchError(r)); return; }
+        if(!r.ok){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + fetchError(r), 6000); return; }
         const blob = await playableBlob(r.data, r.mime, kind);
-        if(!blob){ fail(t('eBadMedia')); return; }
-        const itm = await addFromBlob(kind, blob, r.name); if(itm && after) after(itm); closeDlg();
+        if(!blob){ addBtn.disabled = false; addBtn.textContent = t('add'); toast('❌ ' + t('eBadMedia'), 8000); return; }
+        await addFromBlob(kind, blob, r.name); closeDlg();
       };
       addBtn.onclick = e => { e.stopPropagation(); go(); };
-      $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } else if(e.key === 'Escape' && !busyLnk){ e.preventDefault(); e.stopPropagation(); showLink(false); } };
-    }catch(err){ try{ toast('❌ ' + err.message, 6000); }catch(e2){} } } });
+      $('lnkIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); go(); } };
+    } });
 }
 
 
@@ -2251,7 +2226,6 @@ function cleanup(){
   clearInterval(tInt); live = false; busy = false;
   document.body.classList.remove('live'); setDelay(null);
   renderGo(); $('go').disabled = false; setTimer('00:00:00'); renderChip();
-  try{ setTimeout(refreshCaps, 400); }catch(e){}   // v7.4: رجوع الالتقاط لدقة المعاينة الخفيفة بعد انتهاء البث
 }
 
 async function startStream(){
@@ -2526,17 +2500,7 @@ S = loadScenes(); HIST.cur = histSnap();
 try{ api.siteClean([]); }catch(e){}   // v2.7: إغلاق أي نوافذ تطبيقات قديمة
 applyTheme(); applyGuides(); applyDock();
 applyLook(); applyI18n(); renderAll();
+S.scenes.forEach(sc => sc.items.forEach(i => { if(i.type === 'image') loadImg(i.assetId); }));
 enterScene(cur()); setStatus('ready');
 api.loadSettings().then(s => { settings = s; renderChip(); try{ if(window.applyOutDevice) applyOutDevice(); }catch(e){} });
 applyHotkeys();
-
-/* v7.4: على الشاشة الرئيسية وبدون بث لا نبقي الكاميرا والشاشة تلتقط (كانت تحجز رام وكرت شاشة وأنت لا تراها) — تعود عند فتح الاستوديو */
-window.addEventListener('homemode', () => {
-  try{
-    if(live || busy) return;
-    if(document.body.classList.contains('hm-open')){ Object.keys(streams).forEach(stopCap); capFailed.clear(); setTimeout(() => { try{ if(typeof gc === 'function') gc(); }catch(e){} }, 500); }
-    else syncCaps();
-  }catch(e){}
-});
-/* v7.1: تحرير الذاكرة الخامل — كل دقيقتين وأنت غير مباشر نطلب من المحرك تنظيف المخلّفات (الرام ينزل بدون أي تأثير على الميزات). لا يعمل أثناء البث حتى لا يسبب تقطيعاً */
-setInterval(() => { try{ if(typeof gc === 'function' && !live && !busy) gc(); }catch(e){} }, 45000);   // v7.4: كل 45 ثانية (كان دقيقتين)

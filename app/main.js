@@ -22,22 +22,7 @@ try {
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.commandLine.appendSwitch('disable-background-timer-throttling');
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-  /* v7.3: كل المفاتيح هنا لتخفيف الرام والمعالج على الأجهزة الضعيفة (بدون حذف أي ميزة).
-     disable-features يُكتب مرة وحدة (تكراره يلغي ما قبله): إيقاف عزل المواقع (عملية لكل موقع = رام أكثر)، والترجمة، وتحديثات/خدمات خلفية لا يحتاجها البرنامج */
-  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,IsolateOrigins,site-per-process,Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,InterestFeedContentSuggestions');
-  app.commandLine.appendSwitch('js-flags', '--expose-gc --max-old-space-size=256 --max-semi-space-size=8 --optimize-for-size');   // v7.3: --optimize-for-size = كود أخف في الذاكرة
-  app.commandLine.appendSwitch('num-raster-threads', '2');
-  app.commandLine.appendSwitch('disable-site-isolation-trials');
-  app.commandLine.appendSwitch('disable-component-update');
-  app.commandLine.appendSwitch('disable-background-networking');
-  app.commandLine.appendSwitch('force-gpu-mem-available-mb', '256');   // v7.4: سقف ذاكرة كرت الشاشة للواجهة
-  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
-  app.commandLine.appendSwitch('disable-sync');
-  app.commandLine.appendSwitch('disable-breakpad');
-  app.commandLine.appendSwitch('no-pings');
-  app.commandLine.appendSwitch('disable-renderer-accessibility');
-  app.commandLine.appendSwitch('disk-cache-size', String(20 * 1024 * 1024));
-  app.commandLine.appendSwitch('media-cache-size', String(1 * 1024 * 1024));
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 } catch (e) {}
 let psbId = null;   // v5.1: يمنع تعليق النظام/النوم أثناء البث (النوم أو التعليق يقطع البث)
 function psbStart() { try { if (psbId === null) psbId = powerSaveBlocker.start('prevent-app-suspension'); } catch (e) {} }
@@ -532,114 +517,9 @@ const MIME = {
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/mp4', '.webm': 'video/webm',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.svg': 'image/svg+xml'
 };
-const MAX_BYTES = 200 * 1024 * 1024;   // v7.0: 200MB (كان 400) لتقليل ذروة الرام عند التحميل من رابط
+const MAX_BYTES = 400 * 1024 * 1024;
 const isYouTube = (u) => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(u.hostname);
-const ytdlpBundled = () => path.join(process.resourcesPath, 'yt-dlp.exe');
-const ytdlpPath = () => path.join(dataDir, 'yt-dlp.exe');   // v6.9: نسخة في AppData تُحدَّث وتُحمَّل تلقائياً (المجلد الأساسي قد يكون للقراءة فقط)
-const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
-let ytdlpBusy = null;
-/* v6.9: لو yt-dlp غير موجود (فشل تحميله وقت التثبيت) يُنسخ من مجلد البرنامج أو يُحمَّل من GitHub تلقائياً أول ما تلصق رابط يوتيوب */
-function ensureYtdlp() {
-  if (ytdlpBusy) return ytdlpBusy;
-  ytdlpBusy = (async () => {
-    const exe = ytdlpPath();
-    try { if (fs.existsSync(exe) && fs.statSync(exe).size > 5 * 1024 * 1024) return true; } catch (e) {}
-    try { const b = ytdlpBundled(); if (fs.existsSync(b) && fs.statSync(b).size > 5 * 1024 * 1024) { fs.copyFileSync(b, exe); return true; } } catch (e) {}
-    try {
-      const res = await net.fetch(YTDLP_URL, { redirect: 'follow' });
-      if (!res.ok) return false;
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length < 5 * 1024 * 1024) return false;
-      const tmpf = exe + '.dl'; fs.writeFileSync(tmpf, buf); fs.renameSync(tmpf, exe);
-      return true;
-    } catch (e) { return false; }
-  })();
-  ytdlpBusy.then(() => { ytdlpBusy = null; }, () => { ytdlpBusy = null; });
-  return ytdlpBusy;
-}
-function updateYtdlp() {   // يوتيوب يغيّر نظامه كثيراً: عند فشل التحميل نحدّث yt-dlp مرة ثم نعيد المحاولة
-  return new Promise((resolve) => {
-    let p, tm;
-    try { p = spawn(ytdlpPath(), ['-U'], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore'] }); } catch (e) { return resolve(false); }
-    tm = setTimeout(() => { try { p.kill(); } catch (e) {} resolve(false); }, 60000);
-    p.on('error', () => { clearTimeout(tm); resolve(false); });
-    p.on('close', (c) => { clearTimeout(tm); resolve(c === 0); });
-  });
-}
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-/* v6.9: التعرّف على نوع الملف من محتواه (بعض المواقع ترسل Content-Type خاطئ مثل application/octet-stream) */
-function sniffKind(b) {
-  if (!b || b.length < 12) return '';
-  const h = (n, m) => b.slice(n, n + m.length).toString('latin1') === m;
-  if (b[0] === 0x89 && h(1, 'PNG')) return 'image/png';
-  if (b[0] === 0xFF && b[1] === 0xD8) return 'image/jpeg';
-  if (h(0, 'GIF8')) return 'image/gif';
-  if (h(0, 'RIFF') && h(8, 'WEBP')) return 'image/webp';
-  if (h(0, 'BM')) return 'image/bmp';
-  if (h(0, 'RIFF') && h(8, 'WAVE')) return 'audio/wav';
-  if (h(0, 'OggS')) return 'audio/ogg';
-  if (h(0, 'fLaC')) return 'audio/flac';
-  if (h(0, 'ID3') || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) return 'audio/mpeg';
-  if (h(4, 'ftyp')) return 'video/mp4';
-  if (b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return 'video/webm';
-  return '';
-}
-const htmlDecode = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&#x2F;/gi, '/').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-/* v6.9: رابط صفحة (Tenor, Imgur, Giphy, Telegram, Discord embed...) بدل رابط الملف مباشرة: نقرأ وسم og:image / og:video من الصفحة */
-function mediaFromHtml(html, base, kind) {
-  const metas = []; const re = /<meta\b[^>]*>/gi; let m;
-  while ((m = re.exec(html))) {
-    const tag = m[0], k = /(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(tag), v = /content\s*=\s*["']([^"']*)["']/i.exec(tag);
-    if (k && v) metas.push([k[1].toLowerCase(), htmlDecode(v[1])]);
-  }
-  const keys = kind === 'image' ? ['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src'] : kind === 'video' ? ['og:video:secure_url', 'og:video:url', 'og:video', 'twitter:player:stream'] : ['og:audio:secure_url', 'og:audio', 'og:video:secure_url', 'og:video'];
-  const out = [];
-  for (const key of keys) for (const [k, v] of metas) if (k === key && v) { try { out.push(new URL(v, base).toString()); } catch (e) {} }
-  if (kind !== 'image') {
-    const tag = kind === 'video' ? 'video' : 'audio';
-    const r2 = new RegExp('<' + tag + '[^>]*\\ssrc\\s*=\\s*["\']([^"\']+)["\']|<source[^>]*\\ssrc\\s*=\\s*["\']([^"\']+)["\']', 'i'), m2 = r2.exec(html);
-    if (m2) { try { out.push(new URL(htmlDecode(m2[1] || m2[2]), base).toString()); } catch (e) {} }
-  }
-  return out;
-}
-async function fetchDirect(urlStr, kind, depth) {
-  const u = new URL(urlStr);
-  const hdrs = { 'User-Agent': BROWSER_UA, 'Accept': '*/*', 'Accept-Language': 'en-US,en;q=0.9,ar;q=0.8' };
-  const res = await net.fetch(u.toString(), { redirect: 'follow', headers: hdrs });
-  if (!res.ok) return { ok: false, code: 'http', detail: String(res.status) };
-  const len = parseInt(res.headers.get('content-length') || '0', 10);
-  if (len > MAX_BYTES) return { ok: false, code: 'big' };
-  const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  const finalUrl = res.url || u.toString();
-  if (ct === 'text/html' || ct === 'application/xhtml+xml') {
-    const html = (await res.text()).slice(0, 2000000);
-    if (depth >= 2) return { ok: false, code: 'type' };
-    for (const c of mediaFromHtml(html, finalUrl, kind)) {
-      const r = await fetchDirect(c, kind, depth + 1).catch(() => null);
-      if (r && r.ok) return r;
-    }
-    return { ok: false, code: 'page' };   // صفحة ويب ما فيها ملف مناسب
-  }
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > MAX_BYTES) return { ok: false, code: 'big' };
-  const ext = path.extname(new URL(finalUrl).pathname).toLowerCase();
-  const sniff = sniffKind(buf);
-  let mime = '';
-  if (sniff && sniff.startsWith(kind + '/')) mime = ct.startsWith(kind + '/') ? ct : sniff;
-  else if (!sniff && ct.startsWith(kind + '/')) mime = ct;
-  else if (!sniff && MIME[ext] && MIME[ext].startsWith(kind + '/')) mime = MIME[ext];
-  else if (kind === 'audio' && (sniff === 'video/mp4' || sniff === 'video/webm' || ct.startsWith('video/'))) mime = sniff || ct;   // صوت من ملف فيديو
-  if (!mime) return { ok: false, code: 'type' };
-  let name = '';
-  try { name = decodeURIComponent(path.basename(new URL(finalUrl).pathname) || '').replace(/\.[^.]+$/, ''); } catch (e) {}
-  return { ok: true, name: name || u.hostname, mime, data: buf };
-}
-function ytThumb(u) {
-  let id = '';
-  if (/youtu\.be$/i.test(u.hostname)) id = u.pathname.slice(1).split('/')[0];
-  else id = u.searchParams.get('v') || (/\/(?:shorts|embed|live)\/([\w-]{6,})/.exec(u.pathname) || [])[1] || '';
-  return /^[\w-]{6,20}$/.test(id) ? id : '';
-}
+const ytdlpPath = () => path.join(process.resourcesPath, 'yt-dlp.exe');
 
 /* v2.6: اختيار أفضل ملف ناتج + تنظيف الصوت بـ ffmpeg حتى يكون m4a (AAC) قياسياً يشتغل 100% في المشغّل
    (ملفات يوتيوب الخام تكون أحياناً DASH مجزّأة أو webm ولا تعطي صوتاً مع الصورة). */
@@ -676,7 +556,7 @@ async function cleanAudioFile(dir, f) {
   return f;
 }
 
-function runYtdlpOnce(url, kind) {
+function runYtdlp(url, kind) {
   return new Promise((resolve) => {
     const exe = ytdlpPath();
     if (!fs.existsSync(exe)) return resolve({ ok: false, code: 'noYtdlp' });
@@ -684,15 +564,8 @@ function runYtdlpOnce(url, kind) {
     try { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'streamextra-')); }
     catch (e) { return resolve({ ok: false, code: 'fail', detail: e.message }); }
     const done = (r) => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} resolve(r); };
-    const hasFf = fs.existsSync(ffmpegPath());
-    /* v6.9: مع ffmpeg ندمج أفضل صورة H.264 حتى 720p مع الصوت (صيغ يوتيوب الجاهزة المدمجة صارت 360p فقط)، وبدونه الصيغة المدمجة */
-    const fmt = kind === 'audio' ? 'bestaudio[ext=m4a]/bestaudio/best'
-      : hasFf ? 'bv*[vcodec^=avc1][height<=720]+ba[ext=m4a]/bv*[height<=720]+ba/b[ext=mp4][height<=720]/b[height<=720]/b'
-              : 'best[ext=mp4][height<=720]/best[height<=720]/best';
-    const args = ['--no-playlist', '--no-progress', '--no-warnings', '--no-mtime', '--windows-filenames', '--retries', '3', '--fragment-retries', '3', '--socket-timeout', '20', '--max-filesize', '200M', '-f', fmt];
-    if (hasFf) args.push('--ffmpeg-location', ffmpegPath());
-    if (kind === 'video' && hasFf) args.push('--merge-output-format', 'mp4');
-    args.push('-o', path.join(tmp, '%(title).80s.%(ext)s'), '--', url);
+    const fmt = kind === 'audio' ? 'bestaudio[ext=m4a]/bestaudio/best' : 'best[ext=mp4][height<=720]/best[height<=720]/best';
+    const args = ['--no-playlist', '--no-progress', '--no-warnings', '--no-mtime', '--windows-filenames', '--retries', '3', '--fragment-retries', '3', '--socket-timeout', '20', '-f', fmt, '-o', path.join(tmp, '%(title).80s.%(ext)s'), '--', url];
     let err = '', finished = false, p;
     try { p = spawn(exe, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); }
     catch (e) { return done({ ok: false, code: 'fail', detail: e.message }); }
@@ -711,12 +584,6 @@ function runYtdlpOnce(url, kind) {
     });
   });
 }
-async function runYtdlp(url, kind) {
-  if (!(await ensureYtdlp())) return { ok: false, code: 'noYtdlp' };
-  let r = await runYtdlpOnce(url, kind);
-  if (!r.ok && r.code === 'fail') { if (await updateYtdlp()) r = await runYtdlpOnce(url, kind); }   // مرة وحدة بعد تحديث yt-dlp
-  return r;
-}
 
 ipcMain.handle('media:fetch', async (_e, req) => {
   try {
@@ -725,77 +592,22 @@ ipcMain.handle('media:fetch', async (_e, req) => {
     try { u = new URL(String(req && req.url || '').trim()); } catch (e) { return { ok: false, code: 'badUrl' }; }
     if (!kind || !/^https?:$/.test(u.protocol)) return { ok: false, code: 'badUrl' };
     if (isYouTube(u)) {
-      if (kind === 'image') {   // صورة من يوتيوب = الصورة المصغّرة للفيديو
-        const id = ytThumb(u); if (!id) return { ok: false, code: 'type' };
-        for (const q of ['maxresdefault', 'sddefault', 'hqdefault']) {
-          const r = await fetchDirect('https://i.ytimg.com/vi/' + id + '/' + q + '.jpg', 'image', 0).catch(() => null);
-          if (r && r.ok) { r.name = 'YouTube ' + id; return r; }
-        }
-        return { ok: false, code: 'type' };
-      }
+      if (kind === 'image') return { ok: false, code: 'type' };
       return await runYtdlp(u.toString(), kind);
     }
-    let r = await fetchDirect(u.toString(), kind, 0).catch((e) => ({ ok: false, code: 'fail', detail: e.message }));
-    // رابط صفحة (تيك توك، تويتر، فيسبوك، فيميو...) وليس ملفاً: نجرّب yt-dlp لروابط الصوت والفيديو
-    if (!r.ok && (r.code === 'page' || r.code === 'type') && kind !== 'image') {
-      const y = await runYtdlp(u.toString(), kind);
-      if (y.ok) return y;
-      if (y.code === 'noYtdlp') return y;
-    }
-    return r;
+    const res = await net.fetch(u.toString(), { redirect: 'follow' });
+    if (!res.ok) return { ok: false, code: 'http', detail: String(res.status) };
+    const len = parseInt(res.headers.get('content-length') || '0', 10);
+    if (len > MAX_BYTES) return { ok: false, code: 'big' };
+    const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const ext = path.extname(u.pathname).toLowerCase();
+    const mime = ct.startsWith(kind + '/') ? ct : (MIME[ext] && MIME[ext].startsWith(kind + '/') ? MIME[ext] : '');
+    if (!mime) return { ok: false, code: 'type' };
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_BYTES) return { ok: false, code: 'big' };
+    let name = decodeURIComponent(path.basename(u.pathname) || '').replace(/\.[^.]+$/, '') || u.hostname;
+    return { ok: true, name, mime, data: buf };
   } catch (e) { return { ok: false, code: 'fail', detail: e.message }; }
-});
-
-/* v7.0: تنظيف دوري لذاكرة التخزين المؤقت (الصور والصفحات المخبأة في الرام) كل 6 دقائق */
-setInterval(() => {
-  try { session.defaultSession.clearCache().catch(() => {}); } catch (e) {}
-  try { if (typeof KICK_PART !== 'undefined') session.fromPartition(KICK_PART).clearCache().catch(() => {}); } catch (e) {}
-  try { session.fromPartition('persist:streamextra-kickweb').clearCache().catch(() => {}); } catch (e) {}
-}, 6 * 60 * 1000).unref();
-
-/* ============ v6.9: قياس ما يأخذه البرنامج من الجهاز (معالج + رام) ============
-   نقرأ app.getAppMetrics() مرتين بفاصل ثانيتين ونصف (percentCPU = منذ آخر استدعاء)، ونضيف عملية ffmpeg أثناء البث (هي أثقل جزء غالباً)
-   عبر PowerShell (Get-Process) لأنها عملية فرعية لا تظهر في مقاييس Electron. نسبة المعالج تُقسم على عدد الأنوية = نسبة من الجهاز كله. */
-function psProc(pid) {
-  return new Promise((resolve) => {
-    if (process.platform !== 'win32' || !pid) return resolve(null);
-    let out = '', p, tm;
-    try { p = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', "$p=Get-Process -Id " + (pid | 0) + " -ErrorAction SilentlyContinue; if($p){ [string]::Format('{0} {1}', $p.TotalProcessorTime.TotalSeconds.ToString([cultureinfo]::InvariantCulture), $p.WorkingSet64) }"], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); }
-    catch (e) { return resolve(null); }
-    tm = setTimeout(() => { try { p.kill(); } catch (e) {} resolve(null); }, 8000);
-    p.stdout.on('data', (d) => { out += d.toString(); });
-    p.on('error', () => { clearTimeout(tm); resolve(null); });
-    p.on('close', () => { clearTimeout(tm); const m = /([\d.]+)\s+(\d+)/.exec(out); resolve(m ? { cpuSec: parseFloat(m[1]), mem: parseInt(m[2], 10) } : null); });
-  });
-}
-const cpuTimes = () => { let idle = 0, tot = 0; for (const c of os.cpus()) { for (const k in c.times) tot += c.times[k]; idle += c.times.idle; } return { idle, tot }; };
-let perfBusy = false;
-ipcMain.handle('perf:get', async () => {
-  if (perfBusy) return { ok: false, busy: true };
-  perfBusy = true;
-  try {
-    const cores = os.cpus().length || 1;
-    const ffPid = ff && !ff.killed && ff.pid ? ff.pid : 0;
-    app.getAppMetrics();   // تهيئة العدّاد
-    const c0 = cpuTimes(), t0 = Date.now(), f0 = ffPid ? await psProc(ffPid) : null;
-    await new Promise((r) => setTimeout(r, 2500));
-    const metrics = app.getAppMetrics(), c1 = cpuTimes(), t1 = Date.now(), f1 = ffPid ? await psProc(ffPid) : null;
-    const parts = { ui: { cpu: 0, mem: 0 }, gpu: { cpu: 0, mem: 0 }, main: { cpu: 0, mem: 0 }, other: { cpu: 0, mem: 0 }, enc: { cpu: 0, mem: 0 } };
-    for (const m of metrics) {
-      const k = m.type === 'Tab' ? 'ui' : m.type === 'GPU' ? 'gpu' : m.type === 'Browser' ? 'main' : 'other';
-      parts[k].cpu += (m.cpu && m.cpu.percentCPU) || 0;
-      parts[k].mem += ((m.memory && (m.memory.privateBytes || m.memory.workingSetSize)) || 0) / 1024;   // MB
-    }
-    if (f0 && f1 && t1 > t0) { parts.enc.cpu = Math.max(0, (f1.cpuSec - f0.cpuSec) / ((t1 - t0) / 1000) * 100); parts.enc.mem = f1.mem / 1048576; }
-    const out = { ok: true, cores, live: !!(ffPid && f1), totalMemMB: os.totalmem() / 1048576, freeMemMB: os.freemem() / 1048576, parts: {} };
-    let cpuAll = 0, memAll = 0;
-    for (const k in parts) { out.parts[k] = { cpu: parts[k].cpu / cores, mem: parts[k].mem }; cpuAll += parts[k].cpu / cores; memAll += parts[k].mem; }
-    out.cpu = cpuAll; out.mem = memAll;
-    const dTot = c1.tot - c0.tot, dIdle = c1.idle - c0.idle;
-    out.sysCpu = dTot > 0 ? Math.max(0, Math.min(100, (1 - dIdle / dTot) * 100)) : 0;
-    return out;
-  } catch (e) { return { ok: false, error: e.message }; }
-  finally { perfBusy = false; }
 });
 
 /* ============ صوت موقع: نافذة خاصة بالموقع، صوتها يُلتقط ويروح للبث ============ */
@@ -1505,7 +1317,7 @@ function webJsonViaWindow(url) {
   return new Promise((resolve) => {
     let w;
     try {
-      w = new BrowserWindow({ show: false, width: 800, height: 600, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+      w = new BrowserWindow({ show: false, width: 800, height: 600, webPreferences: { partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     } catch (e) { return resolve(null); }
     let finished = false;
     const end = (v) => { if (finished) return; finished = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} resolve(v); };
@@ -1530,7 +1342,7 @@ function webJsonViaPage(slug) {
     if (!/^[a-z0-9_\-]+$/i.test(slug)) return resolve(null);
     let w;
     try {
-      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     } catch (e) { return resolve(null); }
     let finished = false;
     const end = (v) => { if (finished) return; finished = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} resolve(v); };
@@ -1559,7 +1371,7 @@ function webIdsViaSocket(slug) {
     if (!/^[a-z0-9_\-]+$/i.test(slug)) return resolve(null);
     let w;
     try {
-      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+      w = new BrowserWindow({ show: false, width: 1000, height: 700, webPreferences: { partition: 'persist:streamextra-kickweb', sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     } catch (e) { return resolve(null); }
     let finished = false, dbg = null, room = 0, chan = 0, timer = null;
     const end = (v) => {
@@ -1579,7 +1391,7 @@ function webIdsViaSocket(slug) {
         const mc = /channel[._](\d+)/.exec(txt); if (mc) chan = parseInt(mc[1], 10) || chan;
         if (room) setTimeout(() => end({ id: chan || undefined, chatroom: { id: room } }), 600);
       });
-      dbg.sendCommand('Network.enable', { maxTotalBufferSize: 100000, maxResourceBufferSize: 50000 }).catch(() => {});   // v7.1: لا تخزّن أجسام الردود في الرام (نحتاج إطارات WebSocket فقط)
+      dbg.sendCommand('Network.enable').catch(() => {});
     } catch (e) { return end(null); }
     w.webContents.setUserAgent(WEB_UA);
     w.loadURL('https://kick.com/' + slug).catch(() => {});
@@ -1846,7 +1658,7 @@ async function webUpdateInfo(slug, fields) {
   if (!token) return { ok: false, code: 'webLogin' };
   return new Promise((resolve) => {
     let w;
-    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
+    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
     catch (e) { return resolve({ ok: false, code: 'web' }); }
     let done = false;
     const end = (v) => { if (done) return; done = true; try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} resolve(v); };
@@ -1906,7 +1718,7 @@ function kwOpen(slug) {
   kwClose(); kwSlug = slug;
   return new Promise((resolve) => {
     let w;
-    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
+    try { w = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
     catch (e) { return resolve(null); }
     kwWin = w; w.webContents.setUserAgent(WEB_UA);
     let done = false; const fin = (v) => { if (done) return; done = true; resolve(v); };
@@ -2392,22 +2204,10 @@ function bridgeStart(slug) {
   bridge.stopped = false; bridge.slug = slug;
   let w;
   try {
-    w = new BrowserWindow({ show: false, width: 520, height: 700, webPreferences: { images: false, webgl: false, spellcheck: false, enableWebSQL: false, v8CacheOptions: 'none', partition: 'persist:streamextra-kickembed', preload: path.join(__dirname, 'bridge-preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+    w = new BrowserWindow({ show: false, width: 520, height: 700, webPreferences: { partition: 'persist:streamextra-kickembed', preload: path.join(__dirname, 'bridge-preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   } catch (e) { bridge.stopped = true; return false; }
   bridge.w = w;
   try { w.webContents.setAudioMuted(true); } catch (e) {}
-  /* v7.1: صفحة الشات المخفية لا تحتاج صوراً ولا فيديو ولا خطوطاً (نقرأ النص وإطارات WebSocket فقط): نمنعها لهذه الصفحة وحدها، بدون التأثير على نوافذ Kick الأخرى */
-  try {
-    const wid = w.webContents.id;
-    const TRACK = /(googletagmanager|google-analytics|doubleclick|googlesyndication|sentry|datadoghq|segment\.(io|com)|cloudflareinsights|hotjar|clarity\.ms|amplitude|facebook\.net|connect\.facebook|twitter\.com\/i\/|analytics)/i;
-    w.webContents.session.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (d, cb) => {
-      if (d.webContentsId !== wid) return cb({});
-      const ty = d.resourceType;
-      cb(ty === 'image' || ty === 'media' || ty === 'font' || ty === 'ping' || (ty !== 'mainFrame' && TRACK.test(d.url)) ? { cancel: true } : {});   // v7.2: + تتبّع وإعلانات
-    });
-    w.setSize(360, 480);   // نافذة مخفية أصغر = ذاكرة رسم أقل
-  } catch (e) {}
-  const gcT = setInterval(() => { if (bridge.stopped || bridge.w !== w || w.isDestroyed()) return clearInterval(gcT); try { w.webContents.executeJavaScript('typeof gc==="function"&&gc()').catch(() => {}); } catch (e) {} }, 3 * 60 * 1000);
   w.webContents.setUserAgent(WEB_UA);
   const restart = (ms) => {
     if (bridge.stopped || bridge.w !== w) return;
@@ -2487,7 +2287,7 @@ function bridgeStart(slug) {
   w.on('closed', () => restart(5000));
   w.loadURL('https://kick.com/popout/' + slug + '/chat').catch(() => restart(15000));
   // تحديث دوري كل 30 دقيقة لتجنب انتهاء الجلسة
-  bridge.timer = setTimeout(() => { if (!bridge.stopped && bridge.slug === slug) { bridgeStop(); bridgeStart(slug); } }, 20 * 60 * 1000);   // v7.1: تجديد كل 20 دقيقة (كان 30) يفرّغ ما تراكم في صفحة الشات
+  bridge.timer = setTimeout(() => { if (!bridge.stopped && bridge.slug === slug) { bridgeStop(); bridgeStart(slug); } }, 30 * 60 * 1000);
   return true;
 }
 /* ============ v1.3.0: مركز بيانات لوحة Kick (الجلسة / النشاط / المشرف / معلومات البث) ============
@@ -2668,7 +2468,7 @@ function dashOpen(slug, page) {
   if (cur && cur.slug === slug && cur.w && !cur.w.isDestroyed()) return true;
   dashClose(pg);
   let w;
-  try { w = new BrowserWindow({ show: false, width: 900, height: 800, webPreferences: { images: false, webgl: false, spellcheck: false, partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
+  try { w = new BrowserWindow({ show: false, width: 900, height: 800, webPreferences: { partition: KICK_PART, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); }
   catch (e) { return false; }
   try { w.webContents.setAudioMuted(true); } catch (e) {}
   w.webContents.setUserAgent(WEB_UA);
@@ -3047,9 +2847,9 @@ function createWindow() {
   let shown = false;
   const showWin = () => { if (shown || !win || win.isDestroyed()) return; shown = true; try { win.maximize(); } catch (e) {} win.show(); };
   win.webContents.once('did-finish-load', () => {
-    win.webContents.executeJavaScript('(async()=>{try{if(window.UIScale&&UIScale.settle)await UIScale.settle()}catch(e){}return 1})()', true).catch(() => {}).then(showWin);
+    win.webContents.executeJavaScript('(async()=>{try{if(window.UIScale&&UIScale.settle)await UIScale.settle()}catch(e){}return 1})()', true).catch(() => {}).then(() => setTimeout(showWin, 60));
   });
-  setTimeout(showWin, 2500);                                   // سقف أمان
+  setTimeout(showWin, 5000);                                   // سقف أمان
   win.on('closed', () => app.quit());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: firstRunQuery() });
 }
@@ -3070,8 +2870,8 @@ app.whenReady().then(async () => {
     }).catch(() => cb({}));
   });
   setupKickSession();
-  createWindow();                                       // v7.3: النافذة تُفتح فوراً (كانت تنتظر استعادة جلسة Kick وفحص الكوكيز قبل ما تظهر)
-  restoreKickSession().catch(() => {});                 // v6.5: استعادة جلسة موقع Kick تلقائياً — صارت بالتوازي بدل ما تؤخّر الفتح
+  try { await restoreKickSession(); } catch (e) {}   // v6.5: استعادة جلسة موقع Kick تلقائياً قبل فتح النافذة
+  createWindow();
 });
 app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
 app.on('before-quit', () => { quitting = true; isLive = false; try { bridgeStop(); } catch (e) {} try { dashCloseAll(); } catch (e) {} try { kwClose(); } catch (e) {} for (const w of sites.values()) { try { w.destroy(); } catch (e) {} } if (ff) { try { ff.kill(); } catch (e) {} } });

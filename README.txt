@@ -49,23 +49,9 @@ Build_StreamExtra.cmd still builds a portable "StreamExtra" folder for testing. 
 
 Your settings and Kick link are stored in %AppData%\StreamExtra (+ a backup in %LocalAppData%\StreamExtra-Backup).
 
-v7.4
-- Version 7.4. Lower RAM when not live: capture at 1280x720 until streaming starts, capture paused on the Home screen, idle GC every 45 s, GPU memory cap. Fixed the empty Add image/video/audio dialog.
-
-v7.3
-- Version 7.3. Window opens immediately (Kick session restore runs in parallel, update check delayed), lazy image decoding per scene, site isolation/background services off, smaller caches, capture capped at 1080p, no blur on dialogs. Add image/video/audio = panel with two buttons (From device files / Add a link).
-
-v7.2
-- Version 7.2. Performance card = two checks (1: app open, goal 200-400 MB; 2: while live, goal 500-1000 MB). More RAM cuts: V8 heap cap (256 MB), hidden Kick chat page blocks trackers/ads too, smaller window.
-
-v7.1
-- Version 7.1. Lower RAM from the system: idle GC (--expose-gc) in UI and hidden chat page, hidden Kick chat page blocks image/media/font requests, CDP network buffers capped, transition canvases allocated only during a transition, 2 raster threads, chat page refresh 20 min.
-
-v7.0
-- Version 7.0. Add image/video/audio now opens with two cards: From device files (opens the picker) / Add a link. Lower RAM: big images downscaled to 1920 max, hidden Kick windows without images/WebGL, periodic cache clearing, 200MB link download cap.
-
-v6.9
-- Version 6.9. Settings -> General: new "App performance on your PC" card with a "Measure performance now" button (CPU + RAM of the app, UI / GPU / ffmpeg breakdown while live, whole-PC load, verdict Light / Medium / Heavy). Add image / video / audio from a link: page links (Discord, Telegram, Tenor, Imgur...) are resolved to the real file (og:image / og:video), file type is sniffed from content, drag or paste a link; YouTube / other sites use yt-dlp (auto-downloaded to %AppData%\StreamExtra if missing, auto-updated on failure, merged 720p video with audio); image from a YouTube link = thumbnail; "Add sound" on an item now accepts a link too and the audio picker accepts mp4 files.
+v7.5
+----
+- Version 7.5. Rolled back to the full Version 6.8 code after withdrawing Version 7.4 (users on 7.4 get this as an update).
 
 v6.8
 ----
