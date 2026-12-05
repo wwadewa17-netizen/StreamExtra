@@ -156,13 +156,20 @@ function stopDelay() {
    نقرأ قائمة التشغيل (m3u8) اللي يشوفها المشاهد، ونطلع منها أعلى جودة تعرضها Kick فعلاً (نفس قائمة الجودة في مشغّل Kick)
    ونقارنها بما تبثه. لو أقل، نبعث رسالة للمستخدم. */
 function parseMaster(txt) {
-  const out = [];
+  /* v8.1: قراءة أدق لقائمة Kick: عدد الإطارات من FRAME-RATE وإن غاب يُقرأ من اسم الجودة (1080p60 / 720p30) بدل افتراض 30 دائماً (كان يجعل 1080p60 تظهر كأنها 1080p30)،
+     و59.94 ← 60 و29.97 ← 30، وبدون تكرار نفس الجودة مرتين (فيديو + نسخة صوت/مصدر). */
+  const out = [], seen = new Set();
   String(txt || '').split(/\r?\n/).forEach((ln) => {
     if (!/^#EXT-X-STREAM-INF:/i.test(ln)) return;
     const rs = /RESOLUTION=(\d+)x(\d+)/i.exec(ln); if (!rs) return;   // سطر الصوت فقط بدون دقة
-    const fp = /FRAME-RATE=([\d.]+)/i.exec(ln), nm = /VIDEO="([^"]+)"/i.exec(ln), bw = /(?:^|,)BANDWIDTH=(\d+)/i.exec(ln);
-    const w = +rs[1], h = +rs[2], fps = fp ? Math.round(parseFloat(fp[1])) : 30;
-    out.push({ w, h, fps, kbps: bw ? Math.round(+bw[1] / 1000) : 0, name: nm ? nm[1] : (h + 'p' + (fps > 30 ? fps : '')) });
+    const fp = /FRAME-RATE=([\d.]+)/i.exec(ln), nm = /(?:VIDEO|NAME)="([^"]+)"/i.exec(ln), bw = /(?:^|,)BANDWIDTH=(\d+)/i.exec(ln);
+    const w = +rs[1], h = +rs[2];
+    let fps = fp ? parseFloat(fp[1]) : 0;
+    if (!(fps > 0) && nm) { const m = /p(\d{2,3})(?:\D|$)/i.exec(nm[1]); if (m) fps = +m[1]; }
+    if (!(fps > 0)) fps = 30;
+    fps = Math.abs(fps - 60) <= 1.2 ? 60 : Math.abs(fps - 30) <= 1.2 ? 30 : Math.round(fps);
+    const key = h + '@' + fps; if (seen.has(key)) return; seen.add(key);
+    out.push({ w, h, fps, kbps: bw ? Math.round(+bw[1] / 1000) : 0, name: h + 'p' + fps });
   });
   out.sort((a, b) => (b.h - a.h) || (b.fps - a.fps));
   return out;
@@ -264,9 +271,12 @@ function scheduleVerify(want) {
       if (!isLive) return;
       const last = i === steps.length - 1;
       if (r && r.code === 'ok') {
-        const good = r.top.h >= want.h && r.top.fps >= Math.min(want.fps, 60) - 5;
-        if (good) { send('stream:verify', { ok: true, final: true, top: r.top, list: r.list.map((x) => x.name), want }); (delay.vt || []).forEach(clearTimeout); }
-        else if (last) send('stream:verify', { ok: false, final: true, top: r.top, list: r.list.map((x) => x.name), want, speed: delay.speed, cpu: Math.round(delay.cpu * 100), kbps: delay.kbps });
+        /* v8.1: نبحث عن الجودة المبثوثة نفسها في قائمة Kick (ليست «الأعلى» فقط): نفس الارتفاع ونفس فئة الإطارات (30 أو 60) */
+        const hit = r.list.find((x) => x.h === want.h && Math.abs(x.fps - want.fps) <= 5);
+        const same = r.list.find((x) => x.h === want.h);
+        const base = { top: r.top, list: r.list.map((x) => x.name), want, got: hit || same || null };
+        if (hit) { send('stream:verify', { ok: true, final: true, ...base }); (delay.vt || []).forEach(clearTimeout); }
+        else if (last) send('stream:verify', { ok: false, final: true, ...base, near: !!same, speed: delay.speed, cpu: Math.round(delay.cpu * 100), kbps: delay.kbps, sent: Math.round((delay.outRate || 0) * 10) / 10 });
       } else if (last) send('stream:verify', { ok: null, final: true, code: r && r.code, want });
     }, ms);
     delay.vt.push(tm);
@@ -330,7 +340,7 @@ function startDelay(url) {
     const cpu = sampleCpu(); delay.cpu = delay.cpu ? delay.cpu * 0.6 + cpu * 0.4 : cpu;
     /* v5.6: إن كانت الإطارات المرسلة أقل من المطلوب بوضوح لمدة 20 ثانية نخبر المستخدم بالسبب (يرى المشاهد 720p48 مثلاً) */
     { const wf = (delay.want || {}).fps; delay.fpsLowN = (warm && wf && delay.outRate > 0 && delay.outRate < wf * 0.92) ? delay.fpsLowN + 1 : 0;
-      if (delay.fpsLowN >= 20 && Date.now() - delay.lastFpsWarn > 120000) { delay.lastFpsWarn = Date.now(); const w = delay.want || {}; send('stream:health', { kind: 'fps', rate: Math.round(delay.outRate), fps: w.fps, h: w.h, cpu: Math.round(delay.cpu * 100) }); } }
+      if (delay.fpsLowN >= 20 && Date.now() - delay.lastFpsWarn > 120000) { delay.lastFpsWarn = Date.now(); const w = delay.want || {}; send('stream:health', { kind: 'fps', rate: Math.round(delay.outRate), fps: w.fps, h: w.h, hw: curHw || '', cpu: Math.round(delay.cpu * 100) }); } }
     const slow = (delay.speed > 0 && delay.speed < 0.93) || pendSec > 2.5 || delay.over > 0;
     delay.slowN = slow ? delay.slowN + 1 : Math.max(0, delay.slowN - 2);
     if (delay.slowN >= 10 && Date.now() - delay.lastHealth > 60000) {

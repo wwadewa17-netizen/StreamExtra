@@ -575,7 +575,7 @@ function setDelay(p){
   if(p && p.ahead > 1) tip.push(t('delayAhead') + ' +' + p.ahead.toFixed(1) + 's');
   $('delay').title = tip.join('\n');
   const b = $('delayV'); if(b){ b.style.color = val != null && val > 10 ? '#ff5d5d' : val != null && val > 5 ? '#ffb020' : ''; }
-  if(p && p.warn && !setDelay._w){ setDelay._w = 1; try{ toast(t('delayWarn'), 9000); }catch(_){} setTimeout(() => { setDelay._w = 0; }, 60000); }
+  if(p && p.warn && !setDelay._w){ setDelay._w = 1; try{ notify({ id:'delay', tone:'warn', title:t('nDelayT'), body:t('nDelayB'), ms:12000, primary:{ label:t('noteOpenQ'), fn:() => openSettings('video') } }); }catch(_){} setTimeout(() => { setDelay._w = 0; }, 60000); }
 }
 api.onDelay(setDelay);
 /* v4.5: تخفيف تلقائي + رسائل تشخيص + فحص جودة Kick الفعلية */
@@ -607,16 +607,44 @@ api.onPressure(p => { pressLvl = (p && p.level) || 0; });
 
 api.onHealth(p => {
   if(!live || !p) return;
-  const res = (p.h || '') + 'p' + (p.fps || '');
-  if(p.kind === 'fps'){ toast(t('hFps', { rate: p.rate, fps: p.fps, h: p.h, why: t((p.cpu || 0) > 85 ? 'hFpsCpu' : 'hFpsOther', { cpu: p.cpu }) }), 16000); return; }
-  toast(p.kind === 'cpu' ? t('hCpu', { res, cpu: p.cpu }) : t('hNet', { want: p.want, kbps: p.kbps, sug: p.suggest || Math.max(1500, Math.round((p.want || 6000) * 0.6 / 500) * 500) }), 14000);
+  const res = (p.h || '') + 'p' + (p.fps || ''), goQ = { label:t('noteOpenQ'), fn:() => openSettings('video') };
+  const encName = t(p.hw ? 'nEncHw' : 'nEncCpu');
+  if(p.kind === 'fps'){
+    const lowH = p.h >= 1080 ? 720 : 480, tips = [];
+    if(!p.hw) tips.push(t('nTipHw'));
+    tips.push(t('nTipTry', { a: p.h + 'p30', b: lowH + 'p' + p.fps }));
+    tips.push(t('nTipClose') + (p.hw ? '' : ' · ' + t('nTipPreset')));
+    notify({ id:'fps', tone:'warn', ms:22000,
+      title:t('nFpsT', { rate:p.rate, fps:p.fps }),
+      body:t('nFpsB', { q:res, fps:p.fps, why:t((p.cpu || 0) > 85 ? 'nFpsWhyCpu' : 'nFpsWhyOther', { cpu:p.cpu }) }),
+      chips:[[t('nChipGot'), p.rate + ' / ' + p.fps + ' fps'], [t('nChipCpu'), (p.cpu || 0) + '%'], [t('nChipEnc'), encName]],
+      tips, primary:goQ });
+    return;
+  }
+  if(p.kind === 'cpu'){
+    notify({ id:'cpu', tone:'warn', ms:18000, title:t('nCpuT', { res }), body:t('nCpuB', { cpu:p.cpu }),
+      chips:[[t('nChipCpu'), (p.cpu || 0) + '%'], [t('nChipEnc'), encName]],
+      tips:[!p.hw ? t('nTipHw') : '', t('nTipTry', { a: p.h + 'p30', b: (p.h >= 1080 ? 720 : 480) + 'p' + p.fps }), t('nTipClose')], primary:goQ });
+    return;
+  }
+  const sug = p.suggest || Math.max(1500, Math.round((p.want || 6000) * 0.6 / 500) * 500);
+  notify({ id:'net', tone:'warn', ms:18000, title:t('nNetT', { want:p.want }), body:t('nNetB', { kbps:p.kbps }),
+    tips:[t('nNetTip1', { sug }), t('nNetTip2'), t('nNetTip3')], primary:goQ });
 });
 api.onVerify(p => {
   if(!live || !p) return;
-  const w = p.want ? p.want.h + 'p' + p.want.fps : '', list = (p.list || []).join(' · ');
-  if(p.ok === true) toast(t('vOk', { top: p.top.name, list }), 9000);
-  else if(p.ok === false) toast(t('vLow', { want: w, top: p.top.name, list }) + '', 12000);
-  else toast(t('vNo'), 8000);
+  const w = p.want ? p.want.h + 'p' + p.want.fps : '', topN = p.top ? p.top.name : '';
+  const list = (p.list || []).join(' · ');
+  const fixGo = { label:t('noteFix'), fn:() => { openSettings('video'); setTimeout(() => { try{ window.SQK && SQK.fix(); }catch(e){} }, 400); } };
+  if(p.ok === true) notify({ id:'vok', tone:'ok', ms:7000, title:t('nVokT', { q:w }), body:t('nVokB'), chips:[[t('nChipList'), list]] });
+  else if(p.ok === false){
+    const got = p.got, near = got && got.h === (p.want && p.want.h);
+    notify({ id:'vbad', tone:'bad', ms:24000, title:t('nVbadT', { q:w }),
+      body:near ? t('nVbadFps', { h:p.want.h, got:got.fps }) : t('nVbadTop', { top:topN }),
+      chips:[[t('nChipList'), list], [t('nChipGot'), p.sent ? p.sent + ' fps' : ''], [t('nChipCpu'), p.cpu != null ? p.cpu + '%' : '']],
+      tips:[t('nVbadTip1'), t('nVbadTip2')], primary:fixGo });
+  }
+  else notify({ id:'vno', tone:'info', ms:9000, title:t('nVnoT'), body:t('nVnoB') });
 });
 
 /* ================= Audio engine (mixer) =================
@@ -1942,6 +1970,84 @@ window.addEventListener('keydown', e => {
 /* ================= Settings & language ================= */
 let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:8000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:1, ll:1, abr:160, ach:2, hw:'auto' };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
+
+/* ================= v8.1: إشعارات احترافية (بطاقة + حل مقترح + «لا تُظهر هذه الرسالة مرة أخرى») ================= */
+Object.assign(I18N.ar, {
+  noteMute:'لا تُظهر هذه الرسالة مرة أخرى', noteClose:'إغلاق', noteOpenQ:'فتح جودة البث', noteFix:'إصلاح تلقائي', noteHow:'الحل المقترح',
+  nChipGot:'المستلم', nChipCpu:'المعالج', nChipEnc:'الترميز', nChipList:'قائمة Kick', nEncHw:'كرت الشاشة', nEncCpu:'المعالج',
+  nFpsT:'Kick تستلم {rate} إطار/ث فقط بدل {fps}',
+  nFpsB:'لن يرى المشاهدون {q} إلا عندما تصل Kick إطارات {fps} بثبات. {why}',
+  nFpsWhyCpu:'السبب: المعالج مشغول ({cpu}%).', nFpsWhyOther:'السبب: رسم المشهد أو النافذة لا يلحق الإطارات (المعالج {cpu}%).',
+  nTipHw:'فعّل «تسريع بكرت الشاشة» من جودة البث (يريّح المعالج)', nTipTry:'جرّب {a} أو {b}', nTipClose:'أغلق البرامج والألعاب الثقيلة', nTipPreset:'أو اختر preset أسرع',
+  nCpuT:'جهازك لا يلحق ترميز {res}', nCpuB:'المعالج {cpu}%. البرنامج يخفّف الإطارات تلقائياً حتى لا يكبر التأخير.',
+  nNetT:'الإنترنت لا يلحق إرسال {want} kbps', nNetB:'المُرسَل فعلياً حوالي {kbps} kbps.',
+  nNetTip1:'نزّل الـ Bitrate إلى نحو {sug} kbps', nNetTip2:'أو شغّل 30 إطار', nNetTip3:'سرعة الرفع لازم تزيد عن الـ Bitrate بـ 30% على الأقل',
+  nVokT:'{q} ظاهرة في Kick', nVokB:'يراها المشاهدون في قائمة الجودة (الكمبيوتر والهاتف).',
+  nVbadT:'{q} غير ظاهرة في Kick بعد', nVbadTop:'أعلى جودة ظاهرة الآن: {top}.', nVbadFps:'{h}p ظاهرة لكن بـ {got} إطار فقط.',
+  nVbadTip1:'اضغط «إصلاح تلقائي» ليكتشف البرنامج السبب ويصلحه', nVbadTip2:'Kick تحتاج حتى دقيقتين بعد بدء البث لتجهيز الجودات',
+  nVnoT:'تعذّر فحص قائمة الجودة في Kick', nVnoB:'تأكد من ربط حساب Kick من الإعدادات ثم أعد الفحص من جودة البث.',
+  nDelayT:'التأخير يزيد', nDelayB:'الجهاز لا يلحق ترميز هذه الدقة. نزّل الدقة أو الـ Bitrate أو اختر preset أسرع.',
+  nResetMuted:'إظهار الرسائل المخفية'
+});
+Object.assign(I18N.en, {
+  noteMute:"Don't show this message again", noteClose:'Close', noteOpenQ:'Open stream quality', noteFix:'Auto-fix', noteHow:'Suggested fix',
+  nChipGot:'Received', nChipCpu:'CPU', nChipEnc:'Encoder', nChipList:'Kick list', nEncHw:'Graphics card', nEncCpu:'CPU',
+  nFpsT:'Kick is receiving only {rate} fps instead of {fps}',
+  nFpsB:'Viewers will not see {q} until Kick receives a steady {fps} fps. {why}',
+  nFpsWhyCpu:'Cause: the CPU is busy ({cpu}%).', nFpsWhyOther:'Cause: scene drawing or the window cannot keep up (CPU {cpu}%).',
+  nTipHw:'Turn on "Graphics-card encoding" in Stream quality (frees the CPU)', nTipTry:'Try {a} or {b}', nTipClose:'Close heavy programs and games', nTipPreset:'or pick a faster preset',
+  nCpuT:'Your PC cannot keep up with {res}', nCpuB:'CPU {cpu}%. The app drops frames automatically so the delay does not keep growing.',
+  nNetT:'Your internet cannot keep up with {want} kbps', nNetB:'Actually sent: about {kbps} kbps.',
+  nNetTip1:'Lower the bitrate to about {sug} kbps', nNetTip2:'or use 30 fps', nNetTip3:'Your upload speed must be at least 30% above the bitrate',
+  nVokT:'{q} is showing on Kick', nVokB:'Viewers see it in the quality list (PC and phone).',
+  nVbadT:'{q} is not showing on Kick yet', nVbadTop:'Highest quality showing now: {top}.', nVbadFps:'{h}p shows but at {got} fps only.',
+  nVbadTip1:'Press "Auto-fix" and the app finds the cause and fixes it', nVbadTip2:'Kick can take up to two minutes after going live to prepare the qualities',
+  nVnoT:'Could not check Kick\'s quality list', nVnoB:'Make sure your Kick account is linked in Settings, then check again from Stream quality.',
+  nDelayT:'Delay is growing', nDelayB:'Your PC cannot keep up with this resolution. Lower the resolution or bitrate, or pick a faster preset.',
+  nResetMuted:'Show hidden messages'
+});
+const NOTE_LS = 'sx_note_mute';
+const noteMutes = () => { try { return JSON.parse(localStorage.getItem(NOTE_LS) || '{}') || {}; } catch(e){ return {}; } };
+const noteMutedCount = () => Object.keys(noteMutes()).length;
+function noteSetMute(k, on){ const m = noteMutes(); if(on) m[k] = 1; else if(k) delete m[k]; else Object.keys(m).forEach(x => delete m[x]); try{ localStorage.setItem(NOTE_LS, JSON.stringify(m)); }catch(e){} try{ window.SQK && SQK.paint(); }catch(e){} }
+function noteDismiss(el){ if(!el || el._gone) return; el._gone = 1; clearTimeout(el._t); el.classList.add('out'); setTimeout(() => { try{ el.remove(); }catch(e){} }, 280); }
+const NOTE_SVG = {
+  warn:'<path d="M12 3.5 2.6 19.5h18.8L12 3.5z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+  bad:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.3 9.6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.9v.1"/>'
+};
+/* o: { id, tone: warn|bad|ok|info, title, body, chips:[[label,value]], tips:[text], ms, primary:{label, fn}, mutable (افتراضي true) } */
+function notify(o){
+  try{
+    if(!o) return null;
+    if(o.id && o.mutable !== false && noteMutes()[o.id]) return null;
+    let host = $('notes'); if(!host){ host = document.createElement('div'); host.id = 'notes'; document.body.appendChild(host); }
+    if(o.id) host.querySelectorAll('.note[data-id="' + o.id + '"]').forEach(x => x.remove());
+    while(host.children.length >= 3) host.firstChild.remove();
+    const tone = NOTE_SVG[o.tone] ? o.tone : 'warn', ms = o.ms || 16000;
+    const el = document.createElement('div'); el.className = 'note n-' + tone; el.setAttribute('role', 'alert'); if(o.id) el.dataset.id = o.id;
+    const chips = (o.chips || []).filter(c => c && c[1] != null && c[1] !== '').map(c => `<div class="n-chip"><small>${esc(c[0])}</small><b dir="auto">${esc(c[1])}</b></div>`).join('');
+    const tips = (o.tips || []).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
+    el.innerHTML = `<div class="n-main"><span class="n-ic"><svg viewBox="0 0 24 24">${NOTE_SVG[tone]}</svg></span>`
+      + `<div class="n-txt"><b class="n-t">${esc(o.title || '')}</b>${o.body ? `<p class="n-b">${esc(o.body)}</p>` : ''}</div>`
+      + `<button type="button" class="n-x" data-n="x" aria-label="${esc(t('noteClose'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+      + (chips ? `<div class="n-chips">${chips}</div>` : '')
+      + (tips ? `<div class="n-tips"><small>${esc(t('noteHow'))}</small><ul>${tips}</ul></div>` : '')
+      + `<div class="n-acts">${o.primary ? `<button type="button" class="n-btn n-pri" data-n="go">${esc(o.primary.label)}</button>` : ''}`
+      + (o.id && o.mutable !== false ? `<button type="button" class="n-btn n-mute" data-n="mute">${esc(t('noteMute'))}</button>` : '') + `</div>`
+      + `<i class="n-bar" style="animation-duration:${ms}ms"></i>`;
+    el.onclick = e => {
+      const b = e.target.closest('[data-n]'); if(!b) return;
+      if(b.dataset.n === 'mute'){ noteSetMute(o.id, true); noteDismiss(el); }
+      else if(b.dataset.n === 'go'){ noteDismiss(el); try{ o.primary.fn(); }catch(err){} }
+      else noteDismiss(el);
+    };
+    const arm = () => { clearTimeout(el._t); el._t = setTimeout(() => noteDismiss(el), ms); el.classList.remove('hold'); };
+    el.onmouseenter = () => { clearTimeout(el._t); el.classList.add('hold'); }; el.onmouseleave = arm;
+    host.appendChild(el); arm(); return el;
+  }catch(e){ try{ toast(o && o.title || '', 6000); }catch(_){} return null; }
+}
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }
 function applyLook(){

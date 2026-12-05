@@ -372,11 +372,6 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <!-- v7.8: 1) فحص الجهاز والشاشة والإنترنت أولاً -->
           <section class="sp-card" id="scCard">
             <header><span class="sp-ic"><i data-ic="activity"></i></span><span class="sp-t"><b data-i="scT"></b><small data-i="scS"></small></span><span class="sp-pill" id="scPill"></span></header>
-            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="autoQ" checked><span class="k-sw"></span><b data-i="dvAuto"></b></label>
-            <small class="sp-h" data-i="dvAutoH"></small>
-            <!-- v8.0: ترميز بكرت الشاشة (يريّح المعالج فتظهر 1080p60) -->
-            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="hwOn" checked><span class="k-sw"></span><b data-i="hwT"></b></label>
-            <small class="sp-h" data-i="hwH"></small>
             <div class="sc-chips" id="scChips"></div>
             <div class="nc-bar" id="scBar" hidden><i id="scBarI"></i></div>
             <div class="nc-step" id="scStep" hidden></div>
@@ -410,11 +405,26 @@ document.documentElement.dataset.theme=t;}catch(e){document.documentElement.data
           <section class="sp-card" id="kqCard">
             <header><span class="sp-ic"><i data-ic="radio"></i></span><span class="sp-t"><b data-i="kqT"></b><small data-i="kqS"></small></span><span class="sp-pill" id="kqPill"></span></header>
             <div class="kq-want" id="kqWant"></div>
-            <div class="kq-menu" id="kqMenu" hidden></div>
             <div class="sq-note" id="kqVerdict" hidden></div>
+            <!-- v8.1: فحص كل الجودات (480 / 720 / 1080 × 30 / 60) وليس الأعلى فقط -->
+            <div class="kq-all" id="kqAll"></div>
+            <div class="kq-menu" id="kqMenu" hidden></div>
             <div class="nc-acts">
               <button class="sbtn" id="kqRun" type="button"><i data-ic="radio"></i><span id="kqRunT"></span></button>
               <button class="sbtn kq-fixbtn" id="kqFix" type="button"><i data-ic="zap"></i><span id="kqFixT"></span></button>
+            </div>
+          </section>
+          <!-- v8.1: 4) خيارات (نُقلت من بطاقة الفحص لترتيب الصفحة) -->
+          <section class="sp-card" id="optCard">
+            <header><span class="sp-ic"><i data-ic="sliders"></i></span><span class="sp-t"><b data-i="optT"></b><small data-i="optS"></small></span></header>
+            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="autoQ" checked><span class="k-sw"></span><b data-i="dvAuto"></b></label>
+            <small class="sp-h" data-i="dvAutoH"></small>
+            <!-- v8.0: ترميز بكرت الشاشة (يريّح المعالج فتظهر 1080p60) -->
+            <label class="k-toggle pg-tg nc-auto"><input type="checkbox" id="hwOn" checked><span class="k-sw"></span><b data-i="hwT"></b></label>
+            <small class="sp-h" data-i="hwH"></small>
+            <div class="opt-muted" id="optMuted" hidden>
+              <span id="optMutedT"></span>
+              <button class="sbtn" id="optMutedBtn" type="button"><i data-ic="refresh"></i><span id="optMutedBtnT"></span></button>
             </div>
           </section>
         </div>

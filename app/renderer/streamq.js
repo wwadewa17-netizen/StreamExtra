@@ -175,6 +175,11 @@
     kqF_down: 'جهازك لا يلحق {from}. اخترنا الأنسب له: {to}. أوقف البث وابدأ من جديد.',
     kqF_same: 'المعالج مشغول ({cpu}%). أغلق البرامج الثقيلة ثم أوقف البث وابدأ من جديد.',
     kqF_wait: 'الإطارات سليمة ({sent}/ث). Kick تجهّز الجودات، سنعيد الفحص تلقائياً.',
+    kqAllT: 'كل الجودات في Kick', kqAllMine: 'تبثّ الآن', kqAllSeen: 'ظاهرة', kqAllMiss: 'غير ظاهرة', kqAllOff: 'غير متوفرة', kqAllAbove: 'أعلى من بثك', kqAllNear: 'إطارات مختلفة', kqAllIdle: '—',
+    kqAllH: 'تُفحص الجودة التي تبثها، وتظهر أيضاً الجودات الأدنى التي تجهّزها Kick للمشاهدين. الجودات الأعلى من بثك لا تظهر لأن Kick لا ترفع الجودة.',
+    sqNotesT: 'ملاحظات مهمة عن الجودة',
+    optT: 'خيارات الجودة', optS: 'الضبط التلقائي وتسريع كرت الشاشة والرسائل',
+    optMuted: 'لديك {n} رسالة تنبيه مخفية', optMutedBtn: 'إظهارها من جديد',
     hwT: 'تسريع بكرت الشاشة', hwH: 'يرمّز البث بكرت الشاشة بدل المعالج: يبقى المعالج مرتاحاً فتصل Kick 60 إطاراً كاملة وتظهر 1080p60، وبنفس التأخير المنخفض. إن لم يدعمه جهازك يبقى الترميز على المعالج تلقائياً.',
     hwChip: 'كرت الشاشة', hwNone: 'غير مدعوم', hwNoBuild: 'ffmpeg بدون دعمه', hwOn: 'مفعّل', hwOffS: 'مطفأ'
   });
@@ -197,10 +202,16 @@
     kqF_down: 'Your PC cannot keep up with {from}. We picked the best for it: {to}. Stop the stream and start again.',
     kqF_same: 'The CPU is busy ({cpu}%). Close heavy programs, then stop the stream and start again.',
     kqF_wait: 'Frames are fine ({sent}/s). Kick is preparing the qualities; we will check again automatically.',
+    kqAllT: 'All qualities on Kick', kqAllMine: 'Streaming now', kqAllSeen: 'Showing', kqAllMiss: 'Not showing', kqAllOff: 'Not offered', kqAllAbove: 'Above your stream', kqAllNear: 'Different fps', kqAllIdle: '—',
+    kqAllH: 'The quality you stream is checked, and the lower qualities Kick prepares for viewers are shown too. Qualities above your stream do not appear because Kick never upscales.',
+    sqNotesT: 'Important quality notes',
+    optT: 'Quality options', optS: 'Auto-adjust, graphics-card encoding and messages',
+    optMuted: 'You have {n} hidden alert message(s)', optMutedBtn: 'Show them again',
     hwT: 'Graphics-card encoding', hwH: 'Encodes the stream on the graphics card instead of the CPU: the CPU stays relaxed so Kick gets a full 60 frames and shows 1080p60, with the same low delay. If your PC does not support it, the CPU is used automatically.',
     hwChip: 'Graphics card', hwNone: 'Not supported', hwNoBuild: 'ffmpeg build lacks it', hwOn: 'On', hwOffS: 'Off'
   });
 
+  let SQ_NOTE_OPEN = false;
   const KQ = { r: null, err: '', busy: false, at: 0, fixing: false, msg: null, retry: null };
   const kqName = (res, fps) => res + 'p' + fps;                              // مثل 1080p60
   function kqMatch(list, res, fps) {
@@ -209,6 +220,22 @@
     const same = list.find(x => x.h === res);
     if (same) return { k: 'fps', row: same };
     return { k: 'none', row: null };
+  }
+  /* v8.1: حالة كل جودة من الجودات الست مقابل قائمة Kick (وليس الأعلى فقط) */
+  function kqCells(L, res, fps) {
+    const out = [];
+    [1080, 720, 480].forEach(h => [60, 30].forEach(f => {
+      let st = 'idle';
+      if (L) {
+        const mine = h === res && f === fps, hit = L.find(x => x.h === h && Math.abs(x.fps - f) <= 5);
+        const above = h > res || (h === res && f > fps);
+        if (mine) st = hit ? 'ok' : (L.find(x => x.h === h) ? 'near' : 'bad');
+        else if (above) st = 'above';
+        else st = hit ? 'ok' : 'off';
+      }
+      out.push({ h, f, st, mine: h === res && f === fps });
+    }));
+    return out;
   }
   function kqPaint() {
     if (!$('kqCard')) return;
@@ -234,6 +261,12 @@
       setHtml(menu, rows + miss);
       menu.hidden = false;
     } else { menu.hidden = true; }
+    // v8.1: كل الجودات
+    { const all = $('kqAll'); if (all) {
+      const lbl = { ok: 'kqAllSeen', bad: 'kqAllMiss', near: 'kqAllNear', off: 'kqAllOff', above: 'kqAllAbove', idle: 'kqAllIdle' };
+      const cells = kqCells(L, res, fps);
+      setHtml(all, `<div class="kq-all-h"><b>${esc(t('kqAllT'))}</b></div><div class="kq-grid">` + cells.map(c => `<div class="kq-cell st-${c.st}${c.mine ? ' mine' : ''}"><b dir="ltr">${c.h}p${c.f}</b><small>${esc(c.mine ? t('kqAllMine') : t(lbl[c.st]))}</small><em>${esc(c.mine ? t(lbl[c.st]) : '')}</em></div>`).join('') + `</div><small class="sp-h">${esc(t('kqAllH'))}</small>`);
+    } }
     // سطر الحالة (قصير) + نتيجة الإصلاح
     const v = $('kqVerdict');
     let h = '', cls = '';
@@ -247,6 +280,8 @@
     v.hidden = !html; v.className = 'sq-note ' + cls; setHtml(v, html);
     $('kqRunT').textContent = t(KQ.busy ? 'kqBusy' : (KQ.r || KQ.err) ? 'kqAgain' : 'kqRun');
     $('kqRun').disabled = busy;
+    { const mc = typeof noteMutedCount === 'function' ? noteMutedCount() : 0, row = $('optMuted');
+      if (row) { row.hidden = !mc; if (mc) { $('optMutedT').textContent = t('optMuted', { n: mc }); $('optMutedBtnT').textContent = t('optMutedBtn'); } } }
     const fb = $('kqFix'); if (fb) { $('kqFixT').textContent = t(KQ.fixing ? 'kqFixBusy' : 'kqFix'); fb.disabled = busy; fb.hidden = !!(m && m.k === 'exact'); }
   }
   async function kqRun(silent) {
@@ -438,7 +473,7 @@
     if (res === 1080 && fps === 30) notes.push(t('sqNoteFps30'));
     notes.push(t('sqNoteOk2'));
     const n = $('sqNote'); n.hidden = false; n.classList.remove('warn');
-    n.innerHTML = notes.map(x => `<div>${esc(x)}</div>`).join('');
+    n.innerHTML = `<details${SQ_NOTE_OPEN ? ' open' : ''}><summary>${esc(t('sqNotesT'))}</summary>` + notes.map(x => `<div>${esc(x)}</div>`).join('') + '</details>';
     // قفل الاختيار حتى يتم الفحص
     const rd = ready();
     $('sqBody').classList.toggle('locked', !rd); $('sqLock').hidden = rd;
@@ -545,10 +580,12 @@
   $('sqPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = PRESETS.find(x => x.k === b.dataset.p); if (p) pick(p.res, p.fps); };
   $('sqBest').onclick = () => window.SQS.applyBest();
   $('sqStat').onclick = e => { if (e.target.closest('[data-act="best"]')) window.SQS.applyBest(); };
+  $('sqNote').addEventListener('toggle', e => { SQ_NOTE_OPEN = !!(e.target && e.target.open); }, true);
   $('scRun').onclick = run;
   $('scStop').onclick = () => { if (SC.ctl) SC.ctl.abort(); };
   $('kqRun').onclick = () => kqRun(false);
   $('kqFix').onclick = () => kqFix();
+  if ($('optMutedBtn')) $('optMutedBtn').onclick = () => { noteSetMute('', false); kqPaint(); };
   if ($('hwOn')) $('hwOn').addEventListener('change', () => { evalAll(); buildBitrate(); paint(); });
   /* حالة البث تغيّر نتيجة فحص Kick: عند بدء البث أو إيقافه نصفّر النتيجة القديمة */
   try {

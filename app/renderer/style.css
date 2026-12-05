@@ -2716,3 +2716,64 @@ html[data-theme=light] #apAlert{box-shadow:0 18px 44px rgba(24,24,27,.28),0 0 20
 #kqCard .kq-fixbtn:hover:not(:disabled){background:color-mix(in srgb,#ffb454 12%,var(--well))}
 #kqCard .kq-fixbtn[hidden]{display:none}
 .kq-r .kq-tag{display:none}
+
+/* ===== v8.1: إشعارات احترافية (#notes) ===== */
+#notes{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:96;display:flex;flex-direction:column-reverse;gap:10px;width:min(540px,92vw);pointer-events:none}
+.note{--nc:#ffb454;pointer-events:auto;position:relative;overflow:hidden;border-radius:16px;background:var(--menu,#18181b);border:1px solid color-mix(in srgb,var(--nc) 42%,var(--line2));box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset,0 0 28px color-mix(in srgb,var(--nc) 16%,transparent);padding:14px 16px 16px;color:var(--txt);animation:noteIn .34s cubic-bezier(.2,.9,.3,1.15) both;text-align:start}
+.note::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--nc)}
+.note.n-bad{--nc:#ff5c6c}.note.n-ok{--nc:#3ddc84}.note.n-info{--nc:#6aa8ff}
+.note.out{animation:noteOut .28s ease both}
+@keyframes noteIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes noteOut{to{opacity:0;transform:translateY(12px) scale(.97)}}
+.n-main{display:flex;align-items:flex-start;gap:12px}
+.n-ic{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--nc) 16%,transparent);color:var(--nc)}
+.n-ic svg,.n-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.n-txt{flex:1;min-width:0}
+.n-t{display:block;font-size:14.5px;font-weight:900;line-height:1.5}
+.n-b{margin:3px 0 0;font-size:12.5px;line-height:1.75;color:var(--mut);font-weight:600}
+.n-x{flex:none;width:28px;height:28px;border-radius:8px;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.n-x svg{width:16px;height:16px}.n-x:hover{background:var(--hov2,rgba(255,255,255,.09));color:var(--txt)}
+.n-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.n-chip{padding:7px 12px;border-radius:10px;background:var(--well);border:1px solid var(--line);min-width:84px;max-width:100%}
+.n-chip small{display:block;font-size:10.5px;color:var(--mut);font-weight:700}
+.n-chip b{display:block;font-size:13px;font-weight:900;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+.n-tips{margin-top:12px;padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--nc) 7%,var(--well));border:1px solid color-mix(in srgb,var(--nc) 24%,var(--line))}
+.n-tips small{display:block;font-size:10.5px;font-weight:800;color:var(--nc);margin-bottom:4px}
+.n-tips ul{margin:0;padding-inline-start:18px;font-size:12.3px;line-height:1.8;font-weight:700;color:var(--txt)}
+.n-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.n-btn{font:inherit;font-size:12.5px;font-weight:800;border-radius:10px;padding:8px 14px;cursor:pointer;border:1px solid var(--line2);background:var(--well);color:var(--txt);transition:background .15s,border-color .15s}
+.n-btn:hover{background:var(--hov2,rgba(255,255,255,.09))}
+.n-pri{background:var(--nc);border-color:var(--nc);color:#17110a}.n-pri:hover{filter:brightness(1.08);background:var(--nc)}
+.n-mute{margin-inline-start:auto;border-color:transparent;background:transparent;color:var(--mut);font-weight:700}
+.n-mute:hover{color:var(--txt);border-color:var(--line2)}
+.n-bar{position:absolute;inset-inline:0;bottom:0;height:3px;background:var(--nc);transform-origin:left;animation:noteBar linear forwards;opacity:.85}
+:root[dir=rtl] .n-bar{transform-origin:right}
+.note.hold .n-bar{animation-play-state:paused}
+@keyframes noteBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (max-width:560px){.n-mute{margin-inline-start:0;width:100%}}
+
+/* ===== v8.1: صفحة جودة البث: شبكة كل الجودات + ترتيب ===== */
+.kq-all{margin-top:12px}
+.kq-all-h{display:flex;align-items:center;margin-bottom:8px;font-size:12.5px;color:var(--txt)}
+.kq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kq-cell{position:relative;padding:9px 12px;border-radius:11px;border:1px solid var(--line);background:var(--well);display:flex;flex-direction:column;gap:1px;min-width:0}
+.kq-cell b{font-size:15px;font-weight:900;color:var(--txt)}
+.kq-cell small{font-size:11px;font-weight:700;color:var(--mut)}
+.kq-cell em{font-style:normal;font-size:11px;font-weight:900;position:absolute;inset-block-start:9px;inset-inline-end:11px}
+.kq-cell.st-ok{border-color:color-mix(in srgb,#3ddc84 45%,var(--line));background:color-mix(in srgb,#3ddc84 9%,var(--well))}
+.kq-cell.st-ok small,.kq-cell.st-ok em{color:#3ddc84}
+.kq-cell.st-bad{border-color:color-mix(in srgb,#ff5c6c 50%,var(--line));background:color-mix(in srgb,#ff5c6c 9%,var(--well))}
+.kq-cell.st-bad small,.kq-cell.st-bad em{color:#ff7a88}
+.kq-cell.st-near{border-color:color-mix(in srgb,#ffb454 50%,var(--line));background:color-mix(in srgb,#ffb454 9%,var(--well))}
+.kq-cell.st-near small,.kq-cell.st-near em{color:#ffb454}
+.kq-cell.st-above,.kq-cell.st-off,.kq-cell.st-idle{opacity:.62}
+.kq-cell.mine{box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 55%,transparent)}
+.kq-cell.mine small{color:var(--ac-t,var(--txt))}
+#sqNote details summary{cursor:pointer;font-weight:800;color:var(--txt);font-size:12.5px;list-style:none}
+#sqNote details summary::-webkit-details-marker{display:none}
+#sqNote details summary::before{content:"▸";display:inline-block;margin-inline-end:8px;transition:transform .15s}
+#sqNote details[open] summary::before{transform:rotate(90deg)}
+#sqNote details[open] summary{margin-bottom:8px}
+#optCard .nc-auto+.sp-h{margin-bottom:10px}
+.opt-muted{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:11px;border:1px dashed var(--line2);font-size:12.5px;font-weight:700;color:var(--mut)}
+.opt-muted[hidden]{display:none}
