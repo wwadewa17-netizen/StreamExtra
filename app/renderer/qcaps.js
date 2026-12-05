@@ -1,5 +1,6 @@
 'use strict';
 /* ============================================================
+   v8.0: إذا وُجد كرت شاشة يدعم الترميز (probe.hw) لا يُحكم على المعالج (الترميز على الكرت)، فتصير 1080p60 مدعومة.
    v7.9 — محرّك قدرات البث (يُستخدم من streamq.js ومُختبَر في Node)
    v7.9: الجودات المسموحة في Kick فقط (480p / 720p / 1080p × 30 / 60 إطار). حُذفت 2K و4K لأن Kick لا تدعمهما.
    يأخذ نتيجة فحص الجهاز والشاشة والإنترنت ويحكم على كل (دقة × إطارات):
@@ -54,7 +55,9 @@
 
     // 2) المعالج: أفضل preset ضمن الحد يبقي الترميز أسرع من الزمن الحقيقي
     let enc, speed = null;
-    if (bench) {
+    if (probe && probe.hw) {   // v8.0: الترميز على كرت الشاشة (NVENC / AMF / QuickSync): لا حدّ من المعالج ولا preset
+      enc = cap; speed = null; info.push({ c: 'hw', n: probe.hw.name || '' });
+    } else if (bench) {
       enc = 'ultrafast';
       for (let i = capI; i >= 0; i--) { const e = ENC_LIST[i]; if (estSpeed(bench, res, fps, e) >= TARGET) { enc = e; break; } }
       speed = estSpeed(bench, res, fps, enc);

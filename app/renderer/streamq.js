@@ -1,5 +1,6 @@
 'use strict';
 /* ============================================================
+   v8.0: تسريع بكرت الشاشة (يريّح المعالج فتصل 60 إطار وتظهر 1080p60) + فحص Kick مبسّط + زر «لم تظهر؟» يصلح السبب تلقائياً.
    إعدادات جودة البث (v7.9: جودات Kick فقط + فحص الجهاز والإنترنت + فحص ظهور الجودة في Kick)
    - دقة البث: 480p / 720p / 1080p فقط (حدود Kick). 2K و4K حُذفتا لأن Kick لا تدعمهما.
    - فحص الجهاز والشاشة والإنترنت أولاً، ثم «مدعوم / قد تظهر مشاكل / غير مدعوم» لكل دقة وإطارات.
@@ -152,45 +153,55 @@
     sqNoteOk2: 'Note: "Supported" means your device, screen and internet can carry the quality. If your situation changes (heavy game, Wi-Fi) check again.'
   });
 
-  /* ============ v7.9: فحص ظهور الجودة في Kick ============
-     يقرأ قائمة الجودة التي تعرضها Kick للمشاهدين (نفس قائمة ⚙ الإعدادات في مشغّل Kick: 1080p60 / 720p60 / 480p30 ...)
-     ويتأكد أن الجودة التي اخترتَها (الدقة + P + الإطارات) موجودة فعلاً. تعمل أثناء البث فقط لأن Kick لا تنشئ القائمة إلا والبث شغّال. */
+  /* ============ v8.0: فحص ظهور الجودة في Kick (مبسّط) + زر «لم تظهر؟» ============
+     سطر حالة واحد قصير بدل الرسالة الحمراء الطويلة، ونسخة من قائمة الجودة في مشغّل Kick.
+     زر «لم تظهر؟» يعيد القراءة ثم يصلح السبب بنفسه: يفعّل الترميز بكرت الشاشة، أو يختار الجودة الأنسب لجهازك، أو ينتظر Kick إن كانت الإطارات سليمة. */
   Object.assign(I18N.ar, {
-    kqT: 'فحص ظهور الجودة في Kick', kqS: 'يتأكد أن الجودة التي اخترتها تظهر فعلاً للمشاهدين في Kick (⚙ الإعدادات ← الجودة في مشغّل Kick).',
-    kqRun: 'افحص الجودة في Kick', kqAgain: 'أعد فحص Kick', kqBusy: 'جارٍ قراءة قائمة Kick…',
-    kqChose: 'اخترت', kqShows: 'تظهر في Kick باسم',
-    kqWantT: 'هذا هو الاسم الذي يراه المشاهد عند الضغط على ⚙ الإعدادات في مشغّل Kick. ابدأ البث ثم اضغط «افحص الجودة في Kick» للتأكد أنها موجودة.',
-    kqWantLive: 'البث شغّال: اضغط «افحص الجودة في Kick» لتتأكد أن هذه الجودة ظاهرة في قائمة الجودة عند المشاهدين.',
-    kqPillNo: 'لم تُفحص', kqPillWait: 'ابدأ البث أولاً', kqPillBusy: 'جارٍ الفحص…', kqPillOk: 'موجودة في Kick', kqPillBad: 'غير موجودة', kqPillNear: 'موجودة بإطارات مختلفة', kqPillErr: 'تعذّر الفحص',
-    kqMenuT: 'قائمة الجودة في مشغّل Kick (⚙ الإعدادات)', kqHit: 'اخترتها', kqNear: 'نفس الدقة', kqMiss: 'غير موجودة',
-    kqV_exact: '✓ جودة {q} موجودة في Kick: المشاهد يراها في ⚙ الإعدادات ويقدر يختارها. ({n} جودات متاحة)',
-    kqV_fps: '⚠ الدقة {h}p ظاهرة لكن بـ {got} إطار فقط بدل {fps}. غالباً جهازك أو إنترنتك لا يلحقان {fps2} إطار؛ جرّب {h2}p30 أو خفّف الحمل ثم أعد الفحص.',
-    kqV_fpsHi: '⚠ الدقة {h}p ظاهرة في Kick بـ {got} إطار، وليس {fps} كما اخترت. أعد الفحص بعد دقيقة، وتأكد من الإطارات في «مراجعة وقياس».',
-    kqV_none: '✕ جودة {q} غير موجودة في قائمة Kick حالياً. أعلى جودة ظاهرة حالياً هي {top} فقط. Kick تحتاج أحياناً من دقيقة إلى دقيقتين بعد بدء البث لتجهيز الجودات، فأعد الفحص. لو بقيت غير موجودة فـ Kick هي التي تقرر الجودات المعروضة لقناتك.',
-    kqE_noChannel: 'اكتب اسم قناتك أو سجّل الدخول من «الإعدادات ← Kick» حتى يعرف البرنامج أي قناة يفحص.',
-    kqE_offline: 'لا يوجد بث شغّال على Kick الآن. ابدأ البث أولاً، فـ Kick لا تعرض قائمة الجودة إلا أثناء البث.',
-    kqE_fail: 'تعذّر قراءة قائمة الجودة من Kick الآن. انتظر قليلاً بعد بدء البث وأعد الفحص، وتأكد من تسجيل الدخول لموقع Kick من «الإعدادات ← Kick».',
-    kqAt: 'آخر فحص: {time}'
+    kqT: 'ظهور الجودة في Kick', kqS: 'هل تظهر جودتك للمشاهدين في ⚙ إعدادات مشغّل Kick؟',
+    kqRun: 'افحص', kqAgain: 'أعد الفحص', kqBusy: 'جارٍ الفحص…',
+    kqChose: 'اخترت', kqShows: 'تظهر في Kick',
+    kqPillNo: 'لم تُفحص', kqPillWait: 'ابدأ البث أولاً', kqPillOk: 'ظاهرة', kqPillBad: 'غير ظاهرة', kqPillNear: 'إطارات مختلفة', kqPillErr: 'تعذّر الفحص',
+    kqFix: 'لم تظهر؟', kqFixBusy: 'جارٍ الإصلاح…',
+    kqV_exact: '✓ {q} ظاهرة في Kick (الكمبيوتر والهاتف)',
+    kqV_fps: '⚠ {h}p ظاهرة لكن بـ {got} إطار فقط — اضغط «لم تظهر؟»',
+    kqV_fpsHi: '⚠ {h}p ظاهرة بـ {got} إطار — أعد الفحص بعد دقيقة',
+    kqV_none: '✕ {q} غير ظاهرة بعد — اضغط «لم تظهر؟»',
+    kqE_noChannel: 'اربط حسابك Kick أولاً من الإعدادات.',
+    kqE_offline: 'ابدأ البث أولاً.',
+    kqE_fail: 'تعذّرت القراءة الآن — أعد المحاولة بعد قليل.',
+    kqF_live: 'ابدأ البث أولاً ثم اضغط «لم تظهر؟».',
+    kqF_ok: '✓ ظاهرة الآن.',
+    kqF_hw: 'فعّلنا الترميز بكرت الشاشة (يريّح المعالج). أوقف البث وابدأ من جديد.',
+    kqF_down: 'جهازك لا يلحق {from}. اخترنا الأنسب له: {to}. أوقف البث وابدأ من جديد.',
+    kqF_same: 'المعالج مشغول ({cpu}%). أغلق البرامج الثقيلة ثم أوقف البث وابدأ من جديد.',
+    kqF_wait: 'الإطارات سليمة ({sent}/ث). Kick تجهّز الجودات، سنعيد الفحص تلقائياً.',
+    hwT: 'تسريع بكرت الشاشة', hwH: 'يرمّز البث بكرت الشاشة بدل المعالج: يبقى المعالج مرتاحاً فتصل Kick 60 إطاراً كاملة وتظهر 1080p60، وبنفس التأخير المنخفض. إن لم يدعمه جهازك يبقى الترميز على المعالج تلقائياً.',
+    hwChip: 'كرت الشاشة', hwNone: 'غير مدعوم', hwNoBuild: 'ffmpeg بدون دعمه', hwOn: 'مفعّل', hwOffS: 'مطفأ'
   });
   Object.assign(I18N.en, {
-    kqT: 'Check the quality on Kick', kqS: 'Confirms that the quality you picked really shows for viewers on Kick (⚙ Settings → Quality in the Kick player).',
-    kqRun: 'Check quality on Kick', kqAgain: 'Check Kick again', kqBusy: 'Reading Kick\'s quality list…',
-    kqChose: 'You picked', kqShows: 'Shows on Kick as',
-    kqWantT: 'This is the name viewers see when they click ⚙ Settings in the Kick player. Start streaming, then press “Check quality on Kick” to confirm it is there.',
-    kqWantLive: 'You are live: press “Check quality on Kick” to confirm this quality is in the viewers\' quality list.',
-    kqPillNo: 'Not checked', kqPillWait: 'Go live first', kqPillBusy: 'Checking…', kqPillOk: 'Available on Kick', kqPillBad: 'Not available', kqPillNear: 'Different frame rate', kqPillErr: 'Check failed',
-    kqMenuT: 'Quality list in the Kick player (⚙ Settings)', kqHit: 'Your choice', kqNear: 'Same resolution', kqMiss: 'Not available',
-    kqV_exact: '✓ {q} is available on Kick: viewers see it in ⚙ Settings and can select it. ({n} qualities available)',
-    kqV_fps: '⚠ {h}p shows up, but at {got} fps instead of {fps}. Your PC or internet probably cannot keep up with {fps2} fps; try {h2}p30 or reduce the load, then check again.',
-    kqV_fpsHi: '⚠ {h}p shows on Kick at {got} fps, not {fps} as you picked. Check again in a minute and review the frame rate in “Review & measure”.',
-    kqV_none: '✕ {q} is not in Kick\'s quality list right now. Highest quality shown: {top}. Kick sometimes needs one to two minutes after the stream starts to prepare the qualities, so check again. If it stays missing, Kick itself decides which qualities it offers for your channel.',
-    kqE_noChannel: 'Type your channel name or sign in from “Settings → Kick” so the app knows which channel to check.',
-    kqE_offline: 'No stream is live on Kick right now. Go live first: Kick only shows the quality list while streaming.',
-    kqE_fail: 'Could not read the quality list from Kick right now. Wait a little after going live and check again, and make sure you are signed in to the Kick website in “Settings → Kick”.',
-    kqAt: 'Last check: {time}'
+    kqT: 'Quality showing on Kick', kqS: 'Does your quality show to viewers in the Kick player ⚙ settings?',
+    kqRun: 'Check', kqAgain: 'Check again', kqBusy: 'Checking…',
+    kqChose: 'You picked', kqShows: 'Shows on Kick',
+    kqPillNo: 'Not checked', kqPillWait: 'Go live first', kqPillOk: 'Showing', kqPillBad: 'Not showing', kqPillNear: 'Different fps', kqPillErr: 'Check failed',
+    kqFix: 'Not showing?', kqFixBusy: 'Fixing…',
+    kqV_exact: '✓ {q} is showing on Kick (PC and phone)',
+    kqV_fps: '⚠ {h}p shows but at {got} fps only — press “Not showing?”',
+    kqV_fpsHi: '⚠ {h}p shows at {got} fps — check again in a minute',
+    kqV_none: '✕ {q} is not showing yet — press “Not showing?”',
+    kqE_noChannel: 'Link your Kick account first in Settings.',
+    kqE_offline: 'Go live first.',
+    kqE_fail: 'Could not read it right now — try again shortly.',
+    kqF_live: 'Go live first, then press “Not showing?”.',
+    kqF_ok: '✓ It is showing now.',
+    kqF_hw: 'Graphics-card encoding is now on (frees the CPU). Stop the stream and start again.',
+    kqF_down: 'Your PC cannot keep up with {from}. We picked the best for it: {to}. Stop the stream and start again.',
+    kqF_same: 'The CPU is busy ({cpu}%). Close heavy programs, then stop the stream and start again.',
+    kqF_wait: 'Frames are fine ({sent}/s). Kick is preparing the qualities; we will check again automatically.',
+    hwT: 'Graphics-card encoding', hwH: 'Encodes the stream on the graphics card instead of the CPU: the CPU stays relaxed so Kick gets a full 60 frames and shows 1080p60, with the same low delay. If your PC does not support it, the CPU is used automatically.',
+    hwChip: 'Graphics card', hwNone: 'Not supported', hwNoBuild: 'ffmpeg build lacks it', hwOn: 'On', hwOffS: 'Off'
   });
 
-  const KQ = { r: null, err: '', busy: false, at: 0 };
+  const KQ = { r: null, err: '', busy: false, at: 0, fixing: false, msg: null, retry: null };
   const kqName = (res, fps) => res + 'p' + fps;                              // مثل 1080p60
   function kqMatch(list, res, fps) {
     const exact = list.find(x => x.h === res && Math.abs(x.fps - fps) <= 5);   // Kick قد تعرض 59.94 على أنها 60
@@ -204,43 +215,43 @@
     const res = $r(), fps = $f(), want = kqName(res, fps), lv = isLive();
     const L = KQ.r && KQ.r.ok ? KQ.r.list : null;
     const m = L ? kqMatch(L, res, fps) : null;
+    const busy = KQ.busy || KQ.fixing;
     // الشارة
     const pill = $('kqPill');
-    const ps = KQ.busy ? ['kqPillBusy', ''] : m ? (m.k === 'exact' ? ['kqPillOk', 'ok'] : m.k === 'fps' ? ['kqPillNear', 'warn'] : ['kqPillBad', 'bad']) : KQ.err ? (KQ.err === 'offline' ? ['kqPillWait', 'warn'] : ['kqPillErr', 'bad']) : lv ? ['kqPillNo', ''] : ['kqPillWait', 'warn'];
+    const ps = busy ? ['kqBusy', ''] : m ? (m.k === 'exact' ? ['kqPillOk', 'ok'] : m.k === 'fps' ? ['kqPillNear', 'warn'] : ['kqPillBad', 'bad']) : KQ.err ? (KQ.err === 'offline' ? ['kqPillWait', 'warn'] : ['kqPillErr', 'bad']) : lv ? ['kqPillNo', ''] : ['kqPillWait', 'warn'];
     pill.textContent = t(ps[0]); pill.className = 'sp-pill ' + ps[1];
-    // الاسم المتوقع: «اخترت Full HD ← تظهر في Kick باسم 1080p60»
-    setHtml($('kqWant'), `<div class="kq-w-n"><small>${esc(t('kqChose'))}</small><b>${esc(RES[res][3])}</b></div>`
-      + `<div class="kq-w-n"><small>${esc(t('kqShows'))}</small><b>${esc(want)}</b></div>`
-      + `<div class="kq-w-t">${esc(t(lv ? 'kqWantLive' : 'kqWantT'))}</div>`);
+    // «اخترت Full HD ← تظهر في Kick 1080p60» (سطر واحد)
+    setHtml($('kqWant'), `<div class="kq-w-n"><small>${esc(t('kqChose'))}</small><b>${esc(RES[res][3])}</b></div><div class="kq-w-n"><small>${esc(t('kqShows'))}</small><b>${esc(want)}</b></div>`);
     // نسخة من قائمة الجودة في مشغّل Kick
     const menu = $('kqMenu');
     if (L) {
       const rows = L.map(x => {
         const hit = m && m.row === x, near = m && m.k === 'fps' && m.row === x;
         const cls = m && m.k === 'exact' && hit ? 'hit' : near ? 'near' : '';
-        const tag = cls === 'hit' ? `<span class="kq-tag">✓ ${esc(t('kqHit'))}</span>` : near ? `<span class="kq-tag" style="background:rgba(255,180,84,.18);color:#ffb454">${esc(t('kqNear'))}</span>` : '';
-        return `<div class="kq-r ${cls}"><span class="kq-chk"></span><span class="kq-q">${esc(x.label || kqName(x.h, x.fps))}</span>${tag}</div>`;
+        return `<div class="kq-r ${cls}"><span class="kq-chk"></span><span class="kq-q">${esc(x.label || kqName(x.h, x.fps))}</span></div>`;
       }).join('');
-      const miss = m && m.k !== 'exact' ? `<div class="kq-miss"><span class="kq-chk"></span><span>${esc(want)} — ${esc(t('kqMiss'))}</span></div>` : '';
-      setHtml(menu, `<div class="kq-menu-h">${ic('radio', 13)}<span>${esc(t('kqMenuT'))}</span></div>${rows}${miss}`);
+      const miss = m && m.k !== 'exact' ? `<div class="kq-miss"><span class="kq-chk"></span><span>${esc(want)}</span></div>` : '';
+      setHtml(menu, rows + miss);
       menu.hidden = false;
     } else { menu.hidden = true; }
-    // الحكم
+    // سطر الحالة (قصير) + نتيجة الإصلاح
     const v = $('kqVerdict');
     let h = '', cls = '';
     if (m) {
-      if (m.k === 'exact') { h = t('kqV_exact', { q: want, n: L.length }); cls = 'kq-verdict-ok'; }
-      else if (m.k === 'fps') { h = t(m.row.fps < fps ? 'kqV_fps' : 'kqV_fpsHi', { h: res, h2: res, got: m.row.fps, fps, fps2: fps }); cls = 'kq-verdict-wait'; }
-      else { h = t('kqV_none', { q: want, top: L[0].label || kqName(L[0].h, L[0].fps) }); cls = 'kq-verdict-bad'; }
-      h = `<div>${esc(h)}</div><div>${esc(t('kqAt', { time: new Date(KQ.at).toLocaleTimeString() }))}</div>`;
-    } else if (KQ.err) { h = `<div>${esc(t('kqE_' + KQ.err))}</div>`; cls = KQ.err === 'offline' ? 'kq-verdict-wait' : 'kq-verdict-bad'; }
-    v.hidden = !h; v.className = 'sq-note ' + cls; setHtml(v, h);
+      if (m.k === 'exact') { h = t('kqV_exact', { q: want }); cls = 'kq-verdict-ok'; }
+      else if (m.k === 'fps') { h = t(m.row.fps < fps ? 'kqV_fps' : 'kqV_fpsHi', { h: res, got: m.row.fps }); cls = 'kq-verdict-wait'; }
+      else { h = t('kqV_none', { q: want }); cls = 'kq-verdict-bad'; }
+    } else if (KQ.err) { h = t('kqE_' + KQ.err); cls = KQ.err === 'offline' ? 'kq-verdict-wait' : 'kq-verdict-bad'; }
+    let html = h ? `<div>${esc(h)}</div>` : '';
+    if (KQ.msg && !(m && m.k === 'exact')) { html += `<div class="kq-fixmsg">${esc(KQ.msg)}</div>`; if (!cls) cls = 'kq-verdict-wait'; }
+    v.hidden = !html; v.className = 'sq-note ' + cls; setHtml(v, html);
     $('kqRunT').textContent = t(KQ.busy ? 'kqBusy' : (KQ.r || KQ.err) ? 'kqAgain' : 'kqRun');
-    $('kqRun').disabled = KQ.busy;
+    $('kqRun').disabled = busy;
+    const fb = $('kqFix'); if (fb) { $('kqFixT').textContent = t(KQ.fixing ? 'kqFixBusy' : 'kqFix'); fb.disabled = busy; fb.hidden = !!(m && m.k === 'exact'); }
   }
   async function kqRun(silent) {
     if (KQ.busy) return;
-    if (!isLive()) { KQ.r = null; KQ.err = 'offline'; kqPaint(); if (!silent) toast(t('kqE_offline'), 6000); return; }
+    if (!isLive()) { KQ.r = null; KQ.err = 'offline'; kqPaint(); if (!silent) toast(t('kqE_offline'), 4000); return; }
     KQ.busy = true; kqPaint();
     let r = null; try { r = await api.kickQualityCheck(); } catch (e) { r = { ok: false, code: 'err' }; }
     KQ.busy = false; KQ.at = Date.now();
@@ -248,7 +259,36 @@
     else { KQ.r = null; KQ.err = (r && r.code === 'noChannel') ? 'noChannel' : (r && r.code === 'offline') ? 'offline' : 'fail'; }
     kqPaint();
   }
-  window.SQK = { run: kqRun, paint: kqPaint };
+  const persistSettings = async () => { try { settings = collectSettings(); await api.saveSettings(settings); } catch (e) {} };
+  /* «لم تظهر؟»: يعيد القراءة ثم يعالج السبب الحقيقي (المعالج/الكرت أو انتظار Kick) */
+  async function kqFix() {
+    if (KQ.fixing || KQ.busy) return;
+    clearTimeout(KQ.retry);
+    if (!isLive()) { KQ.msg = t('kqF_live'); kqPaint(); return; }
+    KQ.fixing = true; KQ.msg = ''; kqPaint();
+    try {
+      await kqRun(true);
+      const r = KQ.r, res = $r(), fps = $f();
+      if (!r) { KQ.msg = t('kqE_fail'); return; }
+      if (kqMatch(r.list, res, fps).k === 'exact') { KQ.msg = t('kqF_ok'); return; }
+      const sent = r.sent || 0, cpu = r.cpu || 0;
+      const heavy = (sent > 0 && sent < fps * 0.92) || cpu >= 85;
+      if (!heavy) {   // الإطارات سليمة: Kick تحتاج وقتاً لتجهيز الجودات
+        KQ.msg = t('kqF_wait', { sent: sent ? Math.round(sent) : fps });
+        KQ.retry = setTimeout(() => { if (isLive()) kqRun(true); }, 45000);
+        return;
+      }
+      let hw = SC.probe && SC.probe.hw; if (!hw && window.api && api.qualityHw) { try { const q = await api.qualityHw(); hw = q && q.hw; if (hw && SC.probe) SC.probe.hw = hw; } catch (e) {} }
+      if (hw && (!hwOn() || !r.hw)) {   // كرت الشاشة متاح وغير مستعمل: نفعّله
+        if ($('hwOn')) $('hwOn').checked = true;
+        evalAll(); paint(); await persistSettings(); KQ.msg = t('kqF_hw'); return;
+      }
+      evalAll(); const b = EV.best;
+      if (b.res !== res || b.fps !== fps) { const from = qName(res, fps); pick(b.res, b.fps); await persistSettings(); KQ.msg = t('kqF_down', { from, to: qName(b.res, b.fps) }); }
+      else KQ.msg = t('kqF_same', { cpu });
+    } finally { KQ.fixing = false; kqPaint(); }
+  }
+  window.SQK = { run: kqRun, fix: kqFix, paint: kqPaint };
 
   const DEFS = { bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };
   const ABR = [96, 128, 160, 192, 256], KF = [1, 2];
@@ -265,7 +305,8 @@
   const LS = 'sx_qprobe', LSBAD = 'sx_qbad';
   try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.probe) { SC.probe = c.probe; SC.net = c.net || null; SC.at = c.at || 0; } } catch (e) {}
   const saveProbe = () => { try { localStorage.setItem(LS, JSON.stringify({ probe: SC.probe, net: SC.net, at: SC.at })); } catch (e) {} };
-  const ctx = () => ({ probe: SC.probe, net: SC.net });
+  const hwOn = () => !$('hwOn') || $('hwOn').checked;   // v8.0: تسريع بكرت الشاشة (افتراضي مفعّل)
+  const ctx = () => ({ probe: SC.probe ? { ...SC.probe, hw: hwOn() ? SC.probe.hw : null } : null, net: SC.net });
   let EV = null;
   const evalAll = () => (EV = QC.evaluate(ctx()));
   const ready = () => SC.scanned || isLive();
@@ -418,6 +459,7 @@
     $('scChips').innerHTML =
       chip(t('scScreen'), P && P.screenW ? P.screenW + '×' + P.screenH + (P.refreshHz ? ' · ' + P.refreshHz + ' Hz' : '') : '—', '', '')
       + chip(t('scCpu'), P ? (P.cores || '–') + ' ' + t('scCores') : '—', P ? (tier ? t('scTier_' + tier) : '') + (short ? ' · ' + short : '') : '', tierCls)
+      + chip(t('hwChip'), P && P.hw ? P.hw.name + ' · ' + t(hwOn() ? 'hwOn' : 'hwOffS') : (SC.scanned ? t(P && P.hwWhy === 'build' ? 'hwNoBuild' : 'hwNone') : '—'), '', P && P.hw && hwOn() ? 'q-good' : '')
       + chip(t('scMem'), P && P.memGB ? P.memGB + ' GB' : '—', '', P && P.memGB ? (P.memGB >= 8 ? 'q-good' : P.memGB >= 6 ? 'q-mid' : 'q-bad') : '')
       + chip(t('scNet'), N ? N.mbps.toFixed(1) + ' Mbps' : (SC.scanned ? t('scNetNA') : '—'), N && N.pingMs ? 'Ping ' + N.pingMs + ' ms' : '', netCls);
     const pill = $('scPill'); pill.textContent = SC.running ? t('scBusy') : SC.scanned ? t('scDone') : t('scNeeded'); pill.classList.toggle('ok', SC.scanned && !SC.running);
@@ -458,6 +500,7 @@
         model: (dev && dev.model) || '',
         memGB: (dev && dev.memGB) || navigator.deviceMemory || 0,
         refreshHz: hz,
+        hw: dev && dev.hw ? dev.hw : null, hwWhy: (dev && dev.hwWhy) || '',   // v8.0: كرت الشاشة الذي اجتاز اختبار الترميز
         screenW: d ? d.w : Math.round(screen.width * dpr), screenH: d ? d.h : Math.round(screen.height * dpr)
       };
       let net = null;
@@ -505,11 +548,13 @@
   $('scRun').onclick = run;
   $('scStop').onclick = () => { if (SC.ctl) SC.ctl.abort(); };
   $('kqRun').onclick = () => kqRun(false);
+  $('kqFix').onclick = () => kqFix();
+  if ($('hwOn')) $('hwOn').addEventListener('change', () => { evalAll(); buildBitrate(); paint(); });
   /* حالة البث تغيّر نتيجة فحص Kick: عند بدء البث أو إيقافه نصفّر النتيجة القديمة */
   try {
     if (window.api && api.onStatus) api.onStatus(p => {
       if (!p) return;
-      if (p.state === 'live' || p.state === 'stopped' || p.state === 'error') { KQ.r = null; KQ.err = ''; KQ.busy = false; kqPaint(); paintScan(); }
+      if (p.state === 'live' || p.state === 'stopped' || p.state === 'error') { KQ.r = null; KQ.err = ''; KQ.busy = false; KQ.msg = ''; clearTimeout(KQ.retry); kqPaint(); paintScan(); }
     });
     /* بعد 30 / 80 / 150 ثانية من بدء البث يفحص البرنامج Kick تلقائياً (main.js)؛ نحدّث البطاقة بنفس النتيجة بدون ما تضغط الزر */
     if (window.api && api.onVerify) api.onVerify(p => { if (p && p.final && isLive()) kqRun(true); });
@@ -538,6 +583,7 @@
     buildBitrate();
     $('bitrate').value = String(LADDER.reduce((a, c) => Math.abs(c - settings.bitrate) < Math.abs(a - settings.bitrate) ? c : a));
     $('encSel').value = ENC.includes(settings.enc) ? settings.enc : 'veryfast';
+    if ($('hwOn')) $('hwOn').checked = settings.hw !== 'off';   // v8.0
     buildExtra(); paint();
   };
   const _applyI18n = applyI18n;

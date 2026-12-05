@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawn } = require('child_process');
 const tcp = require('net');
-const { buildFfmpegArgs, ENC_LIST, encCap } = require('./ffargs');
+const { buildFfmpegArgs, hwVideoArgs, HW_NAMES, ENC_LIST, encCap } = require('./ffargs');
 
 // البيانات تتحفظ في AppData ثابت - ما بتتأثر بتغيير نسخة البرنامج
 app.setName('StreamExtra');
@@ -56,7 +56,7 @@ function savePersist(name, obj) {
   try { fs.mkdirSync(mirrorDir, { recursive: true }); fs.writeFileSync(path.join(mirrorDir, name), json); } catch (e) {}
 }
 
-const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2 };   // v4.5: الافتراضي 1080p30 (حدود Kick)
+const defaults = { outDev: '', micDev: '', autoQ: true, kickUrl: '', kickKey: '', mic: false, bitrate: 8000, res: 1080, fps: 30, enc: 'veryfast', rc: 'cbr', kf: 1, ll: 1, abr: 160, ach: 2, hw: 'auto' };   // v4.5: الافتراضي 1080p30 (حدود Kick) — v8.0: hw = ترميز بكرت الشاشة تلقائياً
 
 /* v4.5: حدود Kick الفعلية (AWS IVS): أقصى 1080p و60 إطار و8000 kbps. أي شي فوق هذا يخلّي Kick يرفض/يخنق البث فيتراكم التأخير ولا تزيد الجودة */
 const KICK_LIMITS = { res: 1080, fps: 60, kbps: 8000 };
@@ -71,6 +71,7 @@ function clampKick(s) {
   o.bitrate = Math.min(KICK_LIMITS.kbps, Math.max(800, parseInt(o.bitrate, 10) || 6000));
   /* v5.3: التأخير المنخفض إلزامي، والإطار المفتاحي 1–2 ثانية، وحد أعلى لـ preset حسب الدقة/الإطارات (يبقى الترميز أسرع من الزمن الحقيقي) */
   o.ll = 1; o.kf = Math.min(2, Math.max(1, parseInt(o.kf, 10) || 1));
+  o.hw = o.hw === 'off' ? 'off' : 'auto';   // v8.0
   const cap = ENC_LIST.indexOf(encCap(o.res, o.fps)), cur = ENC_LIST.indexOf(o.enc);
   if (cur < 0) o.enc = ENC_LIST[Math.min(cap, 3)]; else if (cur > cap) o.enc = ENC_LIST[cap];
   return o;
@@ -114,6 +115,7 @@ function saveSettings(s) {
 
 let win = null;
 let ff = null;
+let curHw = null;   // v8.0: مرمّز الكرت المستخدم في البث الحالي (أو null = x264)
 let isLive = false;
 
 function send(channel, payload) {
@@ -188,7 +190,8 @@ ipcMain.handle('kick:qualityCheck', async () => {
     if (r.code !== 'ok') return { ok: false, code: r.code, slug: r.slug || '', status: r.status || 0, live: !!isLive };
     /* اسم العرض: الارتفاع + p + عدد الإطارات دائماً (مثل 1080p60) */
     const list = r.list.map((x) => ({ w: x.w, h: x.h, fps: x.fps, kbps: x.kbps, label: x.h + 'p' + x.fps }));
-    return { ok: true, slug: r.slug, live: !!isLive, list, top: list[0], at: Date.now() };
+    /* v8.0: + القياس الحقيقي لما تستلمه Kick (إطارات/ث) ونسبة المعالج ومرمّز البث، لزر «لم تظهر؟» */
+    return { ok: true, slug: r.slug, live: !!isLive, list, top: list[0], at: Date.now(), sent: delay.outRate > 0 ? Math.round(delay.outRate * 10) / 10 : 0, cpu: Math.round((delay.cpu || 0) * 100), hw: curHw || '', speed: delay.speed || 0 };
   } catch (e) { return { ok: false, code: 'err', error: e.message, live: !!isLive }; }
 });
 /* v5.2: عمر أحدث بيانات عند Kick = الآن - (وقت آخر مقطع + مدته). نقرأ قائمة التشغيل الرئيسية ثم قائمة أعلى جودة.
@@ -369,6 +372,54 @@ function cleanupOldRecs() {
   try { const d = app.getPath('temp'); fs.readdirSync(d).filter((f) => /^StreamExtra-rec-\d+\.mkv$/.test(f)).forEach((f) => { try { fs.unlinkSync(path.join(d, f)); } catch (e) {} }); } catch (e) {}
 }
 
+/* ---------- v8.0: ترميز بكرت الشاشة (NVENC / AMF / QuickSync) ----------
+   السبب الجذري لعدم ظهور 1080p60 في Kick: ترميز x264 على المعالج + ترميز المتصفح معاً يوصلان المعالج إلى 100% فتصل Kick 28 إطار فقط بدل 60،
+   وKick لا تنشئ جودة 1080p60 إلا إذا استلمت 60 إطاراً حقيقياً ثابتاً. الحل: ترميز الخرج النهائي بكرت الشاشة (خفيف جداً على المعالج، وبنفس إعدادات التأخير المنخفض).
+   نكتشفه مرة واحدة باختبار ترميز حقيقي بنفس الأوامر المستخدمة في البث (1080p60). إن فشل الاختبار أو لم يوجد كرت يبقى x264. */
+let hwInfo; // undefined = لم يُفحص بعد، null = لا يوجد، { enc, name, speed } = موجود
+let hwBad = false, hwProm = null, hwWhy = '';   // hwWhy: 'build' = نسخة ffmpeg بلا مرمّزات كرت الشاشة، 'device' = الجهاز لا يدعم
+function runFfmpegCapture(args, ms) {
+  return new Promise((resolve) => {
+    let p, out = '', err = '', done = false, tm;
+    const fin = (code) => { if (done) return; done = true; clearTimeout(tm); try { p.kill(); } catch (e) {} resolve({ code, out, err }); };
+    try { p = spawn(ffmpegPath(), args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return resolve({ code: -1, out, err }); }
+    tm = setTimeout(() => fin(-2), ms);
+    p.stdout.on('data', (d) => { out += d.toString(); if (out.length > 200000) out = out.slice(-100000); });
+    p.stderr.on('data', (d) => { err += d.toString(); if (err.length > 40000) err = err.slice(-20000); });
+    p.on('error', () => fin(-1));
+    p.on('close', (c) => fin(c));
+  });
+}
+function detectHw(force) {
+  if (!force && hwInfo !== undefined) return Promise.resolve(hwInfo);
+  if (hwProm) return hwProm;
+  hwProm = (async () => {
+    let found = null;
+    try {
+      if (!fs.existsSync(ffmpegPath())) return (hwInfo = null);
+      const lst = await runFfmpegCapture(['-hide_banner', '-encoders'], 8000);
+      const have = (n) => new RegExp('\\b' + n + '\\b').test(lst.out);
+      hwWhy = ['nvenc', 'amf', 'qsv'].some((e) => have('h264_' + e)) ? 'device' : 'build';
+      for (const enc of ['nvenc', 'amf', 'qsv']) {
+        if (!have('h264_' + enc)) continue;
+        const t0 = Date.now();
+        const v = hwVideoArgs(enc, { br: 8000, fps: 60, gop: 60, res: 1080 });
+        const r = await runFfmpegCapture(['-hide_banner', '-nostdin', '-f', 'lavfi', '-i', 'testsrc2=size=1920x1080:rate=60', '-t', '2', '-vf', 'scale=1920:1080,format=yuv420p', ...v, '-pix_fmt', 'yuv420p', '-f', 'null', '-'], 14000);
+        const m = r.err.replace(/\r/g, '\n').match(/speed=\s*([\d.]+)x/g);
+        const sp = m ? parseFloat(m[m.length - 1].replace(/[^\d.]/g, '')) : 0;
+        if (r.code === 0 && sp >= 1.2) { found = { enc, name: HW_NAMES[enc], speed: sp, ms: Date.now() - t0 }; break; }
+      }
+    } catch (e) {}
+    if (found) hwWhy = '';
+    hwInfo = found; return found;
+  })().finally(() => { hwProm = null; });
+  return hwProm;
+}
+ipcMain.handle('quality:hw', async (_e, force) => {
+  if (isLive && hwInfo === undefined) return { ok: true, hw: null, bad: hwBad, why: '' };   // أثناء البث لا نشغّل اختبار ترميز
+  return { ok: true, hw: await detectHw(!!force && !isLive), bad: hwBad, why: hwWhy };
+});
+
 function startFfmpeg(s) {
   if (ff) return { ok: false, error: 'البث شغال أصلاً' };
   s = clampKick(s || {});   // v4.5: لا نرسل لـ Kick أكثر من حدودها
@@ -377,8 +428,10 @@ function startFfmpeg(s) {
   if (!url || !key) return { ok: false, error: 'لازم تدخل رابط البث ومفتاح البث من الإعدادات' };
   const target = url + '/' + key;
   /* v5.2: بناء الأوامر انتقل إلى ffargs.js (قابل للاختبار): vfr بدل cfr، مفتاح كل kf ثانية حقيقية، بدون حشو إطارات مكرّرة */
-  const built = buildFfmpegArgs(s, target);
+  const useHw = (s.hw !== 'off' && hwInfo && !hwBad) ? hwInfo.enc : null;   // v8.0: ترميز الكرت إذا اكتُشف وتم اختباره
+  const built = buildFfmpegArgs(s, target, useHw);
   const { args, res, vw, vh, br, fps } = built;
+  curHw = useHw;
 
   let started = false;
   let lastLines = [];
@@ -434,7 +487,13 @@ function startFfmpeg(s) {
   });
   ff.on('close', (code) => {
     const wasLive = isLive;
+    const hwWas = curHw; curHw = null;
     ff = null; isLive = false; stopDelay(); psbStop();
+    if (wasLive && hwWas && !started) {   // v8.0: مرمّز الكرت فشل قبل أول إطار: نرجع للمعالج تلقائياً في المحاولة التالية
+      hwBad = true;
+      send('stream:status', { state: 'error', message: 'تعذّر الترميز بكرت الشاشة، فتم الرجوع للمعالج تلقائياً.\nاضغط «ابدأ البث» مرة ثانية.' });
+      return;
+    }
     if (wasLive) {
       send('stream:status', {
         state: 'stopped',
@@ -487,7 +546,7 @@ ipcMain.handle('private:load', async () => {
 });
 ipcMain.handle('settings:load', () => loadSettings());
 ipcMain.handle('settings:save', (_e, s) => { try { saveSettings({ ...s }); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
-ipcMain.handle('stream:start', (_e, s) => startFfmpeg(s));
+ipcMain.handle('stream:start', async (_e, s) => { if (hwInfo === undefined && (s || {}).hw !== 'off') { try { await detectHw(); } catch (e) {} } return startFfmpeg(s); });   // v8.0: نكتشف كرت الشاشة قبل أول بث
 ipcMain.on('stream:chunk', (_e, buf) => {
   if (!(ff && ff.stdin.writable)) return;
   if (!delay.first) delay.first = Date.now();
@@ -525,7 +584,7 @@ function benchEncode() {
   });
 }
 ipcMain.handle('quality:probe', async () => {
-  const out = { ok: true, cores: 0, model: '', mhz: 0, memGB: 0, displays: [], bench: null, busy: false };
+  const out = { ok: true, cores: 0, model: '', mhz: 0, memGB: 0, displays: [], bench: null, hw: hwInfo || null, busy: false };
   try { const c = os.cpus() || []; out.cores = c.length; out.model = (c[0] && c[0].model || '').replace(/\s+/g, ' ').trim(); out.mhz = (c[0] && c[0].speed) || 0; } catch (e) {}
   try { out.memGB = Math.round(os.totalmem() / 1073741824 * 10) / 10; } catch (e) {}
   try {
@@ -535,7 +594,7 @@ ipcMain.handle('quality:probe', async () => {
   if (isLive || ff) { out.busy = true; return out; }     // أثناء البث لا نشغّل اختبار ترميز (حتى لا نؤثر على البث)
   if (probing) { out.busy = true; return out; }
   probing = true;
-  try { out.bench = await benchEncode(); } finally { probing = false; }
+  try { out.bench = await benchEncode(); out.hw = await detectHw(); out.hwWhy = hwWhy; } finally { probing = false; }   // v8.0: + كرت الشاشة
   return out;
 });
 
@@ -2926,6 +2985,7 @@ app.whenReady().then(async () => {
   setupKickSession();
   try { await restoreKickSession(); } catch (e) {}   // v6.5: استعادة جلسة موقع Kick تلقائياً قبل فتح النافذة
   createWindow();
+  setTimeout(() => { if (!isLive) detectHw().catch(() => {}); }, 6000);   // v8.0: نكتشف كرت الشاشة بالخلفية (اختبار ثانيتين فقط، وليس أثناء البث)
 });
 app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
 app.on('before-quit', () => { quitting = true; isLive = false; try { bridgeStop(); } catch (e) {} try { dashCloseAll(); } catch (e) {} try { kwClose(); } catch (e) {} for (const w of sites.values()) { try { w.destroy(); } catch (e) {} } if (ff) { try { ff.kill(); } catch (e) {} } });

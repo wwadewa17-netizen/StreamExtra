@@ -580,26 +580,26 @@ function setDelay(p){
 api.onDelay(setDelay);
 /* v4.5: تخفيف تلقائي + رسائل تشخيص + فحص جودة Kick الفعلية */
 Object.assign(I18N.ar, {
-  vOk:'✅ Kick تعرض بثك للمشاهدين بجودة {top}. القائمة عندهم: {list}',
-  vLow:'⚠️ أنت ترسل {want} لكن Kick تعرض للمشاهدين أعلى جودة {top} فقط (القائمة: {list}).',
-  vLowSlow:' السبب غالباً: الجهاز أو الإنترنت ما عم يلحق (سرعة الترميز {speed}x). نزّل الدقة أو الـ Bitrate.',
-  vLowKick:' البرنامج يرسل الدقة المطلوبة فعلاً، لكن Kick هي من تحدد الجودات التي تعرضها لقناتك. حسب تقارير المستخدمين قد يكون ظهور 1080p مرتبطاً بالقناة (عدد المشاهدين/التفاعل) وليس بإعدادات الترميز، وإذا كانت قناتك مستوفية الشروط تواصل مع دعم Kick. انتظر دقيقة ثم أعد الفحص.',
+  vOk:'✅ {top} ظاهرة في Kick للمشاهدين',
+  vLow:'⚠️ {want} لم تظهر في Kick بعد (الأعلى حالياً {top}). افتح الإعدادات ← جودة الفيديو واضغط «لم تظهر؟».',
+  vLowSlow:'',
+  vLowKick:'',
   vNo:'ما قدرت أتحقق من قائمة الجودة عند Kick الآن. تأكد أنك مسجّل دخول موقع Kick من الإعدادات ← Kick.',
-  hFps:'⚠️ Kick تستلم فقط {rate} إطار/ث بدل {fps}، لذلك يرى المشاهدون {h}p{rate}. {why} جرّب 720p60 أو 1080p30، أو أغلق البرامج الثقيلة، أو اختر preset أسرع.',
-  hFpsCpu:'السبب: المعالج مشغول ({cpu}%).',
-  hFpsOther:'السبب غالباً: كرت الشاشة أو المتصفح لا يلحق رسم المشهد بدقة البث.',
+  hFps:'⚠️ Kick تستلم {rate} إطار/ث فقط بدل {fps}. افتح الإعدادات ← جودة الفيديو واضغط «لم تظهر؟».',
+  hFpsCpu:'',
+  hFpsOther:'',
   hCpu:'⚠️ الجهاز ما عم يلحق ترميز {res} (المعالج {cpu}%). نزّل الدقة أو الإطارات (مثلاً 1080p30 أو 720p60) أو اختر preset أسرع. البرنامج يخفّف الإطارات تلقائياً حتى ما يكبر التأخير.',
   hNet:'⚠️ الإنترنت ما عم يلحق يرسل {want} kbps (المرسل فعلياً حوالي {kbps} kbps). نزّل الـ Bitrate إلى {sug} kbps تقريباً أو شغّل 30 إطار، وتأكد أن سرعة الرفع أعلى من الـ Bitrate بـ 30% على الأقل.'
 });
 Object.assign(I18N.en, {
-  vOk:'✅ Kick is showing your stream to viewers at {top}. Their quality list: {list}',
-  vLow:'⚠️ You are sending {want} but Kick offers viewers at most {top} (list: {list}).',
-  vLowSlow:' Likely cause: your PC or internet cannot keep up (encode speed {speed}x). Lower the resolution or bitrate.',
-  vLowKick:' The app is sending the requested resolution, but Kick decides which qualities it offers for your channel. User reports suggest 1080p availability may be tied to the channel (viewers/engagement), not to encoder settings; if your channel qualifies, contact Kick support. Wait a minute and check again.',
+  vOk:'✅ {top} is showing on Kick for viewers',
+  vLow:'⚠️ {want} is not showing on Kick yet (highest now {top}). Open Settings → Video quality and press “Not showing?”.',
+  vLowSlow:'',
+  vLowKick:'',
   vNo:'Could not check Kick\'s quality list right now. Make sure you are signed in to the Kick website in Settings > Kick.',
-  hFps:'⚠️ Kick is receiving only {rate} fps instead of {fps}, so viewers see {h}p{rate}. {why} Try 720p60 or 1080p30, close heavy programs, or use a faster preset.',
-  hFpsCpu:'Cause: the CPU is busy ({cpu}%).',
-  hFpsOther:'Likely cause: the GPU or browser cannot keep up with drawing the scene at stream resolution.',
+  hFps:'⚠️ Kick is receiving only {rate} fps instead of {fps}. Open Settings → Video quality and press “Not showing?”.',
+  hFpsCpu:'',
+  hFpsOther:'',
   hCpu:'⚠️ Your PC cannot keep up with {res} (CPU {cpu}%). Lower the resolution or frame rate (e.g. 1080p30 or 720p60) or use a faster preset. The app is dropping frames automatically so the delay does not keep growing.',
   hNet:'⚠️ Your internet cannot keep up with {want} kbps (actually sent about {kbps} kbps). Lower the bitrate to about {sug} kbps or use 30 fps, and make sure your upload speed is at least 30% above the bitrate.'
 });
@@ -615,7 +615,7 @@ api.onVerify(p => {
   if(!live || !p) return;
   const w = p.want ? p.want.h + 'p' + p.want.fps : '', list = (p.list || []).join(' · ');
   if(p.ok === true) toast(t('vOk', { top: p.top.name, list }), 9000);
-  else if(p.ok === false) toast(t('vLow', { want: w, top: p.top.name, list }) + (p.speed && p.speed < 0.93 || (p.cpu || 0) > 85 ? t('vLowSlow', { speed: (p.speed || 0).toFixed(2) }) : t('vLowKick')), 16000);
+  else if(p.ok === false) toast(t('vLow', { want: w, top: p.top.name, list }) + '', 12000);
   else toast(t('vNo'), 8000);
 });
 
@@ -1940,7 +1940,7 @@ window.addEventListener('keydown', e => {
 });
 
 /* ================= Settings & language ================= */
-let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:8000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:1, ll:1, abr:160, ach:2 };
+let settings = { outDev:'', micDev:'', autoQ:true, kickUrl:'', kickKey:'', mic:false, bitrate:8000, res:1080, fps:30, enc:'veryfast', rc:'cbr', kf:1, ll:1, abr:160, ach:2, hw:'auto' };
 function toast(msg, ms = 3500){ const el = $('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', ms); }
 function fillForm(){ $('kUrl').value = settings.kickUrl; $('kKey').value = settings.kickKey; $('bitrate').value = String(settings.bitrate); try{ fixIngestFields(); settings.kickUrl = $('kUrl').value.trim(); settings.kickKey = $('kKey').value.trim(); }catch(e){} }
 function buildBitrate(){ if(window.SQ) return SQ.buildBitrate(); const v = $('bitrate').value || String(settings.bitrate); $('bitrate').innerHTML = [[1500, 'brL'], [2500, 'brN'], [3500, 'brG'], [4500, 'brH'], [6000, 'brV']].map(([n, k]) => `<option value="${n}">${n} kbps - ${t(k)}</option>`).join(''); $('bitrate').value = v; }
@@ -2142,7 +2142,7 @@ function fixIngestFields(){
   if(n.url !== $('kUrl').value.trim()) $('kUrl').value = n.url;
   if(n.key && n.key !== $('kKey').value.trim()) $('kKey').value = n.key;
 }
-const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 1, ll:1, abr:parseInt($('abrSel').value, 10) || 160, ach:$('achSel').value === '1' ? 1 : 2 });
+const collectSettings = () => (fixIngestFields(), { outDev:($('outDevSel') && $('outDevSel').value) || '', micDev:($('micDevSel') && $('micDevSel').value) || '', autoQ:$('autoQ') ? $('autoQ').checked : true, kickUrl:$('kUrl').value.trim(), kickKey:$('kKey').value.trim(), mic:false, bitrate:parseInt($('bitrate').value, 10), res:parseInt($('resSel').value, 10) || 720, fps:parseInt($('fpsSel').value, 10) === 60 ? 60 : 30, enc:$('encSel').value || 'veryfast', rc:$('rcSel').value === 'vbr' ? 'vbr' : 'cbr', kf:parseInt($('kfSel').value, 10) || 1, ll:1, abr:parseInt($('abrSel').value, 10) || 160, ach:$('achSel').value === '1' ? 1 : 2, hw:($('hwOn') && !$('hwOn').checked) ? 'off' : 'auto' });
 $('kUrl').addEventListener('change', fixIngestFields);
 $('saveBtn').onclick = async () => {
   settings = collectSettings();

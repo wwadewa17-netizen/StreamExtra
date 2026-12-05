@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   startStream: (s) => ipcRenderer.invoke('stream:start', s),
   stopStream: () => ipcRenderer.invoke('stream:stop'),
   qualityProbe: () => ipcRenderer.invoke('quality:probe'),
+  qualityHw: (force) => ipcRenderer.invoke('quality:hw', force),   // v8.0: كرت الشاشة (NVENC / AMF / QuickSync)
   kickQualityCheck: () => ipcRenderer.invoke('kick:qualityCheck'),
   saveClip: (buf) => ipcRenderer.invoke('clip:save', buf),
   sendChunk: (buf) => ipcRenderer.send('stream:chunk', buf),

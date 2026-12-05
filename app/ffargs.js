@@ -1,5 +1,8 @@
 'use strict';
 /* ============================================================
+   v8.0: ترميز بكرت الشاشة (NVENC / AMF / QuickSync) بدل المعالج عند توفره — يخفف المعالج الذي كان يصل 100% فتهبط الإطارات إلى 28 ولا تظهر 1080p60 في Kick.
+   نفس الإعدادات (CBR، إطار مفتاحي كل ثانية، بدون B-frames) فلا يتأثر التأخير. إن لم يتوفر كرت يدعم الترميز يبقى x264 كما هو.
+
    v5.3 — بناء سطر أوامر ffmpeg (مسار البث إلى Kick)
 
    v5.3: التأخير المنخفض صار إلزامياً في كل الجودات (قياس فعلي: وضع «جودة أعلى» كان يضيف ~0.8 ث لوجود B-frames و lookahead).
@@ -27,7 +30,22 @@ function encCap(res, fps) {   // v7.9: 480p / 720p / 1080p فقط (مطابق ل
   return fps === 60 ? 'faster' : 'fast';
 }
 
-function buildFfmpegArgs(s, target) {
+const HW_NAMES = { nvenc: 'NVIDIA', amf: 'AMD', qsv: 'Intel' };
+/* v8.0: وسائط الفيديو لمرمّز الكرت. تُستخدم في البث وفي اختبار التوفر (نفس الأوامر بالضبط، فإن نجح الاختبار ينجح البث) */
+function hwVideoArgs(hw, o) {
+  const br = o.br + 'k', buf = Math.round(o.br * 0.6) + 'k', gop = String(o.gop);
+  const lvl = (o.fps === 60 && o.res >= 1080) ? '4.2' : '4.1';
+  if (hw === 'nvenc') return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-tune', 'll', '-profile:v', 'high', '-level', lvl, '-rc', 'cbr', '-b:v', br, '-maxrate', br, '-bufsize', buf,
+    '-bf', '0', '-rc-lookahead', '0', '-spatial-aq', '1', '-forced-idr', '1', '-no-scenecut', '1', '-zerolatency', '1', '-g', gop];
+  if (hw === 'amf') return ['-c:v', 'h264_amf', '-usage', 'ultralowlatency', '-quality', 'balanced', '-profile:v', 'high', '-level', lvl, '-rc', 'cbr', '-b:v', br, '-maxrate', br, '-bufsize', buf,
+    '-bf', '0', '-g', gop];
+  if (hw === 'qsv') return ['-c:v', 'h264_qsv', '-preset', 'veryfast', '-profile:v', 'high', '-b:v', br, '-maxrate', br, '-bufsize', buf,
+    '-bf', '0', '-look_ahead', '0', '-async_depth', '1', '-forced_idr', '1', '-g', gop];
+  return null;
+}
+
+function buildFfmpegArgs(s, target, hw) {
+  hw = HW_NAMES[hw] ? hw : null;   // v8.0: 'nvenc' | 'amf' | 'qsv' | null (= x264 على المعالج)
   s = s || {};
   const rr = parseInt(s.res, 10), res = SQ_DIM[rr] ? rr : (rr > 1080 ? 1080 : 720);   // v7.9: أي دقة أعلى من 1080 (إعداد قديم) تصير 1080
   const [vw, vh] = SQ_DIM[res];
@@ -59,15 +77,14 @@ function buildFfmpegArgs(s, target) {
     '-thread_queue_size', '64',
     '-i', 'pipe:0',
     '-vf', 'scale=' + vw + ':' + vh + ':flags=bicubic,setsar=1,format=yuv420p',
-    '-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high',
-    '-level', (fps === 60 && res >= 1080) ? '4.2' : '4.1',
+    ...(hw ? hwVideoArgs(hw, { br, fps, gop, res }) : ['-c:v', 'libx264', '-preset', enc, ...(lowLat ? ['-tune', 'zerolatency'] : []), '-profile:v', 'high', '-level', (fps === 60 && res >= 1080) ? '4.2' : '4.1']),
     '-pix_fmt', 'yuv420p',
     '-fps_mode', 'vfr', '-enc_time_base', '1/90000',                         // v5.2: لا حشو بإطارات مكرّرة (انظر أعلى الملف)
     '-force_key_frames', 'expr:if(isnan(prev_forced_t),gte(t,0),gte(t,prev_forced_t+' + kf + '))',            // v5.2: مفتاح كل kf ثانية حقيقية مهما كان عدد الإطارات
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (lowLat ? Math.round(br * 0.6) : (cbr ? br : br * 2)) + 'k',
-    ...(cbr ? ['-minrate', br + 'k'] : []),
-    '-x264-params', x264Params,
+    ...(hw ? [] : ['-b:v', br + 'k', '-maxrate', br + 'k', '-bufsize', (lowLat ? Math.round(br * 0.6) : (cbr ? br : br * 2)) + 'k']),
+    ...(!hw && cbr ? ['-minrate', br + 'k'] : []),
+    ...(hw ? [] : ['-x264-params', x264Params]),
     '-af', 'aresample=async=1000:first_pts=0',
     '-c:a', 'aac', '-profile:a', 'aac_low', '-aac_coder', 'twoloop', '-b:a', abr + 'k', '-ar', '48000', '-ac', String(ach),
     '-max_muxing_queue_size', '1024',
@@ -78,7 +95,7 @@ function buildFfmpegArgs(s, target) {
     '-flvflags', 'no_duration_filesize',
     '-rtmp_live', 'live', '-tcp_nodelay', '1', '-f', 'flv', target
   ];
-  return { args, res, vw, vh, br, fps, kf, enc, encWant };
+  return { args, res, vw, vh, br, fps, kf, enc, encWant, hw };
 }
 
-module.exports = { buildFfmpegArgs, SQ_DIM, ENC_LIST, encCap };
+module.exports = { buildFfmpegArgs, hwVideoArgs, HW_NAMES, SQ_DIM, ENC_LIST, encCap };
